@@ -124,6 +124,7 @@
             )
         }
 
+        @MainActor
         static func row(_ state: DoseRowState) -> some View {
             DoseRow(dose: item(state), onTap: {}, onGive: {}, onNudge: {})
         }
