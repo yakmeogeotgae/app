@@ -42,5 +42,9 @@
 	<string>$(YAK_APP_GROUP_ID)</string>
 	<key>YakKeychainAccessGroup</key>
 	<string>$(YAK_KEYCHAIN_ACCESS_GROUP)</string>
+	<key>YakPrivacyURL</key>
+	<string>$(YAK_PRIVACY_URL)</string>
+	<key>YakTermsURL</key>
+	<string>$(YAK_TERMS_URL)</string>
 </dict>
 </plist>
