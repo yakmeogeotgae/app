@@ -8,6 +8,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import app.yakmeogeotgae.core.designsystem.YakTheme
+import app.yakmeogeotgae.gallery.GalleryHost
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -22,7 +23,8 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             YakTheme {
-                RootScreen()
+                // 디버그 빌드는 부품 갤러리를 덮을 수 있고, 릴리스 빌드는 RootScreen만 그린다(src/debug, src/release).
+                GalleryHost(intent) { RootScreen() }
             }
         }
     }
