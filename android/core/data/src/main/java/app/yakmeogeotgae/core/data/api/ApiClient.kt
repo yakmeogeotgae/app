@@ -4,8 +4,10 @@ import app.yakmeogeotgae.core.data.auth.LoginResult
 import app.yakmeogeotgae.core.data.auth.SignupResult
 import app.yakmeogeotgae.core.domain.auth.SignupRequest
 import app.yakmeogeotgae.core.domain.auth.SocialProvider
+import app.yakmeogeotgae.core.domain.model.BannedMember
 import app.yakmeogeotgae.core.domain.model.Dose
 import app.yakmeogeotgae.core.domain.model.Family
+import app.yakmeogeotgae.core.domain.model.FamilyMember
 import app.yakmeogeotgae.core.domain.model.Invite
 import app.yakmeogeotgae.core.domain.model.InviteCheck
 import app.yakmeogeotgae.core.domain.model.Medication
@@ -58,8 +60,11 @@ interface ApiClient {
         date: LocalDate,
     ): List<Dose>
 
-    /** 가족의 초대 코드. 만든 적이 없으면 null이다 */
+    /** 가족의 쓸 수 있는 초대 코드. 만든 적이 없거나 만료됐으면 null이다. 가족장만 본다(FAM-9, 백엔드 spec 89) */
     suspend fun invite(familyId: String): Invite?
+
+    /** 가족의 구성원. 순서는 정하지 않았다(FAM-20, 백엔드 spec 59) */
+    suspend fun members(familyId: String): List<FamilyMember>
 
     /** 먹였어요. `givenAt`은 따로 고른 실제 먹인 시각이다(DOSE-13) */
     suspend fun give(
@@ -111,4 +116,22 @@ interface ApiClient {
 
     /** 내보내짐 안내 확인. 차단은 남는다(백엔드 spec 62 AC-15) */
     suspend fun confirmRemovalNotice(familyId: String)
+
+    /** 초대 코드 만들기. 이전 코드는 쓸 수 없다. 가족장만 한다(FAM-12, 백엔드 spec 89 AC-3) */
+    suspend fun createInvite(familyId: String): Invite
+
+    /** 구성원 내보내기. 내보낸 회원은 차단된다. 가족장만 한다(FAM-14, 백엔드 spec 62) */
+    suspend fun removeMember(
+        familyId: String,
+        memberId: String,
+    )
+
+    /** 내보낸 사람. 가족장만 본다(FAM-20, 백엔드 spec 62 AC-8) */
+    suspend fun bans(familyId: String): List<BannedMember>
+
+    /** 차단 해제. 구성원이 되지는 않는다(FAM-15, 백엔드 spec 62 AC-9) */
+    suspend fun unban(
+        familyId: String,
+        memberId: String,
+    )
 }

@@ -38,6 +38,9 @@ object MockData {
         const val MOM = "member-mom"
         const val DAD = "member-dad"
 
+        /** 콩이네에서 내보내진 회원(G8-Blocked) */
+        const val MINSU = "member-minsu"
+
         /** 목에서 가입으로 생기는 회원 */
         const val NEW_MEMBER = "m-new"
 
@@ -88,6 +91,15 @@ object MockData {
         val doses: List<Dose>,
         /** 가족 ID별 초대 코드 */
         val invites: Map<String, Invite>,
+        /** 가족 ID별, 회원 ID별 참여 시각 */
+        val joinedAt: Map<String, Map<String, Instant>>,
+        /** 가족 ID별 차단된 회원. 내보낸 순서다(FAM-14) */
+        val bans: Map<String, List<Ban>>,
+    )
+
+    internal data class Ban(
+        val memberId: String,
+        val bannedAt: Instant,
     )
 
     @Suppress("LongMethod")
@@ -99,13 +111,17 @@ object MockData {
             minute: Int,
         ): Instant = FamilyCalendar.instant(today, LocalTime.of(hour, minute))
 
+        // 아이콘은 App-5-Family 시안의 것이다.
         val members =
             listOf(
-                Member(ID.TAEPUNG, nickname = "태풍", icon = "sun"),
-                Member(ID.SISTER, nickname = "누나", icon = "flower"),
-                Member(ID.MOM, nickname = "엄마", icon = "heart"),
+                Member(ID.TAEPUNG, nickname = "태풍", icon = "cloud"),
+                Member(ID.SISTER, nickname = "누나", icon = "sun"),
+                Member(ID.MOM, nickname = "엄마", icon = "flower"),
                 Member(ID.DAD, nickname = "아빠", icon = "leaf"),
             )
+        val minsu = Member(ID.MINSU, nickname = "민수", icon = "star")
+
+        fun daysAgo(days: Long): Instant = FamilyCalendar.instant(today.minusDays(days), LocalTime.of(10, 0))
         val family = Family(ID.FAMILY, name = "콩이네", leaderId = ID.TAEPUNG, members = members)
         val studio = Family(ID.STUDIO, name = "자취방", leaderId = ID.MOM, members = listOf(members[2], members[0]))
         val parents = Family(ID.PARENTS, name = "본가", leaderId = ID.DAD, members = listOf(members[3]))
@@ -203,7 +219,7 @@ object MockData {
             )
 
         return Seed(
-            members = members,
+            members = members + minsu,
             families = listOf(family, studio, parents),
             pets = pets,
             medications = medications,
@@ -215,6 +231,15 @@ object MockData {
                     ID.STUDIO to Invite(Code.STUDIO_EXPIRED, expiresAt = now.minusSeconds(3600L)),
                     ID.PARENTS to Invite(Code.PARENTS, expiresAt = now.plusSeconds(20 * 3600L)),
                 ),
+            // 아빠의 콩이네 참여는 G9-MemberMenu 시안의 11월 20일(시안 시각의 14일 전)이다.
+            joinedAt =
+                mapOf(
+                    ID.FAMILY to mapOf(ID.TAEPUNG to daysAgo(60), ID.SISTER to daysAgo(45), ID.MOM to daysAgo(30), ID.DAD to daysAgo(14)),
+                    ID.STUDIO to mapOf(ID.MOM to daysAgo(90), ID.TAEPUNG to daysAgo(80)),
+                    ID.PARENTS to mapOf(ID.DAD to daysAgo(100)),
+                ),
+            // 민수는 G8-Blocked 시안의 12월 1일(시안 시각의 3일 전)에 내보내졌다.
+            bans = mapOf(ID.FAMILY to listOf(Ban(ID.MINSU, daysAgo(3)))),
         )
     }
 }
