@@ -74,11 +74,11 @@ fun SplashContent(modifier: Modifier = Modifier) {
             Column(
                 modifier =
                     Modifier
-                        .semantics(mergeDescendants = true) {}
                         .graphicsLayer {
                             alpha = appear.value
                             translationY = (1f - appear.value) * fadeUp.toPx()
-                        },
+                        }.semantics(mergeDescendants = true) {}
+                        .testTag("SplashIntro"),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Space.s8),
             ) {

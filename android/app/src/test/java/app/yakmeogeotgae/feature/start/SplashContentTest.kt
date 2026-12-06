@@ -25,6 +25,11 @@ class SplashContentTest {
         Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, scale)
     }
 
+    private fun introTop() = compose.onNodeWithTag("SplashIntro").getBoundsInRoot().top
+
+    /** 제자리의 소개 위: 마스코트 아래 끝 + 마스코트와 이름 사이 간격 */
+    private fun introRestTop() = compose.onNodeWithTag("SplashMascot").getBoundsInRoot().bottom + StartLayout.mascotToTitle
+
     private fun mascotWidth() = compose.onNodeWithTag("SplashMascot").getBoundsInRoot().width
 
     @Test
@@ -34,9 +39,13 @@ class SplashContentTest {
         compose.setContent { YakTheme(darkTheme = false) { SplashContent() } }
 
         assertTrue("처음 폭 ${mascotWidth()}", mascotWidth() < StartLayout.splashMascot)
+        val startTop = introTop()
 
         compose.mainClock.advanceTimeBy(SETTLED_MS)
         assertEquals(StartLayout.splashMascot.value, mascotWidth().value, 0.5f)
+        // 이름과 소개는 아래에서 올라와 제자리에 선다(페이드업).
+        assertTrue("소개 위치 ${introTop()} < $startTop", introTop() < startTop)
+        assertEquals(introRestTop().value, introTop().value, 0.5f)
     }
 
     @Test
@@ -46,6 +55,8 @@ class SplashContentTest {
         compose.setContent { YakTheme(darkTheme = false) { SplashContent() } }
 
         assertEquals(StartLayout.splashMascot.value, mascotWidth().value, 0.5f)
+        // 이름과 소개도 처음부터 제자리에 있다.
+        assertEquals(introRestTop().value, introTop().value, 0.5f)
     }
 
     private companion object {
