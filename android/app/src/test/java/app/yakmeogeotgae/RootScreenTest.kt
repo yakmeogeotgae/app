@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import app.yakmeogeotgae.core.designsystem.YakTheme
+import app.yakmeogeotgae.feature.family.FamilyTabForTest
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -36,7 +37,9 @@ class RootScreenTest {
 
     @Before
     fun setUp() {
-        restorationTester.setContent { YakTheme(darkTheme = false) { RootScreen(familyName = "콩이네", onFamilyTap = {}) } }
+        restorationTester.setContent {
+            YakTheme(darkTheme = false) { RootScreen(familyName = "콩이네", onFamilyTap = {}, familyTab = { FamilyTabForTest(it) }) }
+        }
     }
 
     private fun tab(title: String) = compose.onNodeWithText(title, useUnmergedTree = false)

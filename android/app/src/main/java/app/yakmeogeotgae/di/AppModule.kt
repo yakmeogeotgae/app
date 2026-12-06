@@ -20,11 +20,13 @@ import app.yakmeogeotgae.core.data.pet.PetRepository
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import app.yakmeogeotgae.platform.AesGcmTokenCipher
 import app.yakmeogeotgae.platform.DataStoreLastFamilyStore
+import app.yakmeogeotgae.platform.InviteSender
 import app.yakmeogeotgae.platform.KeystoreKeys
 import app.yakmeogeotgae.platform.KeystoreTokenStore
 import app.yakmeogeotgae.platform.LegalLinks
 import app.yakmeogeotgae.platform.MockSocialLoginClient
 import app.yakmeogeotgae.platform.SocialLoginClient
+import app.yakmeogeotgae.platform.SystemInviteSender
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -128,6 +130,11 @@ object AppModule {
     @Provides
     @Singleton
     fun socialLoginClient(): SocialLoginClient = MockSocialLoginClient()
+
+    @Provides
+    fun inviteSender(
+        @ApplicationContext context: Context,
+    ): InviteSender = SystemInviteSender(context)
 
     @Provides
     fun legalLinks(): LegalLinks = LegalLinks.of(terms = BuildConfig.TERMS_URL, privacy = BuildConfig.PRIVACY_URL)
