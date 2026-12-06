@@ -43,4 +43,18 @@ class LaunchOptionsReaderTest {
 
         assertEquals(LaunchOptions(), readLaunchOptions(intent))
     }
+
+    @Test
+    fun `가족 시작 화면과 목의 회원, 실패를 읽는다 (#20 "AI가 정한 것")`() {
+        val intent =
+            Intent()
+                .putExtra(LaunchOptions.Extras.SCREEN, "joinConfirm")
+                .putExtra(LaunchOptions.Extras.MEMBER, "mom")
+                .putExtra(LaunchOptions.Extras.FAIL, true)
+
+        assertEquals(
+            LaunchOptions(screen = LaunchScreen.JOIN_CONFIRM, member = "mom", failsRequests = true),
+            readLaunchOptions(intent),
+        )
+    }
 }

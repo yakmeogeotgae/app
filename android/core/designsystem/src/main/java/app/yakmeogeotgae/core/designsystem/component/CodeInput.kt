@@ -30,6 +30,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -100,6 +102,9 @@ internal fun codeCellBorder(
 /**
  * 초대 코드 입력 (14-components.md 6절, 12절). 숨긴 입력 하나 + 칸 6개 그림.
  * 칸 높이 58, 모서리 14, 글자 24/800, 포커스 accent, 오류 miss + 흔들림 0.3초(M12, `Motion.shake`의 값은 dp)와 error 햅틱.
+ *
+ * @param isLocked 입력을 막는다(FAM-21 잠금, 다이얼로그). 막는 동안 키보드를 내리고 칸 글자를 sub로 그린다. 풀리면 다시 올린다.
+ * @param focusesOnAppear 화면이 열리면 바로 키보드를 올린다(B2-JoinCode).
  */
 @Composable
 fun CodeInput(
@@ -109,6 +114,8 @@ fun CodeInput(
     isError: Boolean,
     onComplete: (String) -> Unit,
     modifier: Modifier = Modifier,
+    isLocked: Boolean = false,
+    focusesOnAppear: Boolean = false,
 ) {
     val colors = YakTheme.colors
     val reduceMotion = rememberReduceMotion()
@@ -119,6 +126,23 @@ fun CodeInput(
     val shake = remember { Animatable(0f) }
     val currentCode by rememberUpdatedState(code)
     var wasError by remember { mutableStateOf(isError) }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    var wasLocked by remember { mutableStateOf(isLocked) }
+    LaunchedEffect(isLocked) {
+        when {
+            isLocked -> {
+                focusManager.clearFocus()
+                keyboard?.hide()
+            }
+            // 처음 열 때(바로 포커스를 줄 때)와 잠금이 풀릴 때 키보드를 올린다.
+            focusesOnAppear || wasLocked -> {
+                focusRequester.requestFocus()
+                keyboard?.show()
+            }
+        }
+        wasLocked = isLocked
+    }
     LaunchedEffect(isError) {
         if (isError && !wasError) {
             haptic(Haptic.Error)
@@ -138,6 +162,7 @@ fun CodeInput(
                 if (completed != null) onComplete(completed)
             },
             singleLine = true,
+            enabled = !isLocked,
             // 글자와 커서는 투명하게 해 TalkBack이 입력 칸을 읽게 남긴다.
             textStyle = TextStyle(color = Color.Transparent),
             cursorBrush = SolidColor(Color.Transparent),
@@ -159,7 +184,7 @@ fun CodeInput(
                 Modifier
                     .fillMaxWidth()
                     .offset { IntOffset(shake.value.dp.roundToPx(), 0) }
-                    .clickable(interactionSource = null, indication = null) { focusRequester.requestFocus() }
+                    .clickable(interactionSource = null, indication = null, enabled = !isLocked) { focusRequester.requestFocus() }
                     .testTag("CodeInputCells")
                     .clearAndSetSemantics {},
             horizontalArrangement = Arrangement.spacedBy(Space.s8),
@@ -179,7 +204,7 @@ fun CodeInput(
                     Text(
                         text = code.getOrNull(index)?.toString() ?: "",
                         style = AppType.code,
-                        color = colors.text,
+                        color = if (isLocked) colors.sub else colors.text,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -198,6 +223,7 @@ private fun CodeInputPreview(darkTheme: Boolean) {
         ) {
             CodeInput("초대 코드", code, { code = it }, isError = false, onComplete = {})
             CodeInput("초대 코드", "KG4A2X", {}, isError = true, onComplete = {})
+            CodeInput("초대 코드", "", {}, isError = false, onComplete = {}, isLocked = true)
         }
     }
 }

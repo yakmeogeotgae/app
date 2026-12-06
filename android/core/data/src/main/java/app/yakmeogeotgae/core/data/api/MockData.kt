@@ -19,10 +19,19 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** 목 API의 시드: 시안의 가족 콩이네(App-2-Home, D1-MedList). 날짜는 목 시계의 오늘에 맞춘다. */
+/**
+ * 목 API의 시드: 시안의 가족 콩이네(App-2-Home, D1-MedList)와 가족 바꾸기(B7)의 자취방, 참여해 볼 본가.
+ * 날짜는 목 시계의 오늘에 맞춘다.
+ */
 object MockData {
     object ID {
         const val FAMILY = "family-kongine"
+
+        /** 태풍과 엄마. 가족장 엄마(B7-FamilySwitch) */
+        const val STUDIO = "family-studio"
+
+        /** 아빠 혼자. 태풍이 참여해 볼 가족 */
+        const val PARENTS = "family-parents"
 
         const val TAEPUNG = "member-taepung"
         const val SISTER = "member-sister"
@@ -35,6 +44,7 @@ object MockData {
         const val KONGI = "pet-kongi"
         const val BORI = "pet-bori"
         const val CHOCO = "pet-choco"
+        const val NABI = "pet-nabi"
 
         const val HEART = "med-heart"
         const val JOINT = "med-joint"
@@ -58,17 +68,26 @@ object MockData {
         const val DOSE_KIDNEY = "dose-kidney-2200"
     }
 
+    /** 초대 코드. 콩이네는 쓸 수 있고, 자취방은 만료됐고, 본가는 쓸 수 있다(FAM-5) */
+    object Code {
+        const val KONGINE = "K7Q2MX"
+        const val STUDIO_EXPIRED = "OLD123"
+        const val PARENTS = "KG4A2P"
+    }
+
     /** 시안을 찍은 시각: 2026-12-04 오후 8:10 (서울) */
     val designTime: Instant = FamilyCalendar.instant(LocalDate.of(2026, 12, 4), LocalTime.of(20, 10))
 
     internal data class Seed(
         val members: List<Member>,
-        val family: Family,
+        /** 첫 가족이 콩이네다. 약, 처방, 복용은 콩이네에만 있다 */
+        val families: List<Family>,
         val pets: List<Pet>,
         val medications: List<Medication>,
         val prescriptions: List<Prescription>,
         val doses: List<Dose>,
-        val invite: Invite?,
+        /** 가족 ID별 초대 코드 */
+        val invites: Map<String, Invite>,
     )
 
     @Suppress("LongMethod")
@@ -88,6 +107,8 @@ object MockData {
                 Member(ID.DAD, nickname = "아빠", icon = "leaf"),
             )
         val family = Family(ID.FAMILY, name = "콩이네", leaderId = ID.TAEPUNG, members = members)
+        val studio = Family(ID.STUDIO, name = "자취방", leaderId = ID.MOM, members = listOf(members[2], members[0]))
+        val parents = Family(ID.PARENTS, name = "본가", leaderId = ID.DAD, members = listOf(members[3]))
         val pets =
             listOf(
                 Pet(ID.KONGI, ID.FAMILY, PetSpecies.DOG, name = "콩이", icon = "dog1", starredAt = null),
@@ -100,6 +121,7 @@ object MockData {
                     icon = "dog2",
                     starredAt = FamilyCalendar.instant(today.minusDays(60), LocalTime.of(10, 0)),
                 ),
+                Pet(ID.NABI, ID.STUDIO, PetSpecies.CAT, name = "나비", icon = "cat2", starredAt = null),
             )
         val medications =
             listOf(
@@ -182,12 +204,17 @@ object MockData {
 
         return Seed(
             members = members,
-            family = family,
+            families = listOf(family, studio, parents),
             pets = pets,
             medications = medications,
             prescriptions = listOf(rxHeart, rxJoint, rxKidney, rxEyeDrop, rxEarDrop),
             doses = doses,
-            invite = Invite("K7Q2MX", expiresAt = now.plusSeconds(18 * 3600L)),
+            invites =
+                mapOf(
+                    ID.FAMILY to Invite(Code.KONGINE, expiresAt = now.plusSeconds(18 * 3600L)),
+                    ID.STUDIO to Invite(Code.STUDIO_EXPIRED, expiresAt = now.minusSeconds(3600L)),
+                    ID.PARENTS to Invite(Code.PARENTS, expiresAt = now.plusSeconds(20 * 3600L)),
+                ),
         )
     }
 }

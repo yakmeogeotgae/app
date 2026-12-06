@@ -30,7 +30,8 @@ class MockApiClientReadTest {
         runTest {
             val families = api.families()
 
-            assertEquals(1, families.size)
+            // 태풍은 자취방(#20)에도 속한다. 첫 가족이 콩이네다
+            assertEquals(listOf(MockData.ID.FAMILY, MockData.ID.STUDIO), families.map { it.id })
             val family = families.first()
             assertEquals("콩이네", family.name)
             assertEquals(listOf("태풍", "누나", "엄마", "아빠"), family.members.map { it.nickname })

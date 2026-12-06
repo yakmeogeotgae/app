@@ -15,5 +15,7 @@ fun readLaunchOptions(intent: Intent?): LaunchOptions {
         screen = LaunchScreen.of(intent.getStringExtra(LaunchOptions.Extras.SCREEN)),
         fillsDesignSample = intent.getBooleanExtra(LaunchOptions.Extras.FILL_SAMPLE, false),
         sampleNickname = intent.getStringExtra(LaunchOptions.Extras.NICKNAME),
+        member = intent.getStringExtra(LaunchOptions.Extras.MEMBER),
+        failsRequests = intent.getBooleanExtra(LaunchOptions.Extras.FAIL, false),
     )
 }

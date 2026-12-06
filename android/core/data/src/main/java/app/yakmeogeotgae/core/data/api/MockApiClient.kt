@@ -14,30 +14,37 @@ import app.yakmeogeotgae.core.domain.model.DoseRecordKind
 import app.yakmeogeotgae.core.domain.model.DoseStatus
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.model.Invite
+import app.yakmeogeotgae.core.domain.model.InviteCheck
 import app.yakmeogeotgae.core.domain.model.Medication
 import app.yakmeogeotgae.core.domain.model.Member
 import app.yakmeogeotgae.core.domain.model.Pet
+import app.yakmeogeotgae.core.domain.model.PetSpecies
 import app.yakmeogeotgae.core.domain.model.Prescription
+import app.yakmeogeotgae.core.domain.model.RemovalNotice
+import app.yakmeogeotgae.core.domain.pet.PetIcons
 import app.yakmeogeotgae.core.domain.time.FamilyCalendar
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 
 /**
  * 백엔드가 준비되기 전의 ApiClient. 서버의 판정을 [TimeRules]로 흉내 낸다.
- * 시드는 [MockData](콩이네)이고, 409·429·403·404·400을 실제와 같은 조건에서 낸다.
+ * 시드는 [MockData](콩이네, 자취방, 본가)이고, 409·429·403·404·400을 실제와 같은 조건에서 낸다.
  * 요청은 [Mutex]로 하나씩 처리한다.
  *
  * @param clock 기본은 기기 시계. 시안을 재현하려면 `Clock.fixed(MockData.designTime, ZoneOffset.UTC)`
  * @param currentMemberId 로그인한 회원. 기본은 가족장 태풍
  * @param socialAccountSignedUp 로그인하는 소셜 계정이 이미 회원인지. `false`면 로그인이 가입을 요구한다
+ * @param failure 정하면 로그인, 가입, 가족 읽기, 가족과 반려동물 요청이 이 오류를 던진다
  */
 class MockApiClient(
     private val clock: Clock = Clock.systemUTC(),
     private var currentMemberId: String = MockData.ID.TAEPUNG,
     private var socialAccountSignedUp: Boolean = true,
+    failure: Exception? = null,
 ) : ApiClient {
     private val mutex = Mutex()
 
@@ -45,14 +52,27 @@ class MockApiClient(
     private var signedUpMember: Member? = null
 
     /** 정하면 로그인, 가입, 가족 읽기가 이 오류를 던진다. 오프라인과 5xx를 재현한다 */
-    private var simulatedFailure: Exception? = null
+    private var simulatedFailure: Exception? = failure
 
     /** 정하면 가족 읽기만 이 오류를 던진다. 로그인 뒤 갈 곳을 정하지 못한 경우를 재현한다 */
     private var simulatedFamiliesFailure: Exception? = null
     private var seed: MockData.Seed = MockData.seed(clock.instant())
 
-    /** 받는 사람마다 마지막으로 잔소리를 받은 시각(NOTI-16). 목은 가족이 하나다. */
+    /** 받는 사람마다 마지막으로 잔소리를 받은 시각(NOTI-16). 복용은 콩이네에만 있다. */
     private val lastNudgeReceivedAt = mutableMapOf<String, Instant>()
+
+    /** 가족 ID별 차단된 회원(FAM-14) */
+    private val bannedMembers = mutableMapOf<String, MutableSet<String>>()
+
+    /** 회원별 확인하지 않은 내보내짐 안내(NOTI-6) */
+    private val notices = mutableMapOf<String, MutableList<RemovalNotice>>()
+
+    /** 회원별 최근 틀린 코드 입력 시각과 풀리는 시각(FAM-21, 백엔드 spec 63) */
+    private val inviteFailures = mutableMapOf<String, List<Instant>>()
+    private val inviteBlockedUntil = mutableMapOf<String, Instant>()
+
+    /** 새로 만든 가족과 반려동물의 번호 */
+    private var nextId = 1
 
     // 로그인과 가입
 
@@ -86,28 +106,20 @@ class MockApiClient(
 
     // 읽기
 
-    override suspend fun me(): Member =
-        mutex.withLock {
-            signedUpMember?.takeIf { it.id == currentMemberId }
-                ?: seed.members.firstOrNull { it.id == currentMemberId }
-                ?: throw ApiError.Unauthorized
-        }
+    override suspend fun me(): Member = mutex.withLock { currentMember() }
 
-    /** 지금 회원이 속한 가족. 가입으로 생긴 회원은 없다. 모르는 회원이면 401이다. */
+    /** 지금 회원이 속한 가족. 가입한 직후의 회원은 없다. 모르는 회원이면 401이다. */
     override suspend fun families(): List<Family> =
         mutex.withLock {
             (simulatedFailure ?: simulatedFamiliesFailure)?.let { throw it }
-            when {
-                seed.family.members.any { it.id == currentMemberId } -> listOf(seed.family)
-                signedUpMember?.id == currentMemberId -> emptyList()
-                else -> throw ApiError.Unauthorized
-            }
+            currentMember()
+            seed.families.filter(::isMine)
         }
 
     override suspend fun pets(familyId: String): List<Pet> =
         mutex.withLock {
-            requireFamily(familyId)
-            seed.pets
+            requireMember(familyId)
+            seed.pets.filter { it.familyId == familyId }
         }
 
     override suspend fun medications(familyId: String): List<Medication> =
@@ -137,8 +149,8 @@ class MockApiClient(
 
     override suspend fun invite(familyId: String): Invite? =
         mutex.withLock {
-            requireFamily(familyId)
-            seed.invite
+            requireMember(familyId)
+            seed.invites[familyId]
         }
 
     // 기록
@@ -195,7 +207,7 @@ class MockApiClient(
             val (_, dose) = findDose(doseId)
             val now = clock.instant()
             val memberIds =
-                seed.family.members
+                kongine.members
                     .map { it.id }
                     .toSet()
             val validRecipients =
@@ -223,13 +235,102 @@ class MockApiClient(
     override suspend fun deleteMedication(medicationId: String) {
         mutex.withLock {
             if (seed.medications.none { it.id == medicationId }) throw ApiError.NotFound
-            if (currentMemberId != seed.family.leaderId) throw ApiError.Forbidden
+            if (currentMemberId != kongine.leaderId) throw ApiError.Forbidden
             if (seed.prescriptions.any { it.medicationId == medicationId }) throw ApiError.Conflict(ApiConflict.Stale)
             seed = seed.copy(medications = seed.medications.filterNot { it.id == medicationId })
         }
     }
 
+    // 가족과 반려동물
+
+    /** 이름 규칙은 닉네임과 같다(FAM-10, MEM-7, MEM-8). */
+    override suspend fun createFamily(name: String): Family =
+        mutex.withLock {
+            failIfSimulated()
+            if (NicknameRules.validate(name) != null) throw ApiError.BadRequest
+            val me = currentMember()
+            val family = Family(newId("family"), name = NicknameRules.normalize(name), leaderId = me.id, members = listOf(me))
+            seed = seed.copy(families = seed.families + family)
+            family
+        }
+
+    /** 걸렸으면 코드를 찾기 전에 거절한다. 틀린 입력만 센다(FAM-21, 백엔드 spec 63 AC-5·AC-10). */
+    override suspend fun checkInvite(code: String): InviteCheck =
+        mutex.withLock {
+            failIfSimulated()
+            requireNotLimited()
+            val family = seed.families.firstOrNull { usableCode(it.id) == code.uppercase() } ?: throw inviteFailure()
+            if (isBanned(family.id)) throw ApiError.FamilyBanned
+            InviteCheck(family.id, family.name, joined = isMine(family))
+        }
+
+    override suspend fun joinFamily(
+        familyId: String,
+        code: String,
+    ): Family =
+        mutex.withLock {
+            failIfSimulated()
+            requireNotLimited()
+            val index = seed.families.indexOfFirst { it.id == familyId }
+            if (index < 0 || usableCode(familyId) != code.uppercase()) throw inviteFailure()
+            if (isBanned(familyId)) throw ApiError.FamilyBanned
+            val family = seed.families[index]
+            if (isMine(family)) return@withLock family
+            val joined = family.copy(members = family.members + currentMember())
+            seed = seed.copy(families = seed.families.toMutableList().also { it[index] = joined })
+            notices[currentMemberId]?.removeAll { it.familyId == familyId }
+            joined
+        }
+
+    /** 같은 가족 안에서 영문 대소문자만 다른 이름도 같은 이름이다. 별로 보낸 반려동물도 센다(PET-8). */
+    override suspend fun registerPet(
+        familyId: String,
+        species: PetSpecies,
+        name: String,
+        icon: String,
+    ): Pet =
+        mutex.withLock {
+            failIfSimulated()
+            requireMember(familyId)
+            if (NicknameRules.validate(name) != null || icon !in PetIcons.all) throw ApiError.BadRequest
+            val normalized = NicknameRules.normalize(name)
+            if (seed.pets.any { it.familyId == familyId && it.name.lowercase() == normalized.lowercase() }) {
+                throw ApiError.PetNameDuplicated
+            }
+            val pet = Pet(newId("pet"), familyId, species, name = normalized, icon = icon, starredAt = null)
+            seed = seed.copy(pets = seed.pets + pet)
+            pet
+        }
+
+    override suspend fun removalNotices(): List<RemovalNotice> =
+        mutex.withLock {
+            failIfSimulated()
+            notices[currentMemberId].orEmpty().toList()
+        }
+
+    override suspend fun confirmRemovalNotice(familyId: String) {
+        mutex.withLock {
+            failIfSimulated()
+            val list = notices[currentMemberId]
+            if (list == null || list.none { it.familyId == familyId }) throw ApiError.NotFound
+            list.removeAll { it.familyId == familyId }
+        }
+    }
+
     // 테스트와 디버그
+
+    /** 지금 회원을 그 가족에서 내보낸 것처럼 만든다. 차단하고 안내를 남긴다(FAM-14, NOTI-6). */
+    suspend fun simulateRemoval(familyId: String) {
+        mutex.withLock {
+            val index = seed.families.indexOfFirst { it.id == familyId }
+            if (index < 0) return@withLock
+            val family = seed.families[index]
+            val removed = family.copy(members = family.members.filterNot { it.id == currentMemberId })
+            seed = seed.copy(families = seed.families.toMutableList().also { it[index] = removed })
+            bannedMembers.getOrPut(familyId) { mutableSetOf() } += currentMemberId
+            notices.getOrPut(currentMemberId) { mutableListOf() } += RemovalNotice(familyId, family.name)
+        }
+    }
 
     /** 로그인, 가입, 가족 읽기가 던질 오류. null이면 정상으로 돌아간다. */
     suspend fun simulateFailure(error: Exception?) {
@@ -262,8 +363,66 @@ class MockApiClient(
 
     private fun mockTokens(memberId: String) = AuthTokens(accessToken = "mock-access-$memberId", refreshToken = "mock-refresh-$memberId")
 
+    /** 약, 처방, 복용은 콩이네에만 있다. */
     private fun requireFamily(familyId: String) {
-        if (familyId != seed.family.id) throw ApiError.NotFound
+        if (familyId != MockData.ID.FAMILY) throw ApiError.NotFound
+    }
+
+    private val kongine: Family
+        get() = seed.families.firstOrNull { it.id == MockData.ID.FAMILY } ?: seed.families.first()
+
+    private fun currentMember(): Member =
+        signedUpMember?.takeIf { it.id == currentMemberId }
+            ?: seed.members.firstOrNull { it.id == currentMemberId }
+            ?: throw ApiError.Unauthorized
+
+    private fun isMine(family: Family): Boolean = family.members.any { it.id == currentMemberId }
+
+    /** 구성원이 아니거나 없는 가족이면 404다(백엔드 spec 107 AC-9). */
+    private fun requireMember(familyId: String) {
+        val family = seed.families.firstOrNull { it.id == familyId }
+        if (family == null || !isMine(family)) throw ApiError.NotFound
+    }
+
+    private fun failIfSimulated() {
+        simulatedFailure?.let { throw it }
+    }
+
+    private fun newId(prefix: String): String = "$prefix-new-${nextId++}"
+
+    private fun isBanned(familyId: String): Boolean = bannedMembers[familyId]?.contains(currentMemberId) == true
+
+    /** 지금 쓸 수 있는 그 가족의 코드. 만료됐으면 null이다(FAM-5). */
+    private fun usableCode(familyId: String): String? {
+        val invite = seed.invites[familyId] ?: return null
+        return invite.code.takeIf { clock.instant() < invite.expiresAt }
+    }
+
+    /** 풀리는 시각이 되면 풀린다(백엔드 spec 63 AC-6). */
+    private fun requireNotLimited() {
+        val until = inviteBlockedUntil[currentMemberId] ?: return
+        if (clock.instant() < until) throw ApiError.InviteLimited(until)
+        inviteBlockedUntil.remove(currentMemberId)
+    }
+
+    /** 최근 10분 안의 틀린 입력이 5번이 되면 10분 동안 막는다. 막으면 앞의 입력은 세지 않는다(FAM-21, 백엔드 spec 63 AC-2·3·7). */
+    private fun inviteFailure(): ApiError {
+        val now = clock.instant()
+        val recent = inviteFailures[currentMemberId].orEmpty().filter { Duration.between(it, now).seconds < INVITE_WINDOW_SECONDS }
+        if (recent.size + 1 < INVITE_MAX_FAILURES) {
+            inviteFailures[currentMemberId] = recent + now
+            return ApiError.NotFound
+        }
+        inviteFailures[currentMemberId] = emptyList()
+        val until = now.plusSeconds(INVITE_WINDOW_SECONDS)
+        inviteBlockedUntil[currentMemberId] = until
+        return ApiError.InviteLimited(until)
+    }
+
+    private companion object {
+        /** FAM-21: 10분 동안 5번 */
+        const val INVITE_WINDOW_SECONDS = 10 * 60L
+        const val INVITE_MAX_FAILURES = 5
     }
 
     private fun findDose(doseId: String): Pair<Int, Dose> {

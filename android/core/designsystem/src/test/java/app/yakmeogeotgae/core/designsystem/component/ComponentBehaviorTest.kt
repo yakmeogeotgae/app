@@ -11,6 +11,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -137,6 +140,34 @@ class ComponentBehaviorTest {
 
         assertEquals("KG4A2X", code)
         assertEquals(listOf("KG4A2X"), completed)
+    }
+
+    @Test
+    fun `잠긴 코드 칸은 입력을 받지 않고 풀리면 다시 받는다 #20 AC-25`() {
+        var code by mutableStateOf("")
+        var locked by mutableStateOf(true)
+        compose.setContent {
+            YakTheme(darkTheme = false) {
+                CodeInput("초대 코드", code, { code = it }, isError = false, onComplete = {}, isLocked = locked)
+            }
+        }
+
+        compose.onNodeWithContentDescription("초대 코드").assertIsNotEnabled()
+
+        locked = false
+        compose.onNodeWithContentDescription("초대 코드").assertIsEnabled().performTextInput("kg4")
+        assertEquals("KG4", code)
+    }
+
+    @Test
+    fun `처음부터 포커스를 주는 코드 칸은 열리면 입력할 곳이 된다 #20 AC-18`() {
+        compose.setContent {
+            YakTheme(darkTheme = false) {
+                CodeInput("초대 코드", "", {}, isError = false, onComplete = {}, focusesOnAppear = true)
+            }
+        }
+
+        compose.onNodeWithContentDescription("초대 코드").assertIsFocused()
     }
 
     @Test
