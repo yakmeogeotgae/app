@@ -104,6 +104,18 @@ class AppFlow
 
         private val navChannel = Channel<FamilyNavRequest>(Channel.BUFFERED)
 
+        /** 가족 탭에 쌓은 화면의 이동 요청(#35). 지금 가족의 `FamilyTabHost`가 받는다 */
+        private val familyTabChannel = Channel<FamilyTabNavRequest>(Channel.BUFFERED)
+        val familyTabNavRequests: Flow<FamilyTabNavRequest> = familyTabChannel.receiveAsFlow()
+
+        /** 내보낸 사람이 403을 받았다. 가족 탭이 다시 불러올 때 `가족장만 할 수 있어요`를 띄운다 */
+        private var familyTabForbidden = false
+
+        /** 가족 탭이 처음 그려질 때 탭 화면 위에 쌓을 경로. 디버그 시작 화면만 쓴다 */
+        private var initialFamilyTabPath: List<FamilyTabRoute> = emptyList()
+
+        fun consumeInitialFamilyTabPath(): List<FamilyTabRoute> = initialFamilyTabPath.also { initialFamilyTabPath = emptyList() }
+
         /** 뷰모델이 정한 다음 화면. 열린 `FamilyHost`가 받는다 */
         val familyNavRequests: Flow<FamilyNavRequest> = navChannel.receiveAsFlow()
 
@@ -151,6 +163,12 @@ class AppFlow
                     LaunchScreen.FAMILY_SWITCH -> {
                         _showsFamilySwitch.value = true
                         AppPhase.MAIN
+                    }
+                    // 목을 준비(스플래시)한 뒤 가족 탭으로 간다.
+                    LaunchScreen.FAMILY, LaunchScreen.FAMILY_NEW, LaunchScreen.MEMBER_MENU -> return
+                    LaunchScreen.BLOCKED -> {
+                        initialFamilyTabPath = listOf(FamilyTabRoute.Blocked)
+                        return
                     }
                 }
         }
@@ -254,6 +272,11 @@ class AppFlow
             toast: FamilyToast? = null,
         ) {
             resetFamilyFlow()
+            if (_currentFamily.value?.id != family.id) {
+                // 앞 가족의 가족 탭에 보낸 요청이 새 가족의 가족 탭에 닿지 않게 한다(AC-24).
+                while (familyTabChannel.tryReceive().isSuccess) Unit
+                familyTabForbidden = false
+            }
             _currentFamily.value = family
             pendingToast = toast
             _phase.value = AppPhase.MAIN
@@ -265,6 +288,21 @@ class AppFlow
         }
 
         fun consumeToast(): FamilyToast? = pendingToast.also { pendingToast = null }
+
+        // 가족 탭 (#35)
+
+        /** 가족 탭에서 연 반려동물 등록이 끝났다. 가족 탭으로 돌아간다(AC-19). */
+        fun petRegisteredFromFamilyTab() {
+            familyTabChannel.trySend(FamilyTabNavRequest.PetRegistered)
+        }
+
+        /** 내보낸 사람이 403을 받았다. 가족 탭으로 돌아가 다시 불러온다(AC-22, spec #35 "AI가 정한 것"). */
+        fun blockedForbidden() {
+            familyTabForbidden = true
+            familyTabChannel.trySend(FamilyTabNavRequest.BlockedForbidden)
+        }
+
+        fun consumeFamilyTabForbidden(): Boolean = familyTabForbidden.also { familyTabForbidden = false }
 
         /** 가족 흐름이 열려 있다. 닫힌 흐름의 늦은 결과는 버린다 */
         private val isFamilyFlowOpen: Boolean

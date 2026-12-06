@@ -17,5 +17,6 @@ fun readLaunchOptions(intent: Intent?): LaunchOptions {
         sampleNickname = intent.getStringExtra(LaunchOptions.Extras.NICKNAME),
         member = intent.getStringExtra(LaunchOptions.Extras.MEMBER),
         failsRequests = intent.getBooleanExtra(LaunchOptions.Extras.FAIL, false),
+        dialog = LaunchDialog.of(intent.getStringExtra(LaunchOptions.Extras.DIALOG)),
     )
 }

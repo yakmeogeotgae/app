@@ -41,10 +41,42 @@ enum class LaunchScreen(
 
     /** 탭 화면에서 가족 바꾸기 시트를 연 채로 시작한다 */
     FAMILY_SWITCH("familySwitch"),
+
+    // 가족 탭 (#35)
+
+    /** 가족 탭(App-5-Family). `yakMember mom`이면 App-5-FamilyMember다 */
+    FAMILY("family"),
+
+    /** 태풍 혼자, 반려동물과 코드가 없는 콩이네(App-5-FamilyNew) */
+    FAMILY_NEW("familyNew"),
+
+    /** 가족 탭에서 아빠의 구성원 메뉴(G9)를 연다 */
+    MEMBER_MENU("memberMenu"),
+
+    /** 내보낸 사람(G8) */
+    BLOCKED("blocked"),
     ;
+
+    /** 가족 탭에서 시작하는 화면 */
+    val opensFamilyTab: Boolean
+        get() = this in setOf(FAMILY, FAMILY_NEW, MEMBER_MENU, BLOCKED)
 
     companion object {
         fun of(value: String?): LaunchScreen? = entries.firstOrNull { it.value == value }
+    }
+}
+
+/** 디버그 빌드의 `yakDialog`. 화면을 연 뒤 띄울 다이얼로그(Z3)다. */
+enum class LaunchDialog(
+    val value: String,
+) {
+    KICK("kick"),
+    UNBAN("unban"),
+    NEW_CODE("newCode"),
+    ;
+
+    companion object {
+        fun of(value: String?): LaunchDialog? = entries.firstOrNull { it.value == value }
     }
 }
 
@@ -64,6 +96,8 @@ data class LaunchOptions(
     val member: String? = null,
     /** 목의 요청이 모두 5xx로 실패한다. 저장 실패 다이얼로그를 스크린샷으로 보려고 쓴다 */
     val failsRequests: Boolean = false,
+    /** 화면을 연 뒤 띄울 다이얼로그 */
+    val dialog: LaunchDialog? = null,
 ) {
     /** 닉네임을 로그에 남기지 않는다. */
     override fun toString(): String = "LaunchOptions(session=$session, screen=$screen)"
@@ -77,6 +111,7 @@ data class LaunchOptions(
         const val NICKNAME = "yakNickname"
         const val MEMBER = "yakMember"
         const val FAIL = "yakFail"
+        const val DIALOG = "yakDialog"
     }
 }
 

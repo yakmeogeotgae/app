@@ -3,6 +3,7 @@ package app.yakmeogeotgae.feature.family
 import app.yakmeogeotgae.core.data.api.ApiClient
 import app.yakmeogeotgae.core.data.api.MockApiClient
 import app.yakmeogeotgae.core.domain.model.Family
+import app.yakmeogeotgae.core.domain.model.Invite
 import app.yakmeogeotgae.core.domain.model.InviteCheck
 import app.yakmeogeotgae.core.domain.model.Pet
 import app.yakmeogeotgae.core.domain.model.PetSpecies
@@ -76,5 +77,18 @@ class CountingApi(
         registers += 1
         gate?.await()
         return mock.registerPet(familyId, species, name, icon)
+    }
+}
+
+/** 목 API를 감싸 초대 코드 만들기를 센다. 요청이 한 번만 가는지(#35 AC-6) 확인한다. */
+class CountingInviteApi(
+    val mock: MockApiClient,
+) : ApiClient by mock {
+    var creates = 0
+        private set
+
+    override suspend fun createInvite(familyId: String): Invite {
+        creates += 1
+        return mock.createInvite(familyId)
     }
 }
