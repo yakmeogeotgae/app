@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -174,6 +175,10 @@ class FamilyTabFlowTest {
         compose.waitUntil(TIMEOUT_MS) { appFlow().currentFamily.value?.id == MockData.ID.STUDIO }
         waitForGone("BlockedScreen")
         waitFor("TodayScreen")
+        // 새 가족의 가족 탭을 열면 그 가족을 불러온다. 자취방은 2명이고 가족장이 엄마다.
+        compose.onNodeWithText("가족").performClick()
+        waitForText("구성원 2명")
+        waitFor("InviteMemberNote")
     }
 
     private companion object {
