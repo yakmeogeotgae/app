@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 키 이름은 iOS Localizable.xcstrings와 같다(architecture.md). -->
+<resources>
+    <string name="app_name">약먹었개</string>
+    <string name="tab_today">오늘</string>
+    <string name="tab_medication">약</string>
+    <string name="tab_history">기록</string>
+    <string name="tab_family">가족</string>
+</resources>

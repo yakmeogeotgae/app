@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 창의 첫 바탕. Compose가 그리기 전에만 보인다. 값은 AppColors.page와 같다. -->
+<resources>
+    <color name="window_background">#FFFFFF</color>
+</resources>

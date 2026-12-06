@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 창의 첫 바탕만 정한다. 화면은 Compose의 YakTheme가 그린다. -->
+<resources>
+    <style name="Theme.Yakmeogeotgae" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+</resources>
