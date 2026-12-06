@@ -513,7 +513,7 @@ struct SplashPopTests {
 
         #expect(SplashPop.start == 0.6)
         #expect(steps.map(\.scale) == [1.05, 1])
-        #expect(steps.map(\.duration).reduce(0, +) == Motion.progress)
+        #expect(steps.map(\.duration).reduce(0, +) == 0.5)
     }
 
     @Test("동작 줄이기가 켜지면 마스코트는 튀지 않고 1배로 멈춘다 [#17 AC-5, M13-Splash]")

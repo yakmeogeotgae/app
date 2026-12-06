@@ -54,12 +54,13 @@ private struct SplashMascot: View {
 
     var body: some View {
         let mascot = Mascot(.happy, size: StartLayout.splashMascot, sticker: true)
-        if steps.count == 2 {
+        if !steps.isEmpty {
             mascot.keyframeAnimator(initialValue: SplashPop.start, trigger: trigger) { view, scale in
                 view.scaleEffect(scale)
             } keyframes: { _ in
-                CubicKeyframe(steps[0].scale, duration: steps[0].duration)
-                CubicKeyframe(steps[1].scale, duration: steps[1].duration)
+                for step in steps {
+                    CubicKeyframe(step.scale, duration: step.duration)
+                }
             }
         } else {
             mascot
