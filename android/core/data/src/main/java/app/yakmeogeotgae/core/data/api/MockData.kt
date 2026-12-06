@@ -1,0 +1,190 @@
+package app.yakmeogeotgae.core.data.api
+
+import app.yakmeogeotgae.core.domain.model.Dose
+import app.yakmeogeotgae.core.domain.model.DoseRecord
+import app.yakmeogeotgae.core.domain.model.DoseRecordKind
+import app.yakmeogeotgae.core.domain.model.DoseStatus
+import app.yakmeogeotgae.core.domain.model.DoseTime
+import app.yakmeogeotgae.core.domain.model.DoseUnit
+import app.yakmeogeotgae.core.domain.model.Family
+import app.yakmeogeotgae.core.domain.model.Invite
+import app.yakmeogeotgae.core.domain.model.Medication
+import app.yakmeogeotgae.core.domain.model.Member
+import app.yakmeogeotgae.core.domain.model.Pet
+import app.yakmeogeotgae.core.domain.model.PetSpecies
+import app.yakmeogeotgae.core.domain.model.Prescription
+import app.yakmeogeotgae.core.domain.model.RepeatRule
+import app.yakmeogeotgae.core.domain.time.FamilyCalendar
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+
+/** 목 API의 시드: 시안의 가족 콩이네(App-2-Home, D1-MedList). 날짜는 목 시계의 오늘에 맞춘다. */
+object MockData {
+    object ID {
+        const val FAMILY = "family-kongine"
+
+        const val TAEPUNG = "member-taepung"
+        const val SISTER = "member-sister"
+        const val MOM = "member-mom"
+        const val DAD = "member-dad"
+
+        const val KONGI = "pet-kongi"
+        const val BORI = "pet-bori"
+        const val CHOCO = "pet-choco"
+
+        const val HEART = "med-heart"
+        const val JOINT = "med-joint"
+        const val KIDNEY = "med-kidney"
+        const val EYE_DROP = "med-eye-drop"
+        const val EAR_DROP = "med-ear-drop"
+        const val APOQUEL = "med-apoquel"
+
+        const val RX_HEART = "rx-heart-kongi"
+        const val RX_JOINT = "rx-joint-kongi"
+        const val RX_KIDNEY = "rx-kidney-kongi"
+        const val RX_EYE_DROP = "rx-eye-drop-bori"
+        const val RX_EAR_DROP = "rx-ear-drop-bori"
+
+        // 오늘 복용
+        const val DOSE_HEART_AM = "dose-heart-0800"
+        const val DOSE_EYE_DROP = "dose-eye-drop-0800"
+        const val DOSE_JOINT = "dose-joint-1300"
+        const val DOSE_EAR_DROP = "dose-ear-drop-1900"
+        const val DOSE_HEART_PM = "dose-heart-2000"
+        const val DOSE_KIDNEY = "dose-kidney-2200"
+    }
+
+    /** 시안을 찍은 시각: 2026-12-04 오후 8:10 (서울) */
+    val designTime: Instant = FamilyCalendar.instant(LocalDate.of(2026, 12, 4), LocalTime.of(20, 10))
+
+    internal data class Seed(
+        val members: List<Member>,
+        val family: Family,
+        val pets: List<Pet>,
+        val medications: List<Medication>,
+        val prescriptions: List<Prescription>,
+        val doses: List<Dose>,
+        val invite: Invite?,
+    )
+
+    @Suppress("LongMethod")
+    internal fun seed(now: Instant): Seed {
+        val today = FamilyCalendar.date(now)
+
+        fun at(
+            hour: Int,
+            minute: Int,
+        ): Instant = FamilyCalendar.instant(today, LocalTime.of(hour, minute))
+
+        val members =
+            listOf(
+                Member(ID.TAEPUNG, nickname = "태풍", icon = "sun"),
+                Member(ID.SISTER, nickname = "누나", icon = "flower"),
+                Member(ID.MOM, nickname = "엄마", icon = "heart"),
+                Member(ID.DAD, nickname = "아빠", icon = "leaf"),
+            )
+        val family = Family(ID.FAMILY, name = "콩이네", leaderId = ID.TAEPUNG, members = members)
+        val pets =
+            listOf(
+                Pet(ID.KONGI, ID.FAMILY, PetSpecies.DOG, name = "콩이", icon = "dog1", starredAt = null),
+                Pet(ID.BORI, ID.FAMILY, PetSpecies.CAT, name = "보리", icon = "cat1", starredAt = null),
+                Pet(
+                    ID.CHOCO,
+                    ID.FAMILY,
+                    PetSpecies.DOG,
+                    name = "초코",
+                    icon = "dog2",
+                    starredAt = FamilyCalendar.instant(today.minusDays(60), LocalTime.of(10, 0)),
+                ),
+            )
+        val medications =
+            listOf(
+                Medication(ID.HEART, ID.FAMILY, name = "심장약", unit = DoseUnit.TABLET, memo = null),
+                Medication(ID.JOINT, ID.FAMILY, name = "관절 영양제", unit = DoseUnit.PIECE, memo = null),
+                Medication(ID.KIDNEY, ID.FAMILY, name = "신장 영양제", unit = DoseUnit.ML, memo = null),
+                Medication(ID.EYE_DROP, ID.FAMILY, name = "눈약", unit = DoseUnit.DROP, memo = null),
+                Medication(ID.EAR_DROP, ID.FAMILY, name = "귀약", unit = DoseUnit.DROP, memo = null),
+                Medication(ID.APOQUEL, ID.FAMILY, name = "아포퀠 5.4mg", unit = DoseUnit.TABLET, memo = null),
+            )
+        val started = today.minusDays(30)
+
+        fun time(
+            hour: Int,
+            amount: Double,
+        ) = DoseTime(LocalTime.of(hour, 0), amount)
+
+        fun prescription(
+            id: String,
+            petId: String,
+            medicationId: String,
+            repeat: RepeatRule,
+            times: List<DoseTime>,
+            endDate: LocalDate? = null,
+        ) = Prescription(id, petId, medicationId, repeat, times, startDate = started, endDate = endDate, endedAt = null)
+
+        val rxHeart = prescription(ID.RX_HEART, ID.KONGI, ID.HEART, RepeatRule.Daily, listOf(time(8, 0.5), time(20, 0.5)))
+        val rxJoint = prescription(ID.RX_JOINT, ID.KONGI, ID.JOINT, RepeatRule.Daily, listOf(time(13, 1.0)))
+        val rxKidney = prescription(ID.RX_KIDNEY, ID.KONGI, ID.KIDNEY, RepeatRule.Daily, listOf(time(22, 2.0)))
+        val rxEyeDrop = prescription(ID.RX_EYE_DROP, ID.BORI, ID.EYE_DROP, RepeatRule.Daily, listOf(time(8, 1.0)))
+        val rxEarDrop =
+            prescription(
+                ID.RX_EAR_DROP,
+                ID.BORI,
+                ID.EAR_DROP,
+                RepeatRule.EveryNDays(2),
+                listOf(time(19, 3.0)),
+                endDate = today.plusDays(6),
+            )
+
+        fun dose(
+            id: String,
+            rx: Prescription,
+            hour: Int,
+            givenBy: String? = null,
+            recordedAt: Instant? = null,
+        ): Dose {
+            val amount = rx.times.firstOrNull { it.time.hour == hour }?.amount ?: 0.0
+            val record =
+                if (givenBy != null && recordedAt != null) {
+                    DoseRecord(DoseRecordKind.GIVEN, givenBy, recordedAt, givenAt = null, skipReason = null, canceledAt = null)
+                } else {
+                    null
+                }
+            return Dose(
+                id = id,
+                prescriptionId = rx.id,
+                petId = rx.petId,
+                medicationId = rx.medicationId,
+                scheduledAt = at(hour, 0),
+                amount = amount,
+                status = if (record == null) DoseStatus.PENDING else DoseStatus.GIVEN,
+                recordedBy = record?.memberId,
+                recordedAt = record?.recordedAt,
+                givenAt = null,
+                skipReason = null,
+                history = listOfNotNull(record),
+            )
+        }
+
+        val doses =
+            listOf(
+                dose(ID.DOSE_HEART_AM, rxHeart, 8, givenBy = ID.MOM, recordedAt = at(8, 3)),
+                dose(ID.DOSE_EYE_DROP, rxEyeDrop, 8, givenBy = ID.MOM, recordedAt = at(8, 4)),
+                dose(ID.DOSE_JOINT, rxJoint, 13, givenBy = ID.SISTER, recordedAt = at(13, 10)),
+                dose(ID.DOSE_EAR_DROP, rxEarDrop, 19),
+                dose(ID.DOSE_HEART_PM, rxHeart, 20),
+                dose(ID.DOSE_KIDNEY, rxKidney, 22),
+            )
+
+        return Seed(
+            members = members,
+            family = family,
+            pets = pets,
+            medications = medications,
+            prescriptions = listOf(rxHeart, rxJoint, rxKidney, rxEyeDrop, rxEarDrop),
+            doses = doses,
+            invite = Invite("K7Q2MX", expiresAt = now.plusSeconds(18 * 3600L)),
+        )
+    }
+}
