@@ -1,5 +1,8 @@
 package app.yakmeogeotgae
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -11,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.component.AppTabBar
-import app.yakmeogeotgae.feature.family.FamilyScreen
 import app.yakmeogeotgae.feature.history.HistoryScreen
 import app.yakmeogeotgae.feature.medication.MedicationListScreen
 import app.yakmeogeotgae.feature.today.TodayScreen
@@ -22,31 +24,30 @@ fun RootScreen(
     familyName: String,
     onFamilyTap: () -> Unit,
     modifier: Modifier = Modifier,
+    initialTab: AppTab = AppTab.Today,
+    familyTab: @Composable (Modifier) -> Unit = { FamilyTabPlaceholder(it) },
 ) {
-    var selectedTab by rememberSaveable { mutableStateOf(AppTab.Today) }
+    var selectedTab by rememberSaveable { mutableStateOf(initialTab) }
     val items = AppTab.items()
     Scaffold(
         modifier = modifier,
         containerColor = YakTheme.colors.page,
         bottomBar = { AppTabBar(items = items, selected = selectedTab, onSelect = { selectedTab = it }) },
     ) { innerPadding ->
-        TabScreen(tab = selectedTab, familyName = familyName, onFamilyTap = onFamilyTap, modifier = Modifier.padding(innerPadding))
+        val tabModifier = Modifier.padding(innerPadding)
+        when (selectedTab) {
+            AppTab.Today -> TodayScreen(familyName = familyName, onFamilyTap = onFamilyTap, modifier = tabModifier)
+            AppTab.Medication -> MedicationListScreen(tabModifier)
+            AppTab.History -> HistoryScreen(tabModifier)
+            AppTab.Family -> familyTab(tabModifier)
+        }
     }
 }
 
+/** 프리뷰의 가족 탭 자리. 앱에서는 `FamilyTabHost`가 가족 탭 화면을 넣는다. */
 @Composable
-private fun TabScreen(
-    tab: AppTab,
-    familyName: String,
-    onFamilyTap: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    when (tab) {
-        AppTab.Today -> TodayScreen(familyName = familyName, onFamilyTap = onFamilyTap, modifier = modifier)
-        AppTab.Medication -> MedicationListScreen(modifier)
-        AppTab.History -> HistoryScreen(modifier)
-        AppTab.Family -> FamilyScreen(modifier)
-    }
+private fun FamilyTabPlaceholder(modifier: Modifier) {
+    Box(modifier.fillMaxSize().background(YakTheme.colors.page))
 }
 
 @Preview(name = "화이트")

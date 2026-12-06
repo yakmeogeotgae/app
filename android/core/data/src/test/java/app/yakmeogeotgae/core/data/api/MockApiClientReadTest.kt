@@ -36,7 +36,7 @@ class MockApiClientReadTest {
             assertEquals("콩이네", family.name)
             assertEquals(listOf("태풍", "누나", "엄마", "아빠"), family.members.map { it.nickname })
             assertEquals("태풍", family.members.first { it.id == family.leaderId }.nickname)
-            assertEquals(listOf("sun", "flower", "heart", "leaf"), family.members.map { it.icon })
+            assertEquals(listOf("cloud", "sun", "flower", "leaf"), family.members.map { it.icon })
         }
 
     @Test

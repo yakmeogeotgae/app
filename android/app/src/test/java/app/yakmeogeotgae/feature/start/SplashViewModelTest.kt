@@ -23,6 +23,8 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
+import java.time.Clock
+import java.time.ZoneOffset
 
 class SplashViewModelTest {
     @get:Rule
@@ -42,6 +44,7 @@ class SplashViewModelTest {
         api,
         flow,
         LaunchOptionsStore().apply { this.options = options },
+        Clock.fixed(MockData.designTime, ZoneOffset.UTC),
     )
 
     @Test
@@ -165,6 +168,7 @@ class SplashViewModelTest {
                 failing,
                 flow,
                 LaunchOptionsStore(),
+                Clock.fixed(MockData.designTime, ZoneOffset.UTC),
             )
 
             assertEquals(AppPhase.MAIN, flow.phase.value)

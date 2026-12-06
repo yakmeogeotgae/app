@@ -6,13 +6,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.yakmeogeotgae.R
-import app.yakmeogeotgae.RootScreen
 import app.yakmeogeotgae.core.designsystem.AppIcons
 import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.component.AppSheet
@@ -50,7 +50,8 @@ fun MainHost(flow: AppFlow) {
         ToastHost(state = toast) {
             val current = family
             if (current != null) {
-                RootScreen(familyName = current.name, onFamilyTap = flow::openFamilySwitch)
+                // 가족이 바뀌면 가족 탭에 쌓은 화면과 뷰모델을 새로 만든다(#35 AC-24).
+                key(current.id) { FamilyTabHost(flow = flow, family = current) }
             } else {
                 FamilyLoading()
             }

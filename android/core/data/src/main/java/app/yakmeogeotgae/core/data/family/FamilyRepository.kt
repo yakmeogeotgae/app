@@ -4,10 +4,15 @@ import app.yakmeogeotgae.core.data.api.ApiClient
 import app.yakmeogeotgae.core.data.api.ApiError
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.domain.member.NicknameRules
+import app.yakmeogeotgae.core.domain.model.BannedMember
 import app.yakmeogeotgae.core.domain.model.Family
+import app.yakmeogeotgae.core.domain.model.Invite
 import app.yakmeogeotgae.core.domain.model.InviteCheck
 import app.yakmeogeotgae.core.domain.model.RemovalNotice
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import java.time.Instant
+import java.time.LocalDate
 
 /** 초대 코드를 확인한 결과(FAM-13, FAM-14, FAM-21). */
 sealed interface InviteCheckOutcome {
@@ -145,6 +150,58 @@ class FamilyRepository(
             throw AppError.from(e)
         }
     }
+
+    // 가족 탭 (#35)
+
+    /** 가족 탭 한 장. 가족장이 아니면 초대 코드와 내보낸 사람을 요청하지 않는다(FAM-9, 백엔드 spec 89·62). */
+    suspend fun overview(
+        familyId: String,
+        today: LocalDate,
+    ): FamilyOverview =
+        mapping {
+            // 서로 기다리지 않는 넷은 함께 보낸다. 하나가 실패하면 나머지는 취소된다.
+            coroutineScope {
+                val meRequest = async { api.me() }
+                val membersRequest = async { api.members(familyId) }
+                val petsRequest = async { api.pets(familyId) }
+                val prescriptionsRequest = async { api.prescriptions(familyId) }
+                val me = meRequest.await()
+                val members = membersRequest.await()
+                val pets = petsRequest.await()
+                val prescriptions = prescriptionsRequest.await()
+                val isLeader = members.any { it.id == me.id && it.leader }
+                val invite = if (isLeader) api.invite(familyId) else null
+                val bannedCount = if (isLeader) api.bans(familyId).size else 0
+                FamilyOverview(
+                    meId = me.id,
+                    members = members,
+                    invite = invite,
+                    bannedCount = bannedCount,
+                    pets =
+                        pets
+                            .filter { it.starredAt == null }
+                            .map { PetOverview(it, FamilyOverview.medicationCount(it.id, prescriptions, today)) },
+                    starredCount = pets.count { it.starredAt != null },
+                )
+            }
+        }
+
+    /** 새 초대 코드. 이전 코드는 쓸 수 없다(FAM-12). */
+    suspend fun createInvite(familyId: String): Invite = mapping { api.createInvite(familyId) }
+
+    /** 구성원을 내보내고 차단한다(FAM-14). */
+    suspend fun remove(
+        familyId: String,
+        memberId: String,
+    ) = mapping { api.removeMember(familyId, memberId) }
+
+    suspend fun bans(familyId: String): List<BannedMember> = mapping { api.bans(familyId) }
+
+    /** 차단을 푼다(FAM-15). */
+    suspend fun unban(
+        familyId: String,
+        memberId: String,
+    ) = mapping { api.unban(familyId, memberId) }
 
     private suspend fun <T> mapping(block: suspend () -> T): T =
         try {

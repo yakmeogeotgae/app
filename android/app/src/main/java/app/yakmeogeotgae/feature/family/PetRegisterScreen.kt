@@ -1,5 +1,6 @@
 package app.yakmeogeotgae.feature.family
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,11 +65,13 @@ import app.yakmeogeotgae.core.domain.model.PetSpecies
 @Composable
 fun PetRegisterScreen(
     family: Family,
+    origin: PetRegisterOrigin = PetRegisterOrigin.SETUP,
+    onBack: () -> Unit = {},
     viewModel: PetRegisterViewModel =
-        hiltViewModel<PetRegisterViewModel, PetRegisterViewModel.Factory>(key = family.id) { it.create(family) },
+        hiltViewModel<PetRegisterViewModel, PetRegisterViewModel.Factory>(key = "$origin-${family.id}") { it.create(family, origin) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    PetRegisterContent(state = state, onAction = viewModel::onAction)
+    PetRegisterContent(state = state, onAction = viewModel::onAction, onBack = onBack)
 }
 
 @Composable
@@ -76,6 +79,7 @@ fun PetRegisterContent(
     state: PetRegisterUiState,
     onAction: (PetRegisterAction) -> Unit,
     modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
 ) {
     val colors = YakTheme.colors
     val error = state.error
@@ -95,14 +99,24 @@ fun PetRegisterContent(
             .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))
             .testTag("PetRegisterScreen"),
     ) {
-        AppTopBar(
-            title = "",
-            leading = null,
-            actionTitle = stringResource(R.string.pet_register_skip),
-            actionStyle = AppTopBarActionStyle.Sub,
-            onAction = { onAction(PetRegisterAction.Skip) },
-            modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).testTag("PetRegisterSkip"),
-        )
+        if (state.showsBack) {
+            // 가족 탭에서 열었다(#35 AC-19). 등록하는 중에는 앱 바와 시스템 뒤로 가기 모두 돌아가지 않는다.
+            BackHandler(enabled = state.isSubmitting) {}
+            AppTopBar(
+                title = "",
+                onLeading = { if (!state.isSubmitting) onBack() },
+                modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).testTag("PetRegisterBack"),
+            )
+        } else {
+            AppTopBar(
+                title = "",
+                leading = null,
+                actionTitle = stringResource(R.string.pet_register_skip),
+                actionStyle = AppTopBarActionStyle.Sub,
+                onAction = { onAction(PetRegisterAction.Skip) },
+                modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).testTag("PetRegisterSkip"),
+            )
+        }
         Column(
             Modifier
                 .weight(1f)

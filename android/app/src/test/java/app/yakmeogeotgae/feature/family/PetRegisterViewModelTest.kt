@@ -12,10 +12,12 @@ import app.yakmeogeotgae.feature.start.MainDispatcherRule
 import app.yakmeogeotgae.flow.AppFlow
 import app.yakmeogeotgae.flow.AppPhase
 import app.yakmeogeotgae.flow.FamilyRequestGate
+import app.yakmeogeotgae.flow.FamilyTabNavRequest
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -36,8 +38,15 @@ class PetRegisterViewModelTest {
     private val kongine = Family(MockData.ID.FAMILY, "콩이네", MockData.ID.TAEPUNG, emptyList())
     private val flow = AppFlow().apply { go(LaunchDestination.FAMILY_START) }
 
-    private fun viewModel() =
-        PetRegisterViewModel(kongine, PetRepository(api), flow, FamilyRequestGate(CoroutineScope(main.dispatcher)), LaunchOptionsStore())
+    private fun viewModel(origin: PetRegisterOrigin = PetRegisterOrigin.SETUP) =
+        PetRegisterViewModel(
+            kongine,
+            origin,
+            PetRepository(api),
+            flow,
+            FamilyRequestGate(CoroutineScope(main.dispatcher)),
+            LaunchOptionsStore(),
+        )
 
     private fun PetRegisterViewModel.fill(
         icon: String = "dog2",
@@ -180,5 +189,25 @@ class PetRegisterViewModelTest {
             skipping.onAction(PetRegisterAction.Skip)
             assertEquals(AppPhase.MAIN, flow.phase.value)
             assertEquals(kongine, flow.currentFamily.value)
+        }
+
+    @Test
+    fun `가족 탭에서 연 등록은 뒤로 가기가 있고, 등록하면 가족 탭으로 돌아간다 (#35 AC-19)`() =
+        runTest(main.dispatcher) {
+            val viewModel = viewModel(PetRegisterOrigin.FAMILY_TAB)
+            assertTrue(viewModel.state.value.showsBack)
+            viewModel.fill()
+
+            viewModel.onAction(PetRegisterAction.Submit)
+            advanceUntilIdle()
+
+            assertEquals(FamilyTabNavRequest.PetRegistered, flow.familyTabNavRequests.first())
+            assertEquals(null, flow.currentFamily.value)
+        }
+
+    @Test
+    fun `가족을 만든 뒤의 등록은 뒤로 가기 대신 나중에 할게요다 (#20 AC-17)`() =
+        runTest(main.dispatcher) {
+            assertFalse(viewModel().state.value.showsBack)
         }
 }

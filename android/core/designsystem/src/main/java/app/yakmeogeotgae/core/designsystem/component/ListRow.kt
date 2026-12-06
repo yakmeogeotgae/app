@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,6 +36,7 @@ import app.yakmeogeotgae.core.designsystem.pressScale
 /**
  * 목록 줄 (14-components.md 8절).
  * [왼쪽 아이콘·아바타] 12 [제목 16/700, 보조 13.5 sub] [오른쪽] [›], 위아래 13, 아래 line.
+ * 지우는 일의 줄(가족 삭제)은 제목을 miss 색으로 둔다(App-5-Family). [titleColor]가 null이면 text 색이다.
  */
 @Composable
 fun ListRow(
@@ -42,6 +44,7 @@ fun ListRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    titleColor: Color? = null,
     showsChevron: Boolean = true,
     showsDivider: Boolean = true,
     leading: (@Composable () -> Unit)? = null,
@@ -68,7 +71,7 @@ fun ListRow(
     ) {
         leading?.invoke()
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ComponentSize.hairlineGap)) {
-            Text(text = title, style = AppType.rowTitle, color = colors.text)
+            Text(text = title, style = AppType.rowTitle, color = titleColor ?: colors.text)
             if (subtitle != null) {
                 Text(text = subtitle, style = AppType.sub13_5, color = colors.sub)
             }
