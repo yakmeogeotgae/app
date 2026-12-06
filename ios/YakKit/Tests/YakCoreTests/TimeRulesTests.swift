@@ -74,6 +74,39 @@ struct TimeRulesTests {
 
         #expect(seconds == item.waitSeconds)
     }
+
+    @Test(
+        "밤 11시부터 다음 날 0시~1시 전의 복용을 내일 새벽 구역에 보인다 [#21 AC-24, DOSE-12]",
+        arguments: Cases.shared.tomorrowDawn
+    )
+    func tomorrowDawn(item: Cases.TomorrowDawn) {
+        let result = TimeRules.isTomorrowDawn(scheduledAt: Cases.date(item.scheduled), now: Cases.date(item.now))
+
+        #expect(result == item.inTomorrowDawn)
+    }
+
+    @Test(
+        "다음에 다시 불러올 때는 복용의 경계, 밤 11시, 자정 중 지금 뒤의 가장 이른 시각이다 [#21 AC-22, DOSE-5·12·14]",
+        arguments: Cases.shared.nextRefresh
+    )
+    func nextRefresh(item: Cases.NextRefresh) {
+        let next = TimeRules.nextRefresh(scheduledAts: [Cases.date(item.scheduled)], now: Cases.date(item.now))
+
+        #expect(next == Cases.date(item.next))
+    }
+
+    @Test("복용이 없으면 다음에 다시 불러올 때는 밤 11시나 자정이다 [#21 AC-22]")
+    func nextRefreshWithoutDoses() {
+        #expect(TimeRules.nextRefresh(scheduledAts: [], now: Cases.date("09:00")) == Cases.date("23:00:00"))
+        #expect(TimeRules.nextRefresh(scheduledAts: [], now: Cases.date("23:00")) == Cases.date("+1d 00:00:00"))
+    }
+
+    @Test("복용이 여럿이면 가장 이른 경계에 다시 불러온다 [#21 AC-22, DOSE-5·12]")
+    func nextRefreshOfSeveralDoses() {
+        let scheduledAts = [Cases.date("08:00"), Cases.date("13:00"), Cases.date("20:00")]
+
+        #expect(TimeRules.nextRefresh(scheduledAts: scheduledAts, now: Cases.date("09:05")) == Cases.date("12:00:00"))
+    }
 }
 
 /// 기기의 시간대(`NSTimeZone.default`)를 바꾸는 테스트. 프로세스 전체의 값이라 이 묶음은 차례로 돈다.
