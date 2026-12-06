@@ -427,7 +427,10 @@ class FamilyViewModel
             when (action) {
                 LaunchAction.MEMBER_MENU -> target?.let(::openMenu)
                 LaunchAction.KICK_DIALOG -> target?.let { member -> _state.update { it.copy(dialog = kickDialog(member)) } }
-                LaunchAction.NEW_CODE_DIALOG -> current.invite?.let { invite -> _state.update { it.copy(dialog = FamilyDialog.NewCode(invite.code)) } }
+                LaunchAction.NEW_CODE_DIALOG ->
+                    current.invite?.let { invite ->
+                        _state.update { it.copy(dialog = FamilyDialog.NewCode(invite.code)) }
+                    }
             }
         }
 

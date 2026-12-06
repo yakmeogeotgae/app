@@ -82,7 +82,9 @@ class FamilyViewModelTest {
     }
 
     private val FamilyViewModel.titles: List<String>
-        get() = state.value.members.items.map { if (it.isMe) "${it.name} (나)" else it.name }
+        get() =
+            state.value.members.items
+                .map { if (it.isMe) "${it.name} (나)" else it.name }
 
     // 불러오기와 줄
 
@@ -106,7 +108,12 @@ class FamilyViewModelTest {
         runTest(main.dispatcher) {
             val viewModel = loaded(viewModel(api(ID.MOM)))
 
-            viewModel.onAction(FamilyAction.OpenMenu(viewModel.state.value.members.items[3].member))
+            viewModel.onAction(
+                FamilyAction.OpenMenu(
+                    viewModel.state.value.members.items[3]
+                        .member,
+                ),
+            )
 
             val state = viewModel.state.value
             assertEquals(InviteCardState.MemberNote("태풍이"), state.invite)
@@ -225,7 +232,11 @@ class FamilyViewModelTest {
             viewModel.onAction(FamilyAction.ShareCode)
 
             assertEquals(listOf("K7Q2MX"), sender.copied)
-            assertEquals(FamilyTabToastMessage.Copied, viewModel.state.value.toast?.message)
+            assertEquals(
+                FamilyTabToastMessage.Copied,
+                viewModel.state.value.toast
+                    ?.message,
+            )
             assertEquals(listOf(listOf("태풍이", "콩이네", "K7Q2MX")), sender.shared)
         }
 
@@ -267,14 +278,23 @@ class FamilyViewModelTest {
     fun `메뉴를 열고 내보내기를 누르면 시트를 닫고 다이얼로그로 묻는다 (#35 AC-12·AC-14)`() =
         runTest(main.dispatcher) {
             val viewModel = loaded(viewModel(api()))
-            val dad = viewModel.state.value.members.items[3].member
+            val dad =
+                viewModel.state.value.members.items[3]
+                    .member
 
             viewModel.onAction(FamilyAction.OpenMenu(dad))
-            assertEquals(dad, viewModel.state.value.menu?.member)
+            assertEquals(
+                dad,
+                viewModel.state.value.menu
+                    ?.member,
+            )
             viewModel.onAction(FamilyAction.RequestKick)
 
             assertNull(viewModel.state.value.menu)
-            assertEquals(FamilyDialog.Kick(dad, nameObject = "아빠를", nameTopic = "아빠는", familyObject = "콩이네를", nameSubject = "아빠가"), viewModel.state.value.dialog)
+            assertEquals(
+                FamilyDialog.Kick(dad, nameObject = "아빠를", nameTopic = "아빠는", familyObject = "콩이네를", nameSubject = "아빠가"),
+                viewModel.state.value.dialog,
+            )
         }
 
     @Test
@@ -282,7 +302,12 @@ class FamilyViewModelTest {
         runTest(main.dispatcher) {
             val viewModel = loaded(viewModel(api()))
 
-            viewModel.onAction(FamilyAction.OpenMenu(viewModel.state.value.members.items[0].member))
+            viewModel.onAction(
+                FamilyAction.OpenMenu(
+                    viewModel.state.value.members.items[0]
+                        .member,
+                ),
+            )
 
             assertNull(viewModel.state.value.menu)
         }
@@ -292,17 +317,35 @@ class FamilyViewModelTest {
         runTest(main.dispatcher) {
             val viewModel = loaded(viewModel(api()))
 
-            viewModel.onAction(FamilyAction.OpenMenu(viewModel.state.value.members.items[3].member))
+            viewModel.onAction(
+                FamilyAction.OpenMenu(
+                    viewModel.state.value.members.items[3]
+                        .member,
+                ),
+            )
 
-            assertEquals("아빠", viewModel.state.value.menu?.name)
-            assertEquals(LocalDate.of(2026, 11, 20), viewModel.state.value.menu?.joined)
+            assertEquals(
+                "아빠",
+                viewModel.state.value.menu
+                    ?.name,
+            )
+            assertEquals(
+                LocalDate.of(2026, 11, 20),
+                viewModel.state.value.menu
+                    ?.joined,
+            )
         }
 
     @Test
     fun `메뉴를 닫으면 시트가 사라진다 (#35 AC-13)`() =
         runTest(main.dispatcher) {
             val viewModel = loaded(viewModel(api()))
-            viewModel.onAction(FamilyAction.OpenMenu(viewModel.state.value.members.items[3].member))
+            viewModel.onAction(
+                FamilyAction.OpenMenu(
+                    viewModel.state.value.members.items[3]
+                        .member,
+                ),
+            )
 
             viewModel.onAction(FamilyAction.CloseMenu)
 
@@ -313,7 +356,12 @@ class FamilyViewModelTest {
     fun `내보내면 줄이 바로 사라지고 내보낸 수가 늘며 토스트가 뜬다 (#35 AC-15, FAM-14)`() =
         runTest(main.dispatcher) {
             val viewModel = loaded(viewModel(api()))
-            viewModel.onAction(FamilyAction.OpenMenu(viewModel.state.value.members.items[3].member))
+            viewModel.onAction(
+                FamilyAction.OpenMenu(
+                    viewModel.state.value.members.items[3]
+                        .member,
+                ),
+            )
             viewModel.onAction(FamilyAction.RequestKick)
 
             viewModel.onAction(FamilyAction.ConfirmDialog)
@@ -321,7 +369,11 @@ class FamilyViewModelTest {
             assertEquals(2, viewModel.state.value.bannedCount)
             runCurrent()
 
-            assertEquals(FamilyTabToastMessage.Kicked("아빠를"), viewModel.state.value.toast?.message)
+            assertEquals(
+                FamilyTabToastMessage.Kicked("아빠를"),
+                viewModel.state.value.toast
+                    ?.message,
+            )
             assertEquals(3, viewModel.state.value.members.items.size)
         }
 
@@ -331,7 +383,12 @@ class FamilyViewModelTest {
             val api = api()
             val viewModel = loaded(viewModel(api))
             api.simulateFailure(ApiError.Server)
-            viewModel.onAction(FamilyAction.OpenMenu(viewModel.state.value.members.items[3].member))
+            viewModel.onAction(
+                FamilyAction.OpenMenu(
+                    viewModel.state.value.members.items[3]
+                        .member,
+                ),
+            )
             viewModel.onAction(FamilyAction.RequestKick)
 
             viewModel.onAction(FamilyAction.ConfirmDialog)
@@ -339,7 +396,10 @@ class FamilyViewModelTest {
 
             assertEquals(listOf("태풍 (나)", "누나", "엄마", "아빠"), viewModel.titles)
             assertEquals(1, viewModel.state.value.bannedCount)
-            assertTrue(viewModel.state.value.toast?.retry == true)
+            assertTrue(
+                viewModel.state.value.toast
+                    ?.retry == true,
+            )
 
             api.simulateFailure(null)
             viewModel.onAction(FamilyAction.RetryLastAction)
@@ -353,7 +413,12 @@ class FamilyViewModelTest {
             val api = api()
             val viewModel = loaded(viewModel(api))
             api.removeMember(ID.FAMILY, ID.DAD)
-            viewModel.onAction(FamilyAction.OpenMenu(viewModel.state.value.members.items[3].member))
+            viewModel.onAction(
+                FamilyAction.OpenMenu(
+                    viewModel.state.value.members.items[3]
+                        .member,
+                ),
+            )
             viewModel.onAction(FamilyAction.RequestKick)
 
             viewModel.onAction(FamilyAction.ConfirmDialog)
@@ -370,7 +435,12 @@ class FamilyViewModelTest {
             val api = api()
             val viewModel = loaded(viewModel(api))
             api.switchMember(ID.MOM)
-            viewModel.onAction(FamilyAction.OpenMenu(viewModel.state.value.members.items[3].member))
+            viewModel.onAction(
+                FamilyAction.OpenMenu(
+                    viewModel.state.value.members.items[3]
+                        .member,
+                ),
+            )
             viewModel.onAction(FamilyAction.RequestKick)
 
             viewModel.onAction(FamilyAction.ConfirmDialog)
@@ -388,11 +458,21 @@ class FamilyViewModelTest {
     fun `내보내는 중에는 다른 사람을 내보내지 않는다 (#35 AC-15·AC-16)`() =
         runTest(main.dispatcher) {
             val viewModel = loaded(viewModel(api()))
-            viewModel.onAction(FamilyAction.OpenMenu(viewModel.state.value.members.items[3].member))
+            viewModel.onAction(
+                FamilyAction.OpenMenu(
+                    viewModel.state.value.members.items[3]
+                        .member,
+                ),
+            )
             viewModel.onAction(FamilyAction.RequestKick)
             viewModel.onAction(FamilyAction.ConfirmDialog)
 
-            viewModel.onAction(FamilyAction.OpenMenu(viewModel.state.value.members.items[2].member))
+            viewModel.onAction(
+                FamilyAction.OpenMenu(
+                    viewModel.state.value.members.items[2]
+                        .member,
+                ),
+            )
             viewModel.onAction(FamilyAction.RequestKick)
             viewModel.onAction(FamilyAction.ConfirmDialog)
             assertEquals(listOf("태풍 (나)", "누나", "엄마"), viewModel.titles)
@@ -411,7 +491,11 @@ class FamilyViewModelTest {
             flow.blockedForbidden()
             loaded(viewModel)
 
-            assertEquals(FamilyTabToastMessage.Forbidden, viewModel.state.value.toast?.message)
+            assertEquals(
+                FamilyTabToastMessage.Forbidden,
+                viewModel.state.value.toast
+                    ?.message,
+            )
         }
 
     // 디버그 시작 화면
@@ -421,7 +505,12 @@ class FamilyViewModelTest {
         runTest(main.dispatcher) {
             val viewModel = loaded(viewModel(api(), LaunchOptions(screen = LaunchScreen.MEMBER_MENU)))
 
-            assertEquals(ID.DAD, viewModel.state.value.menu?.member?.id)
+            assertEquals(
+                ID.DAD,
+                viewModel.state.value.menu
+                    ?.member
+                    ?.id,
+            )
         }
 
     @Test

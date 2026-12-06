@@ -131,7 +131,11 @@ class MockApiClient(
     override suspend fun prescriptions(familyId: String): List<Prescription> =
         mutex.withLock {
             requireMember(familyId)
-            val petIds = seed.pets.filter { it.familyId == familyId }.map { it.id }.toSet()
+            val petIds =
+                seed.pets
+                    .filter { it.familyId == familyId }
+                    .map { it.id }
+                    .toSet()
             seed.prescriptions.filter { it.petId in petIds }
         }
 
@@ -343,7 +347,10 @@ class MockApiClient(
         mutex.withLock {
             failIfSimulated()
             requireLeader(familyId)
-            val used = seed.invites.values.map { it.code }.toSet()
+            val used =
+                seed.invites.values
+                    .map { it.code }
+                    .toSet()
             var code: String
             do {
                 code = (1..INVITE_CODE_LENGTH).map { CODE_CHARACTERS.random() }.joinToString("")

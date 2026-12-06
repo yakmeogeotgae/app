@@ -57,7 +57,9 @@ class BlockedViewModelTest {
     }
 
     private val BlockedViewModel.names: List<String>
-        get() = state.value.items.items.map { it.name }
+        get() =
+            state.value.items.items
+                .map { it.name }
 
     @Test
     fun `내보낸 사람은 12월 1일에 내보낸 민수다 (#35 AC-21, G8)`() =
@@ -66,7 +68,11 @@ class BlockedViewModelTest {
 
             assertEquals(LoadState.LOADED, viewModel.state.value.loadState)
             assertEquals(listOf("민수"), viewModel.names)
-            assertEquals(listOf(LocalDate.of(2026, 12, 1)), viewModel.state.value.items.items.map { it.bannedOn })
+            assertEquals(
+                listOf(LocalDate.of(2026, 12, 1)),
+                viewModel.state.value.items.items
+                    .map { it.bannedOn },
+            )
         }
 
     @Test
@@ -75,8 +81,17 @@ class BlockedViewModelTest {
             val api = api()
             val viewModel = loaded(api)
 
-            viewModel.onAction(BlockedAction.RequestUnban(viewModel.state.value.items.items[0].member))
-            assertEquals("민수", viewModel.state.value.unbanTarget?.nickname)
+            viewModel.onAction(
+                BlockedAction.RequestUnban(
+                    viewModel.state.value.items.items[0]
+                        .member,
+                ),
+            )
+            assertEquals(
+                "민수",
+                viewModel.state.value.unbanTarget
+                    ?.nickname,
+            )
             viewModel.onAction(BlockedAction.ConfirmUnban)
             assertTrue(viewModel.names.isEmpty())
             assertNull(viewModel.state.value.unbanTarget)
@@ -90,7 +105,12 @@ class BlockedViewModelTest {
         runTest(main.dispatcher) {
             val viewModel = loaded(api())
 
-            viewModel.onAction(BlockedAction.RequestUnban(viewModel.state.value.items.items[0].member))
+            viewModel.onAction(
+                BlockedAction.RequestUnban(
+                    viewModel.state.value.items.items[0]
+                        .member,
+                ),
+            )
             viewModel.onAction(BlockedAction.DismissDialog)
 
             assertNull(viewModel.state.value.unbanTarget)
@@ -104,12 +124,20 @@ class BlockedViewModelTest {
             val viewModel = loaded(api)
             api.simulateFailure(ApiError.Server)
 
-            viewModel.onAction(BlockedAction.RequestUnban(viewModel.state.value.items.items[0].member))
+            viewModel.onAction(
+                BlockedAction.RequestUnban(
+                    viewModel.state.value.items.items[0]
+                        .member,
+                ),
+            )
             viewModel.onAction(BlockedAction.ConfirmUnban)
             runCurrent()
 
             assertEquals(listOf("민수"), viewModel.names)
-            assertTrue(viewModel.state.value.toast?.retry == true)
+            assertTrue(
+                viewModel.state.value.toast
+                    ?.retry == true,
+            )
 
             api.simulateFailure(null)
             viewModel.onAction(BlockedAction.RetryLastAction)
@@ -135,7 +163,12 @@ class BlockedViewModelTest {
             val viewModel = loaded(api)
             api.switchMember(ID.MOM)
 
-            viewModel.onAction(BlockedAction.RequestUnban(viewModel.state.value.items.items[0].member))
+            viewModel.onAction(
+                BlockedAction.RequestUnban(
+                    viewModel.state.value.items.items[0]
+                        .member,
+                ),
+            )
             viewModel.onAction(BlockedAction.ConfirmUnban)
             runCurrent()
 
@@ -152,7 +185,12 @@ class BlockedViewModelTest {
             val viewModel = loaded(api)
             api.unban(ID.FAMILY, ID.MINSU)
 
-            viewModel.onAction(BlockedAction.RequestUnban(viewModel.state.value.items.items[0].member))
+            viewModel.onAction(
+                BlockedAction.RequestUnban(
+                    viewModel.state.value.items.items[0]
+                        .member,
+                ),
+            )
             viewModel.onAction(BlockedAction.ConfirmUnban)
             runCurrent()
 
@@ -165,6 +203,10 @@ class BlockedViewModelTest {
         runTest(main.dispatcher) {
             val viewModel = loaded(api(), LaunchOptions(dialog = LaunchDialog.UNBAN))
 
-            assertEquals(ID.MINSU, viewModel.state.value.unbanTarget?.id)
+            assertEquals(
+                ID.MINSU,
+                viewModel.state.value.unbanTarget
+                    ?.id,
+            )
         }
 }

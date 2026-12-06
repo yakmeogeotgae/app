@@ -137,9 +137,7 @@ fun AppButton(
                     enabled = enabled,
                     role = Role.Button,
                     onClick = onClick,
-                    // 좌우 16은 버튼의 값이다(14-components 1절). 꽉 찬 작은 버튼은 둘이 나란히 놓이므로
-                    // 긴 글자가 줄을 덜 바꾸게 8만 둔다(App-5-Family의 `카카오톡으로 보내기`, iOS와 같다).
-                ).padding(horizontal = if (size == ButtonSize.Small && width == ButtonWidth.Fill) Space.s8 else Space.s16, vertical = Space.s8),
+                ).padding(horizontal = horizontalPadding(size, width), vertical = Space.s8),
         horizontalArrangement = Arrangement.spacedBy(ComponentSize.iconButtonGap, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -187,3 +185,12 @@ private fun AppButtonLightPreview() = AppButtonPreview(darkTheme = false)
 @Preview(name = "다크")
 @Composable
 private fun AppButtonDarkPreview() = AppButtonPreview(darkTheme = true)
+
+/**
+ * 좌우 여백. 16은 버튼의 값이다(14-components 1절). 꽉 찬 작은 버튼은 둘이 나란히 놓이므로
+ * 긴 글자가 줄을 덜 바꾸게 8만 둔다(App-5-Family의 `카카오톡으로 보내기`, iOS와 같다).
+ */
+private fun horizontalPadding(
+    size: ButtonSize,
+    width: ButtonWidth,
+) = if (size == ButtonSize.Small && width == ButtonWidth.Fill) Space.s8 else Space.s16

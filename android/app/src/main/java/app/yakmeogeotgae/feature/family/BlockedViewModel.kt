@@ -108,7 +108,11 @@ class BlockedViewModel
         }
 
         private fun load() {
-            if (_state.value.items.items.isEmpty()) _state.update { it.copy(loadState = LoadState.LOADING) }
+            if (_state.value.items.items
+                    .isEmpty()
+            ) {
+                _state.update { it.copy(loadState = LoadState.LOADING) }
+            }
             loadJob?.cancel()
             loadJob = viewModelScope.launch { reload() }
         }
@@ -122,7 +126,11 @@ class BlockedViewModel
                     _state.update { it.copy(unbanTarget = items.firstOrNull()?.member) }
                 }
             } catch (e: AppError) {
-                if (_state.value.items.items.isEmpty()) _state.update { it.copy(loadState = LoadState.FAILED) }
+                if (_state.value.items.items
+                        .isEmpty()
+                ) {
+                    _state.update { it.copy(loadState = LoadState.FAILED) }
+                }
             }
         }
 
