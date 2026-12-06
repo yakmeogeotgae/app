@@ -100,4 +100,10 @@ struct InputRulesTests {
         #expect(!FieldCounter(count: 3, limit: 30).isOver)
         #expect(!FieldCounter(count: 0, limit: 30).isOver)
     }
+
+    @Test("꺼진 칩을 누르면 selection 햅틱이 울리고 켜진 칩을 다시 누르면 울리지 않는다 [#46, 12-motion 1절]")
+    func chipHaptic() {
+        #expect(ChoiceChipRules.playsHaptic(isSelected: false))
+        #expect(!ChoiceChipRules.playsHaptic(isSelected: true))
+    }
 }

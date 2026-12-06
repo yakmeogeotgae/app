@@ -83,4 +83,10 @@ class InputRulesTest {
         assertEquals(11, TimeWheelIndex.hour(LocalTime.of(0, 0)))
         assertEquals(1, TimeWheelIndex.period(LocalTime.of(12, 0)))
     }
+
+    @Test
+    fun `꺼진 칩을 누르면 selection 햅틱이 울리고 켜진 칩을 다시 누르면 울리지 않는다 #46 12-motion 1절`() {
+        assertTrue(ChoiceChipRules.playsHaptic(isSelected = false))
+        assertFalse(ChoiceChipRules.playsHaptic(isSelected = true))
+    }
 }
