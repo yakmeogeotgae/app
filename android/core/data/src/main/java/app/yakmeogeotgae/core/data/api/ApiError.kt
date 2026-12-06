@@ -2,6 +2,7 @@ package app.yakmeogeotgae.core.data.api
 
 import app.yakmeogeotgae.core.domain.model.DoseRecord
 import kotlinx.serialization.Serializable
+import java.time.Instant
 
 /** 409 응답의 종류(04 9절). */
 sealed interface ApiConflict {
@@ -51,6 +52,17 @@ sealed class ApiError : Exception(null, null, false, false) {
 
     /** 409 그 소셜 계정으로 이미 가입함(백엔드 spec 15 `MEMBER_ALREADY_SIGNED_UP`) */
     data object AlreadySignedUp : ApiError()
+
+    /** 403 그 가족에서 차단됨(백엔드 spec 62 `FAMILY_BANNED`, FAM-14) */
+    data object FamilyBanned : ApiError()
+
+    /** 429 초대 코드를 여러 번 틀려 [until]까지 막힘(백엔드 spec 63 `FAMILY_INVITE_ATTEMPT_LIMITED`, FAM-21) */
+    data class InviteLimited(
+        val until: Instant,
+    ) : ApiError()
+
+    /** 409 같은 가족에 같은 이름의 반려동물이 있음(백엔드 spec 107 `PET_NAME_DUPLICATED`, PET-8) */
+    data object PetNameDuplicated : ApiError()
 
     /** 429 받는 사람이 모두 잔소리 대기 중 */
     data class NudgeCooldown(

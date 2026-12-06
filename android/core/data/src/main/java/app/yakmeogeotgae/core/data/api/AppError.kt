@@ -48,11 +48,17 @@ sealed class AppError : Exception(null, null, false, false) {
             when (error) {
                 is ApiError.Conflict -> Conflict(error.conflict)
                 is ApiError.NudgeCooldown -> Cooldown(error.waits)
-                ApiError.Forbidden -> Forbidden
+                ApiError.Forbidden, ApiError.FamilyBanned -> Forbidden
                 ApiError.NotFound -> NotFound
                 ApiError.Unauthorized -> Unauthorized
                 // 앱이 입력을 먼저 검사하므로 400과 가입 충돌은 서버의 문제로 본다.
-                ApiError.BadRequest, ApiError.AlreadySignedUp, ApiError.Server -> Server
+                // 가입 충돌, 입력 제한, 같은 이름은 Repository가 먼저 결과로 바꾼다. 여기 오면 서버의 문제로 본다.
+                ApiError.BadRequest,
+                ApiError.AlreadySignedUp,
+                is ApiError.InviteLimited,
+                ApiError.PetNameDuplicated,
+                ApiError.Server,
+                -> Server
             }
     }
 }
