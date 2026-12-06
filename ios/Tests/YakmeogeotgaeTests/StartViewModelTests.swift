@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import YakCore
+import YakDesign
 @testable import Yakmeogeotgae
 
 /// 소셜 로그인을 부른 횟수를 센다.
@@ -502,5 +503,21 @@ struct SplashAndFlowTests {
     func draftRedacted() {
         #expect(!String(describing: SignupDraft(provider: .kakao, providerToken: "secret-token"))
             .contains("secret-token"))
+    }
+}
+
+struct SplashPopTests {
+    @Test("스플래시 마스코트는 0.6배에서 1.05배로 커졌다가 1배로 돌아오고, 모두 0.5초다 [#17 AC-5, M13-Splash]")
+    func pop() {
+        let steps = SplashPop.steps(reduceMotion: false)
+
+        #expect(SplashPop.start == 0.6)
+        #expect(steps.map(\.scale) == [1.05, 1])
+        #expect(steps.map(\.duration).reduce(0, +) == Motion.progress)
+    }
+
+    @Test("동작 줄이기가 켜지면 마스코트는 튀지 않고 1배로 멈춘다 [#17 AC-5, M13-Splash]")
+    func reduceMotion() {
+        #expect(SplashPop.steps(reduceMotion: true).isEmpty)
     }
 }

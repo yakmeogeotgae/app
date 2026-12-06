@@ -19,7 +19,7 @@ struct SplashScreen: View {
         ZStack {
             IntroBackground(hillHeight: StartLayout.splashHillTop)
             VStack(spacing: 0) {
-                SplashMascot(trigger: hasAppeared, animates: !reduceMotion)
+                SplashMascot(trigger: hasAppeared, steps: SplashPop.steps(reduceMotion: reduceMotion))
                     .padding(.bottom, StartLayout.mascotToTitle)
                 VStack(spacing: Space.s8) {
                     Text("app_name")
@@ -50,20 +50,38 @@ struct SplashScreen: View {
 /// 마스코트 팝 0.6 → 1.05 → 1배 0.5초(M13). 동작 줄이기면 정지한다.
 private struct SplashMascot: View {
     let trigger: Bool
-    let animates: Bool
+    let steps: [SplashPop.Step]
 
     var body: some View {
         let mascot = Mascot(.happy, size: StartLayout.splashMascot, sticker: true)
-        if animates {
-            mascot.keyframeAnimator(initialValue: StartLayout.popFrom, trigger: trigger) { view, scale in
+        if steps.count == 2 {
+            mascot.keyframeAnimator(initialValue: SplashPop.start, trigger: trigger) { view, scale in
                 view.scaleEffect(scale)
             } keyframes: { _ in
-                CubicKeyframe(StartLayout.popOver, duration: StartLayout.popRise)
-                CubicKeyframe(1, duration: StartLayout.popSettle)
+                CubicKeyframe(steps[0].scale, duration: steps[0].duration)
+                CubicKeyframe(steps[1].scale, duration: steps[1].duration)
             }
         } else {
             mascot
         }
+    }
+}
+
+/// 마스코트 팝의 단계(M13-Splash). 동작 줄이기면 단계가 없고 1배로 멈춘다.
+enum SplashPop {
+    struct Step: Equatable {
+        let scale: CGFloat
+        let duration: Double
+    }
+
+    static let start: CGFloat = StartLayout.popFrom
+
+    static func steps(reduceMotion: Bool) -> [Step] {
+        guard !reduceMotion else { return [] }
+        return [
+            Step(scale: StartLayout.popOver, duration: StartLayout.popRise),
+            Step(scale: 1, duration: StartLayout.popSettle),
+        ]
     }
 }
 
