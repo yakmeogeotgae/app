@@ -3,7 +3,7 @@
 # 사용: scripts/check.sh [all|lint|ios|android]   (기본 all)
 # - lint: 앱 규칙 검사(scripts/lint_ui.py)
 # - ios: SwiftFormat 검사, Release Team ID 검사의 테스트, XcodeGen, xcodebuild test (ios/project.yml이 없으면 건너뜀)
-# - android: ktlint, 단위 테스트, 디버그 빌드 (android/settings.gradle.kts가 없으면 건너뜀)
+# - android: ktlint, 단위 테스트, 디버그 빌드, 릴리스 컴파일(디버그 전용 코드의 릴리스 짝 확인) (android/settings.gradle.kts가 없으면 건너뜀)
 # 출력은 단계마다 한 줄이고, 실패한 단계만 로그의 끝 60줄을 보인다. 전체 로그는 .review/logs/에 있다.
 set -uo pipefail
 
@@ -76,7 +76,7 @@ ios_test() {
 }
 
 android_gradle() {
-  (cd android && ./gradlew --console=plain ktlintCheck testDebugUnitTest assembleDebug)
+  (cd android && ./gradlew --console=plain ktlintCheck testDebugUnitTest assembleDebug :app:compileReleaseKotlin)
 }
 
 if [ "$target" = all ] || [ "$target" = lint ]; then
