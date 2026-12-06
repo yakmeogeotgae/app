@@ -128,26 +128,6 @@ private struct TermsRow: View {
     }
 }
 
-/// A1의 둥근 체크. 켜짐 accent 원 + 흰 체크, 꺼짐 line 2 테두리.
-private struct RoundCheck: View {
-    let isOn: Bool
-    let size: CGFloat
-
-    var body: some View {
-        ZStack {
-            if isOn {
-                Circle().fill(AppColor.accent)
-                AppIcon.check.image(size: size * StartLayout.checkMarkRatio)
-                    .foregroundStyle(AppColor.onAccent)
-            } else {
-                Circle().strokeBorder(AppColor.line, lineWidth: Stroke.checkOff)
-            }
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-}
-
 #Preview("화이트") {
     TermsScreen(viewModel: TermsViewModel(onContinue: {}), links: LegalLinks(terms: nil, privacy: nil))
         .preferredColorScheme(.light)
