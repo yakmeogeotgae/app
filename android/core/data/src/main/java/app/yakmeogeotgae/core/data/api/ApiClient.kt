@@ -1,0 +1,72 @@
+package app.yakmeogeotgae.core.data.api
+
+import app.yakmeogeotgae.core.domain.model.Dose
+import app.yakmeogeotgae.core.domain.model.Family
+import app.yakmeogeotgae.core.domain.model.Invite
+import app.yakmeogeotgae.core.domain.model.Medication
+import app.yakmeogeotgae.core.domain.model.Member
+import app.yakmeogeotgae.core.domain.model.Pet
+import app.yakmeogeotgae.core.domain.model.Prescription
+import kotlinx.serialization.Serializable
+import java.time.Instant
+import java.time.LocalDate
+
+/** 잔소리를 보낸 결과. 일부가 대기 중이면 그 사람은 `waiting`에 있다(NOTI-16). */
+@Serializable
+data class NudgeResult(
+    val sentTo: List<String>,
+    val waiting: List<NudgeWait>,
+)
+
+/**
+ * 서버의 API. 구현은 [MockApiClient]이고, 실제 연결 단계에서 `LiveApiClient`를 더한다.
+ * 실패하면 [ApiError]를 던진다.
+ */
+interface ApiClient {
+    /** 로그인한 회원 */
+    suspend fun me(): Member
+
+    /** 내가 속한 가족 */
+    suspend fun families(): List<Family>
+
+    /** 가족의 반려동물. 별로 보낸 반려동물도 있다 */
+    suspend fun pets(familyId: String): List<Pet>
+
+    suspend fun medications(familyId: String): List<Medication>
+
+    suspend fun prescriptions(familyId: String): List<Prescription>
+
+    /** 그날(가족 시간대)의 복용, 예정 시각 순서 */
+    suspend fun doses(
+        familyId: String,
+        date: LocalDate,
+    ): List<Dose>
+
+    /** 가족의 초대 코드. 만든 적이 없으면 null이다 */
+    suspend fun invite(familyId: String): Invite?
+
+    /** 먹였어요. `givenAt`은 따로 고른 실제 먹인 시각이다(DOSE-13) */
+    suspend fun give(
+        doseId: String,
+        givenAt: Instant?,
+    ): Dose
+
+    /** 건너뛰기(DOSE-15) */
+    suspend fun skip(
+        doseId: String,
+        reason: String?,
+    ): Dose
+
+    /** 내 기록의 취소(DOSE-7) */
+    suspend fun cancelRecord(doseId: String): Dose
+
+    /** 잔소리(NOTI-4, NOTI-16) */
+    suspend fun nudge(
+        doseId: String,
+        recipientIds: List<String>,
+        message: String,
+    ): NudgeResult
+
+    /** 약 삭제. 가족장만 한다(RX-18, RX-19) */
+    suspend fun deleteMedication(medicationId: String)
+}
