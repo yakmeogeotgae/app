@@ -88,7 +88,7 @@ final class SignupProfileViewModel {
         defer { isSubmitting = false }
         do {
             let destination = try await auth.signup(request)
-            guard !Task.isCancelled else { return }
+            // 가입과 토큰 저장이 끝났으면 화면을 떠났어도 다음 화면으로 간다.
             onSignedUp(destination)
         } catch {
             // 오프라인, 5xx. 적은 내용은 그대로 두고 다시 시도하게 한다(10-exceptions 7절).

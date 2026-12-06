@@ -459,6 +459,19 @@ struct SplashAndFlowTests {
         #expect(flow.onboardingPath == [.terms, .signupProfile])
     }
 
+    @Test("약관에서 로그인 화면으로 돌아오면 소셜 토큰이 든 가입 초안을 지운다 [#17 AC-24]")
+    func backToLoginClearsDraft() {
+        let flow = AppFlow(phase: .onboarding)
+        flow.startSignup(provider: .kakao, providerToken: "t")
+        flow.agreeToTerms()
+
+        flow.onboardingPath.removeLast()
+        #expect(flow.signupDraft != nil)
+
+        flow.onboardingPath.removeLast()
+        #expect(flow.signupDraft == nil)
+    }
+
     @Test("가입을 마치면 가족 시작으로 가고 가입 초안을 지운다 [#17 AC-21, MEM-3]")
     func finishSignup() {
         let flow = AppFlow(phase: .onboarding)

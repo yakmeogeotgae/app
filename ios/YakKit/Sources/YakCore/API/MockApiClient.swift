@@ -11,6 +11,8 @@ public actor MockApiClient: ApiClient {
     private var signedUpMember: Member?
     /// 정하면 로그인, 가입, 가족 읽기가 이 오류를 던진다. 오프라인과 5xx를 재현한다
     private var simulatedFailure: (any Error)?
+    /// 정하면 가족 읽기만 이 오류를 던진다. 로그인 뒤 갈 곳을 정하지 못한 경우를 재현한다
+    private var simulatedFamiliesFailure: (any Error)?
     private var seed: MockData.Seed
     /// 받는 사람마다 마지막으로 잔소리를 받은 시각(NOTI-16). 목은 가족이 하나다.
     private var lastNudgeReceivedAt: [String: Date] = [:]
@@ -72,8 +74,8 @@ public actor MockApiClient: ApiClient {
 
     /// 지금 회원이 속한 가족. 가입으로 생긴 회원은 없다. 모르는 회원이면 401이다.
     public func families() throws -> [Family] {
-        if let simulatedFailure {
-            throw simulatedFailure
+        if let failure = simulatedFailure ?? simulatedFamiliesFailure {
+            throw failure
         }
         if seed.family.members.contains(where: { $0.id == currentMemberId }) {
             return [seed.family]
@@ -211,6 +213,11 @@ public actor MockApiClient: ApiClient {
     /// 로그인, 가입, 가족 읽기가 던질 오류. nil이면 정상으로 돌아간다.
     public func simulateFailure(_ error: (any Error)?) {
         simulatedFailure = error
+    }
+
+    /// 가족 읽기만 던질 오류. nil이면 정상으로 돌아간다.
+    public func simulateFamiliesFailure(_ error: (any Error)?) {
+        simulatedFamiliesFailure = error
     }
 
     /// 다른 구성원이 지금 이 복용을 먼저 기록한 것처럼 만든다. 동시 기록(DOSE-3)을 재현한다.

@@ -94,6 +94,32 @@ struct AuthRepositoryTests {
         }
     }
 
+    @Test("로그인 뒤 가족을 읽지 못하면 저장한 토큰을 지우고 오류를 던진다 [#17 AC-9]")
+    func loginFamiliesFailureClearsTokens() async {
+        let api = MockApiClient()
+        await api.simulateFamiliesFailure(ApiError.server)
+        let store = InMemoryTokenStore()
+        let repository = AuthRepository(api: api, tokenStore: store)
+
+        await #expect(throws: AppError.server) {
+            try await repository.login(provider: .kakao, providerToken: "mock-token")
+        }
+        #expect(await store.load() == nil)
+    }
+
+    @Test("가입 뒤 가족을 읽지 못하면 저장한 토큰을 지우고 오류를 던진다 [#17 AC-22]")
+    func signupFamiliesFailureClearsTokens() async {
+        let api = MockApiClient(socialAccountSignedUp: false)
+        await api.simulateFamiliesFailure(URLError(.notConnectedToInternet))
+        let store = InMemoryTokenStore()
+        let repository = AuthRepository(api: api, tokenStore: store)
+
+        await #expect(throws: AppError.offline) {
+            try await repository.signup(request())
+        }
+        #expect(await store.load() == nil)
+    }
+
     // MARK: - signup
 
     @Test("가입하면 토큰을 저장하고 가족 시작으로 간다 [#17 AC-21, MEM-3]")

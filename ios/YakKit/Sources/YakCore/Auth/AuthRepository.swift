@@ -50,7 +50,7 @@ public struct AuthRepository: Sendable {
             return .needsSignup
         case let .signedIn(tokens):
             try await save(tokens)
-            return try await .signedIn(destinationAfterSignIn())
+            return try await .signedIn(destinationOrSignOut())
         }
     }
 
@@ -59,7 +59,7 @@ public struct AuthRepository: Sendable {
         do {
             let result = try await api.signup(request)
             try await save(result.tokens)
-            return try await destinationAfterSignIn()
+            return try await destinationOrSignOut()
         } catch let error as ApiError where error == .alreadySignedUp {
             guard case let .signedIn(destination) = try await login(
                 provider: request.provider,
@@ -76,6 +76,16 @@ public struct AuthRepository: Sendable {
             try await tokenStore.save(tokens)
         } catch {
             throw AppError(error)
+        }
+    }
+
+    /// 갈 곳을 정하지 못하면 저장한 토큰을 지운다. 실패 안내를 본 사람이 다음 실행에 로그인된 채로 들어가지 않는다.
+    private func destinationOrSignOut() async throws(AppError) -> LaunchDestination {
+        do {
+            return try await destinationAfterSignIn()
+        } catch {
+            try? await tokenStore.clear()
+            throw error
         }
     }
 

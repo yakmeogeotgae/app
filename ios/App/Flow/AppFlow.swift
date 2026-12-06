@@ -6,7 +6,15 @@ import YakCore
 @MainActor
 final class AppFlow {
     private(set) var phase: AppPhase
-    var onboardingPath: [OnboardingRoute]
+    /// 로그인 화면으로 돌아오면(빈 경로) 가입 초안의 소셜 토큰을 지운다.
+    var onboardingPath: [OnboardingRoute] {
+        didSet {
+            if onboardingPath.isEmpty {
+                signupDraft = nil
+            }
+        }
+    }
+
     private(set) var signupDraft: SignupDraft?
 
     init(phase: AppPhase = .splash, onboardingPath: [OnboardingRoute] = [], signupDraft: SignupDraft? = nil) {
