@@ -19,6 +19,12 @@ final class GalleryUITests: XCTestCase {
         app.launch()
     }
 
+    /// 갤러리 안의 요소. 갤러리 뒤의 오늘 화면에도 같은 이름의 버튼이 있다 [#21]
+    @MainActor
+    private var gallery: XCUIElement {
+        app.otherElements["ComponentGallery"]
+    }
+
     @MainActor
     private var lastEvent: String {
         app.staticTexts["GalleryLastEvent"].label
@@ -45,19 +51,19 @@ final class GalleryUITests: XCTestCase {
     func testDoseRowCallsOnlyTheTappedActionAndHidesActionsForClosedStates() {
         // [#12 AC-6]
         launch(page: "DoseRow")
-        let give = app.buttons.matching(identifier: "먹였어요")
+        let give = gallery.buttons.matching(identifier: "먹였어요")
         XCTAssertTrue(give.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(give.count, 3, "먹였어요는 ready, due, miss에만 있다")
-        XCTAssertEqual(app.buttons.matching(identifier: "잔소리").count, 2, "잔소리는 due, miss에만 있다")
+        XCTAssertEqual(gallery.buttons.matching(identifier: "잔소리").count, 2, "잔소리는 due, miss에만 있다")
 
         give.element(boundBy: 0).tap()
         XCTAssertEqual(lastEvent, "ready give")
 
-        app.buttons.matching(identifier: "잔소리").element(boundBy: 0).tap()
+        gallery.buttons.matching(identifier: "잔소리").element(boundBy: 0).tap()
         XCTAssertEqual(lastEvent, "due nudge")
 
         // miss와 closed가 같은 문장(놓침)이고 miss가 먼저다.
-        app.buttons.matching(identifier: "심장약 0.5정, 콩이, 오후 8:00, 놓침").element(boundBy: 0).tap()
+        gallery.buttons.matching(identifier: "심장약 0.5정, 콩이, 오후 8:00, 놓침").element(boundBy: 0).tap()
         XCTAssertEqual(lastEvent, "miss tap")
     }
 
@@ -68,10 +74,10 @@ final class GalleryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["심장약 0.5정, 콩이, 오후 8:00, 오후 9:00부터 기록할 수 있어요"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["심장약 0.5정, 콩이, 오후 8:00, 먹임, 누나, 오후 8:09"].exists)
         XCTAssertTrue(app.buttons["심장약 0.5정, 콩이, 오후 8:00, 건너뜀, 병원에서 쉬래요"].exists)
-        for button in app.buttons.matching(identifier: "먹였어요").allElementsBoundByIndex {
+        for button in gallery.buttons.matching(identifier: "먹였어요").allElementsBoundByIndex {
             XCTAssertGreaterThanOrEqual(button.frame.height.rounded(), 44)
         }
-        let nudge = app.buttons.matching(identifier: "잔소리").firstMatch
+        let nudge = gallery.buttons.matching(identifier: "잔소리").firstMatch
         XCTAssertGreaterThanOrEqual(nudge.frame.width.rounded(), 44)
         XCTAssertGreaterThanOrEqual(nudge.frame.height.rounded(), 44)
     }
@@ -80,10 +86,10 @@ final class GalleryUITests: XCTestCase {
     func testDoneFoldExpandsAndCollapses() {
         // [#12 AC-9]
         launch(page: "Today")
-        let fold = app.buttons.containing(NSPredicate(format: "label CONTAINS '3개 모두 챙겼어요'")).firstMatch
+        let fold = gallery.buttons.containing(NSPredicate(format: "label CONTAINS '3개 모두 챙겼어요'")).firstMatch
         XCTAssertTrue(fold.waitForExistence(timeout: 5))
         XCTAssertEqual(fold.value as? String, "펼치기")
-        let doneRow = app.buttons["심장약 0.5정, 콩이, 오후 8:00, 먹임, 누나, 오전 8:02"]
+        let doneRow = gallery.buttons["심장약 0.5정, 콩이, 오후 8:00, 먹임, 누나, 오전 8:02"]
         XCTAssertFalse(doneRow.exists)
 
         fold.tap()

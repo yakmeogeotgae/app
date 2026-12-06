@@ -1,0 +1,197 @@
+import Foundation
+import os
+import YakCore
+
+/// 목 API에 기록 요청의 실패와 기다림을 더한 가짜. 나머지는 목 API에 넘긴다.
+final class ControlledApi: ApiClient {
+    private struct State {
+        var giveError: (any Error)?
+        var cancelError: (any Error)?
+        var loadError: (any Error)?
+        var giveGate: Gate?
+        var loadGate: Gate?
+        var loadCount = 0
+        var giveCount = 0
+        var cancelCount = 0
+    }
+
+    let mock: MockApiClient
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    init(mock: MockApiClient) {
+        self.mock = mock
+    }
+
+    var giveCount: Int {
+        state.withLock { $0.giveCount }
+    }
+
+    /// 오늘 복용을 읽은 횟수(오늘과 내일을 함께 읽어 한 번 불러오면 2)
+    var loadCount: Int {
+        state.withLock { $0.loadCount }
+    }
+
+    /// 다음 복용 읽기 하나가 문이 열릴 때까지 기다린다. 읽기는 기다리기 전에 한다(서버가 그때의 값을 읽음)
+    func holdLoad(_ gate: Gate?) {
+        state.withLock { $0.loadGate = gate }
+    }
+
+    var cancelCount: Int {
+        state.withLock { $0.cancelCount }
+    }
+
+    func failGive(with error: (any Error)?) {
+        state.withLock { $0.giveError = error }
+    }
+
+    func failCancel(with error: (any Error)?) {
+        state.withLock { $0.cancelError = error }
+    }
+
+    func failLoad(with error: (any Error)?) {
+        state.withLock { $0.loadError = error }
+    }
+
+    /// 다음 기록 요청들이 문이 열릴 때까지 기다린다
+    func holdGive(_ gate: Gate?) {
+        state.withLock { $0.giveGate = gate }
+    }
+
+    func give(doseId: String, givenAt: Date?) async throws -> Dose {
+        let (error, gate) = state.withLock { state in
+            state.giveCount += 1
+            return (state.giveError, state.giveGate)
+        }
+        try await gate?.wait()
+        if let error {
+            throw error
+        }
+        return try await mock.give(doseId: doseId, givenAt: givenAt)
+    }
+
+    func cancelRecord(doseId: String) async throws -> Dose {
+        let error = state.withLock { state in
+            state.cancelCount += 1
+            return state.cancelError
+        }
+        if let error {
+            throw error
+        }
+        return try await mock.cancelRecord(doseId: doseId)
+    }
+
+    func doses(familyId: String, date: LocalDate) async throws -> [Dose] {
+        let (error, gate) = state.withLock { state in
+            state.loadCount += 1
+            // 문은 한 번에 한 읽기만 기다린다(Gate는 기다리는 쪽이 하나다)
+            defer { state.loadGate = nil }
+            return (state.loadError, state.loadGate)
+        }
+        if let error {
+            throw error
+        }
+        let doses = try await mock.doses(familyId: familyId, date: date)
+        try await gate?.wait()
+        return doses
+    }
+
+    func login(provider: SocialProvider, providerToken: String) async throws -> LoginResult {
+        try await mock.login(provider: provider, providerToken: providerToken)
+    }
+
+    func signup(_ request: SignupRequest) async throws -> SignupResult {
+        try await mock.signup(request)
+    }
+
+    func me() async throws -> Member {
+        try await mock.me()
+    }
+
+    func families() async throws -> [Family] {
+        try await mock.families()
+    }
+
+    func pets(familyId: String) async throws -> [Pet] {
+        try await mock.pets(familyId: familyId)
+    }
+
+    func medications(familyId: String) async throws -> [Medication] {
+        try await mock.medications(familyId: familyId)
+    }
+
+    func prescriptions(familyId: String) async throws -> [Prescription] {
+        try await mock.prescriptions(familyId: familyId)
+    }
+
+    func invite(familyId: String) async throws -> Invite? {
+        try await mock.invite(familyId: familyId)
+    }
+
+    func skip(doseId: String, reason: String?) async throws -> Dose {
+        try await mock.skip(doseId: doseId, reason: reason)
+    }
+
+    func nudge(doseId: String, recipientIds: [String], message: String) async throws -> NudgeResult {
+        try await mock.nudge(doseId: doseId, recipientIds: recipientIds, message: message)
+    }
+
+    func deleteMedication(medicationId: String) async throws {
+        try await mock.deleteMedication(medicationId: medicationId)
+    }
+
+    func createFamily(name: String) async throws -> Family {
+        try await mock.createFamily(name: name)
+    }
+
+    func checkInvite(code: String) async throws -> InviteCheck {
+        try await mock.checkInvite(code: code)
+    }
+
+    func joinFamily(familyId: String, code: String) async throws -> Family {
+        try await mock.joinFamily(familyId: familyId, code: code)
+    }
+
+    func registerPet(familyId: String, species: PetSpecies, name: String, icon: String) async throws -> Pet {
+        try await mock.registerPet(familyId: familyId, species: species, name: name, icon: icon)
+    }
+
+    func removalNotices() async throws -> [RemovalNotice] {
+        try await mock.removalNotices()
+    }
+
+    func confirmRemovalNotice(familyId: String) async throws {
+        try await mock.confirmRemovalNotice(familyId: familyId)
+    }
+
+    func members(familyId: String) async throws -> [FamilyMember] {
+        try await mock.members(familyId: familyId)
+    }
+
+    func createInvite(familyId: String) async throws -> Invite {
+        try await mock.createInvite(familyId: familyId)
+    }
+
+    func removeMember(familyId: String, memberId: String) async throws {
+        try await mock.removeMember(familyId: familyId, memberId: memberId)
+    }
+
+    func bans(familyId: String) async throws -> [BannedMember] {
+        try await mock.bans(familyId: familyId)
+    }
+
+    func unban(familyId: String, memberId: String) async throws {
+        try await mock.unban(familyId: familyId, memberId: memberId)
+    }
+
+    func updateProfile(nickname: String, icon: String) async throws -> Member {
+        try await mock.updateProfile(nickname: nickname, icon: icon)
+    }
+
+    func logout(refreshToken: String) async throws {
+        try await mock.logout(refreshToken: refreshToken)
+    }
+
+    func withdraw(nextLeaders: [NextLeader]) async throws {
+        try await mock.withdraw(nextLeaders: nextLeaders)
+    }
+}

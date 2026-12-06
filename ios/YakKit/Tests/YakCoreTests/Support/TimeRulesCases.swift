@@ -63,12 +63,32 @@ struct TimeRulesCases: Decodable {
         }
     }
 
+    struct TomorrowDawn: Decodable, CustomTestStringConvertible {
+        let scheduled: String
+        let now: String
+        let inTomorrowDawn: Bool
+        var testDescription: String {
+            "\(scheduled) @ \(now)"
+        }
+    }
+
+    struct NextRefresh: Decodable, CustomTestStringConvertible {
+        let scheduled: String
+        let now: String
+        let next: String
+        var testDescription: String {
+            "\(scheduled) @ \(now)"
+        }
+    }
+
     let cases: [Row]
     let givenTimeRange: [GivenTimeRange]
     let afterCancel: [AfterCancel]
     let skip: [Skip]
     let cancel: [Cancel]
     let nudgeCooldown: [NudgeCooldown]
+    let tomorrowDawn: [TomorrowDawn]
+    let nextRefresh: [NextRefresh]
 
     static let shared: TimeRulesCases = {
         let url = URL(fileURLWithPath: #filePath)

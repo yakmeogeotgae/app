@@ -24,6 +24,7 @@ public enum ComponentSize {
     public static let hairlineGap: CGFloat = 2         // 제목과 보조 줄 사이, 점선 둘레 (Space에 2가 없다)
     public static let progressTrackOpacity: Double = 0.3 // App-2-Home 진행바 바탕(흰색 30%)
     public static let halfTurn: Double = 180           // 접기 화살표 회전 각도
+    public static let finishedTop: CGFloat = 52        // H4-AllDone 접힌 줄과 `오늘 약은 끝났어요` 사이
 }
 
 public enum ComponentInset {
@@ -43,6 +44,10 @@ public enum ComponentMotion {
     public static let pawStagger: Double = 0.1         // 12-motion 3절 발도장 두 개 차이
     public static let pawFade: Double = 0.6            // 12-motion 3절 발도장이 사라지는 시간
     public static let pawStartScale: CGFloat = 0.6     // 발도장이 찍힐 때의 시작 배율 (12-motion M13 팝의 시작 배율과 같게)
+    public static let donePop: Double = 0.6            // 12-motion 3절 완료 효과 0.5~0.6초: 마지막 약 마스코트(M3c)가 튀어나왔다 내려가는 시간
+    public static let allDoneFade: Double = 0.4        // 12-motion M7 머리 영역 크로스페이드
+    public static let rowSwap: Double = 0.25           // 12-motion M2 되돌리기, M8 놓침 전환의 크로스페이드
+    public static let rowFlashOpacity: Double = 0.6    // 12-motion M1 줄이 초록으로 한 번 옅게 반짝
 }
 
 extension View {

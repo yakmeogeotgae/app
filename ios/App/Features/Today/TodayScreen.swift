@@ -1,54 +1,285 @@
 import SwiftUI
+import YakCore
 import YakDesign
 
-/// 오늘 탭의 화면. 머리 영역과 복용 목록은 #21에서 더한다(docs/05-prompts.md 4단계).
-/// 지금은 가족 이름 버튼만 있다. 누르면 가족 바꾸기 시트(B7)가 열린다(04 6절).
+/// 오늘 탭의 화면(App-2-Home, C1, H2, H4, H5). 머리 영역 아래에 놓침 배너, 접힌 줄, 시각 묶음, 내일 새벽 구역이 있다.
+/// 화면이 보이면 불러오고, 앱이 앞으로 오거나 경계 시각이 되면 다시 불러온다(04 7절).
+/// 토스트는 뷰모델과 함께 MainView가 넘긴다(`TodayToasts`). 오늘 탭을 떠나도 기록 결과의 토스트가 나온다.
 struct TodayScreen: View {
-    let familyName: String
+    let viewModel: TodayViewModel
     let onFamilyTap: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// 뷰모델(가족)과 앱 상태가 바뀌면 화면의 작업을 다시 시작한다
+    private struct RunKey: Equatable {
+        let viewModel: ObjectIdentifier
+        let isActive: Bool
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            FamilyNameButton(name: familyName, action: onFamilyTap)
-                .padding(.horizontal, Space.screen)
-            Spacer(minLength: 0)
+        Group {
+            switch viewModel.phase {
+            case .loading:
+                AppColor.page
+                    .ignoresSafeArea()
+            case .failed:
+                FullScreenError(
+                    title: TodayText.errorTitle,
+                    message: TodayText.errorMessage,
+                    retryTitle: TodayText.retry
+                ) {
+                    viewModel.retryLoad()
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(AppColor.page)
+            case .loaded:
+                if let content = viewModel.content {
+                    TodayLoaded(
+                        familyName: viewModel.family.name,
+                        content: content,
+                        celebration: viewModel.celebration,
+                        onFamilyTap: onFamilyTap,
+                        onGive: viewModel.give
+                    )
+                    // 가족을 바꾸면 접힌 줄의 펼침 같은 화면 상태를 처음으로 돌린다(spec "AI가 정한 것").
+                    .id(viewModel.family.id)
+                }
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppColor.page)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("TodayScreen")
+        // 가족을 바꾸면 새 뷰모델이 오고, 앱이 앞으로 오면 다시 불러온다. 앞의 작업은 취소된다(AC-22, AC-23, AC-28).
+        .task(id: RunKey(viewModel: ObjectIdentifier(viewModel), isActive: scenePhase == .active)) {
+            await viewModel.run(isActive: scenePhase == .active)
+        }
+        // 먹였어요를 누른 순간 한 번 울린다. 마지막 약이어도 다시 울리지 않는다(12-motion 3절).
+        .sensoryFeedback(Haptic.success.feedback, trigger: viewModel.celebration?.id)
     }
 }
 
-/// 가족 이름 + 아래 화살표 (14-components 3절의 가족 이름 19/800)
-private struct FamilyNameButton: View {
-    let name: String
-    let action: () -> Void
+/// 오늘 화면 뷰모델의 토스트 요청을 앱의 `ToastCenter`에 띄운다. 뷰모델과 토스트를 함께 가진 MainView가 부른다.
+@MainActor
+enum TodayToasts {
+    static func show(_ toast: TodayViewModel.Toast, viewModel: TodayViewModel, center: ToastCenter) {
+        switch toast {
+        case let .given(message, doseId):
+            center.show(AppToastItem(
+                icon: .check,
+                message: message,
+                action: AppToastAction(title: TodayText.undo, isUndo: true) { [weak viewModel] in
+                    viewModel?.undoTapped(doseId)
+                }
+            ))
+        case .canceled:
+            center.show(AppToastItem(icon: .undo, message: TodayText.canceledToast))
+        case let .failed(retry):
+            center.show(AppToastItem(
+                icon: .cloudOff,
+                message: TodayText.recordFailedToast,
+                action: AppToastAction(title: TodayText.retry) { [weak viewModel] in
+                    viewModel?.retryTapped(retry)
+                }
+            ))
+        case .dismiss:
+            center.dismiss()
+        }
+    }
+}
+
+/// 불러온 뒤의 화면. 머리 영역은 그대로 두고 아래 목록이 스크롤된다.
+private struct TodayLoaded: View {
+    let familyName: String
+    let content: TodayContent
+    let celebration: TodayViewModel.Celebration?
+    let onFamilyTap: () -> Void
+    let onGive: (String) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: Space.s4) {
-                Text(name)
-                    .appFont(AppFont.sheetTitle)
-                AppIcon.chevD.image(size: Size.iconButton)
-                    .accessibilityHidden(true)
+        VStack(spacing: 0) {
+            TodayHeader(
+                familyName: familyName,
+                dateText: content.header.dateText,
+                countText: content.header.countText,
+                statusText: content.header.statusText,
+                progress: content.header.progress,
+                mood: content.header.mood,
+                familyHint: String(localized: "family_switch_open_hint"),
+                onFamilyTap: onFamilyTap
+            )
+            ScrollView {
+                TodayList(content: content, celebration: celebration, onGive: onGive)
+                    .padding(.horizontal, Space.screen)
+                    .padding(.bottom, Space.s24)
+                    // 놓침 배너가 높이를 펼치며 나오고(M8), 다 챙긴 묶음이 접힌 줄로 모인다(M7).
+                    .animation(Motion.resolve(Motion.enter(Motion.normal), reduceMotion: reduceMotion), value: content)
             }
-            .foregroundStyle(AppColor.text)
-            .frame(minHeight: Size.touch)
-            .contentShape(Rectangle())
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .buttonStyle(PressScaleStyle())
-        .accessibilityHint(Text("family_switch_open_hint"))
-        .accessibilityIdentifier("TodayFamilyName")
+        .background(AppColor.page)
+    }
+}
+
+/// 배너, 접힌 줄, 시각 묶음, 내일 새벽, 끝 안내나 빈 상태
+private struct TodayList: View {
+    let content: TodayContent
+    let celebration: TodayViewModel.Celebration?
+    let onGive: (String) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            if let banner = content.missedBanner {
+                InfoBanner(banner, kind: .miss, icon: .warn)
+                    .padding(.bottom, Space.s8)
+                    // M8: 위에서 높이를 펼치며 나온다. 동작 줄이기면 페이드만 한다(AC-21, AC-22).
+                    .transition(BannerEntrance.of(reduceMotion: reduceMotion).transition)
+                    .accessibilityIdentifier("TodayMissedBanner")
+            }
+            if let fold = content.fold {
+                DoneFold(title: fold.title, detail: fold.detail) {
+                    groups(fold.groups)
+                }
+                .padding(.bottom, Space.s8)
+                .accessibilityIdentifier("TodayDoneFold")
+            }
+            groups(content.groups)
+            if let dawn = content.dawn {
+                TodayDawnSection(dawn: dawn, rows: { rows($0) })
+            }
+            if let finished = content.finished {
+                TodayFinished(finished: finished)
+            }
+            if content.isEmpty {
+                EmptyState(mood: .sleep, title: TodayText.emptyTitle, message: TodayText.emptyMessage)
+                    .padding(.top, Space.s28)
+            }
+        }
+    }
+
+    private func groups(_ groups: [TodayContent.Group]) -> some View {
+        ForEach(groups) { group in
+            VStack(alignment: .leading, spacing: 0) {
+                TimeHeader(group.title, note: group.missedNote, isMissed: group.missedNote != nil)
+                rows(group.rows)
+            }
+            .transition(.opacity)
+        }
+    }
+
+    private func rows(_ rows: [DoseRowItem]) -> some View {
+        ForEach(rows) { row in
+            VStack(spacing: 0) {
+                DoseRow(
+                    dose: row,
+                    effect: effect(for: row.id),
+                    onTap: {},
+                    onGive: { onGive(row.id) },
+                    onNudge: {}
+                )
+                if row.id != rows.last?.id {
+                    Rectangle()
+                        .fill(AppColor.line)
+                        .frame(height: Stroke.card)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+
+    private func effect(for doseId: String) -> DoseRowEffect? {
+        guard let celebration, celebration.doseId == doseId else { return nil }
+        return DoseRowEffect(id: celebration.id, kind: celebration.kind == .mascot ? .mascot : .paw)
+    }
+}
+
+/// 놓침 배너가 나오는 모양(M8). 동작 줄이기면 페이드만 한다(AC-21).
+enum BannerEntrance: Equatable {
+    case slide
+    case fade
+
+    static func of(reduceMotion: Bool) -> BannerEntrance {
+        reduceMotion ? .fade : .slide
+    }
+
+    var transition: AnyTransition {
+        switch self {
+        case .slide: .move(edge: .top).combined(with: .opacity)
+        case .fade: .opacity
+        }
+    }
+}
+
+/// 밤 11시 뒤의 `내일 새벽` 구역(H5-LateNight)
+private struct TodayDawnSection<Rows: View>: View {
+    let dawn: TodayContent.Dawn
+    @ViewBuilder let rows: ([DoseRowItem]) -> Rows
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: Space.s10) {
+                Text(TodayText.dawnTitle)
+                    .appFont(AppFont.sectionTitle)
+                    .foregroundStyle(AppColor.text)
+                    .accessibilityAddTraits(.isHeader)
+                StatusBadge(dawn.dateText, kind: .neutral)
+            }
+            .padding(.top, Space.s10)
+            rows(dawn.rows)
+            Text(TodayText.dawnNote)
+                .appFont(AppFont.waitNote)
+                .foregroundStyle(AppColor.hint)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, Space.s4)
+        }
+        .accessibilityIdentifier("TodayDawn")
+    }
+}
+
+/// 다 챙긴 날의 끝 안내(H4-AllDone)
+private struct TodayFinished: View {
+    let finished: TodayContent.Finished
+
+    var body: some View {
+        VStack(spacing: Space.s6) {
+            Text(finished.title)
+                .appFont(AppFont.sheetTitle)
+                .foregroundStyle(AppColor.text)
+            if let detail = finished.detail {
+                Text(detail)
+                    .appFont(AppFont.sub14)
+                    .foregroundStyle(AppColor.sub)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.top, ComponentSize.finishedTop)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("TodayFinished")
     }
 }
 
 #Preview("화이트") {
-    TodayScreen(familyName: "콩이네", onFamilyTap: {})
+    TodayScreenPreview()
         .preferredColorScheme(.light)
 }
 
 #Preview("다크") {
-    TodayScreen(familyName: "콩이네", onFamilyTap: {})
+    TodayScreenPreview()
         .preferredColorScheme(.dark)
+}
+
+private struct TodayScreenPreview: View {
+    @State private var toast = ToastCenter()
+    @State private var viewModel: TodayViewModel = {
+        let clock = FixedClock(MockData.designTime)
+        let api = MockApiClient(clock: clock)
+        let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: [])
+        return TodayViewModel(family: family, repository: TodayRepository(api: api), clock: clock)
+    }()
+
+    var body: some View {
+        TodayScreen(viewModel: viewModel, onFamilyTap: {})
+            .toastHost(toast)
+    }
 }

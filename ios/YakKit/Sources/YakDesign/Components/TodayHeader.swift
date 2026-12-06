@@ -4,6 +4,7 @@ import SwiftUI
 /// 화이트: 위쪽 accent 면 + 그 아래 page 면이 모서리 26으로 겹쳐 올라온다.
 /// 다크: page 배경 + 좌우 16 여백의 accent 카드(모서리 26, 높이 154).
 /// 머리글은 두 줄(`오늘 3/6` / `챙겼어요`)이고, 문장과 진행률은 화면의 뷰모델이 정한다.
+/// 숫자와 진행바는 0.5초에 바뀌고(M1 ④), 문장과 마스코트는 0.4초 크로스페이드로 바뀐다(M7).
 public struct TodayHeader: View {
     private let familyName: String
     private let dateText: String
@@ -11,8 +12,10 @@ public struct TodayHeader: View {
     private let statusText: String
     private let progress: Double
     private let mood: MascotMood
+    private let familyHint: String?
     private let onFamilyTap: () -> Void
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(
         familyName: String,
@@ -21,6 +24,7 @@ public struct TodayHeader: View {
         statusText: String,
         progress: Double,
         mood: MascotMood,
+        familyHint: String? = nil,
         onFamilyTap: @escaping () -> Void
     ) {
         self.familyName = familyName
@@ -29,6 +33,7 @@ public struct TodayHeader: View {
         self.statusText = statusText
         self.progress = min(max(progress, 0), 1)
         self.mood = mood
+        self.familyHint = familyHint
         self.onFamilyTap = onFamilyTap
     }
 
@@ -87,6 +92,8 @@ public struct TodayHeader: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleStyle())
+        .accessibilityHint(familyHint.map { Text($0) } ?? Text(""))
+        .accessibilityIdentifier("TodayFamilyName")
     }
 
     private func summary(headlineStyle: AppTextStyle) -> some View {
@@ -96,7 +103,17 @@ public struct TodayHeader: View {
                     .appFont(AppFont.timeHeader)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(countText)
-                    Text(statusText)
+                        .contentTransition(.numericText())
+                        .animation(
+                            Motion.resolve(Motion.enter(Motion.progress), reduceMotion: reduceMotion),
+                            value: countText
+                        )
+                    ZStack(alignment: .leading) {
+                        Text(statusText)
+                            .id(statusText)
+                            .transition(.opacity)
+                    }
+                    .animation(Motion.resolve(crossfade, reduceMotion: reduceMotion), value: statusText)
                 }
                 .appFont(headlineStyle)
                 .fixedSize(horizontal: false, vertical: true)
@@ -105,8 +122,19 @@ public struct TodayHeader: View {
             }
             .foregroundStyle(AppColor.onAccent)
             .accessibilityElement(children: .combine)
-            Mascot(mood, size: Size.mascotHeader, sticker: true)
+            ZStack {
+                Mascot(mood, size: Size.mascotHeader, sticker: true)
+                    .id(mood)
+                    .transition(.opacity)
+            }
+            .animation(Motion.resolve(crossfade, reduceMotion: reduceMotion), value: mood)
+            .accessibilityHidden(true)
         }
+    }
+
+    /// M7 다 챙김의 크로스페이드
+    private var crossfade: Animation {
+        .easeInOut(duration: ComponentMotion.allDoneFade)
     }
 }
 

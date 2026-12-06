@@ -147,22 +147,29 @@ struct MainView: View {
     #if DEBUG
         @Environment(\.scenePhase) private var scenePhase
     #endif
+    /// 지금 가족의 오늘 화면. 탭을 바꿔도 남아 되돌리기 토스트가 그 가족에 닿는다(#21 AC-28).
+    @State private var today: TodayViewModel?
 
     var body: some View {
         Group {
             if let family = flow.currentFamily {
-                RootView(
-                    familyName: family.name,
-                    initialTab: dependencies.launch.screen?.opensFamilyTab == true ? .family : .today,
-                    isFamilyTabPushed: !flow.familyTabPath.isEmpty,
-                    onFamilyTap: { flow.showsFamilySwitch = true }
-                ) {
-                    if let session = familyTab, session.familyId == family.id {
-                        FamilyTabStack(flow: flow, dependencies: dependencies, family: family, session: session)
-                            .id(family.id)
+                if let today, today.family.id == family.id {
+                    RootView(
+                        today: today,
+                        initialTab: dependencies.launch.screen?.opensFamilyTab == true ? .family : .today,
+                        isFamilyTabPushed: !flow.familyTabPath.isEmpty,
+                        onFamilyTap: { flow.showsFamilySwitch = true }
+                    ) {
+                        if let session = familyTab, session.familyId == family.id {
+                            FamilyTabStack(flow: flow, dependencies: dependencies, family: family, session: session)
+                                .id(family.id)
+                        }
                     }
+                    .familyTabModals(familyTab)
+                } else {
+                    AppColor.page
+                        .ignoresSafeArea()
                 }
-                .familyTabModals(familyTab)
             } else {
                 FamilyLoading(viewModel: FamilyLoadViewModel(
                     family: dependencies.family,
@@ -182,6 +189,11 @@ struct MainView: View {
                 onJoin: { flow.startFamily(.join) }
             )
         }
+        // 오늘 화면의 토스트는 오늘 탭을 떠나도 띄운다(#21 AC-14, AC-15). 다른 가족의 뷰모델은 이미 바뀌어 오지 않는다.
+        .onChange(of: today?.toast) { _, request in
+            guard let request, let today else { return }
+            TodayToasts.show(request.toast, viewModel: today, center: toast)
+        }
         .fullScreenCover(item: $flow.familyCover) { entry in
             FamilyCoverStack(flow: flow, dependencies: dependencies, entry: entry)
         }
@@ -199,7 +211,17 @@ struct MainView: View {
                 flow: flow
             ) }
         }
-        .onChange(of: flow.currentFamily, initial: true) {
+        .onChange(of: flow.currentFamily, initial: true) { _, new in
+            if let new {
+                if let today, today.family.id == new.id {
+                    // 같은 가족의 값(이름, 구성원)만 바뀌었다. 하던 기록과 토스트는 그대로 둔다.
+                    today.family = new
+                } else {
+                    // 앞 가족의 토스트와 요청 결과는 새 가족 화면에 반영하지 않는다(#21 AC-28).
+                    toast.dismiss()
+                    today = TodayViewModel(family: new, repository: dependencies.today, clock: dependencies.clock)
+                }
+            }
             if let message = flow.consumeToast() {
                 toast.show(AppToastItem(icon: .check, message: message))
             }

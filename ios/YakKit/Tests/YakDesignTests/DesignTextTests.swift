@@ -101,3 +101,51 @@ struct SheetDragTests {
         #expect(SheetDrag.shouldDismiss(translation: translation, velocity: velocity, height: 300) == expected)
     }
 }
+
+struct DoneEffectRulesTests {
+    @Test("동작 줄이기가 꺼져 있으면 줄이 반짝이고 마지막 약 마스코트가 나온다 [#21 AC-19, AC-20]")
+    func playsWithMotion() {
+        #expect(DoseRowLayout.flashes(reduceMotion: false))
+        #expect(DoneMascotPop<Int>.plays(reduceMotion: false))
+    }
+
+    @Test("동작 줄이기가 켜지면 반짝임과 마스코트 없이 배지만 바꾼다 [#21 AC-21, 12-motion 3절]")
+    func skipsWhenReduced() {
+        #expect(!DoseRowLayout.flashes(reduceMotion: true))
+        #expect(!DoneMascotPop<Int>.plays(reduceMotion: true))
+    }
+
+    @Test("오른쪽 영역의 종류: 먹였어요 버튼에서 먹임 배지로 바뀐다 [#21 AC-19, M1]")
+    func trailingKind() {
+        func layout(_ state: DoseRowState) -> DoseRowLayout {
+            DoseRowLayout(item: DoseRowItem(
+                id: "1", petIcon: .dog1, petName: "콩이", medicineName: "심장약 0.5정", timeText: "오후 8:00", state: state
+            ))
+        }
+
+        #expect(layout(.due).trailingKind == .actions)
+        #expect(layout(.done(memberIcon: .sun, memberName: "태풍 (나)", timeText: "오후 8:10")).trailingKind == .badge)
+        #expect(layout(.wait(availableFromText: "오후 9:00")).trailingKind == .waitNote)
+    }
+}
+
+struct DoseRowSwapTests {
+    private func layout(_ state: DoseRowState) -> DoseRowLayout {
+        DoseRowLayout(item: DoseRowItem(
+            id: "1", petIcon: .dog1, petName: "콩이", medicineName: "심장약 0.5정", timeText: "오후 8:00", state: state
+        ))
+    }
+
+    @Test("먹임 배지로 바뀔 때는 0.12초 크로스페이드다 [#21 AC-19, M1 ③]")
+    func toDone() {
+        let done = layout(.done(memberIcon: .sun, memberName: "태풍 (나)", timeText: "오후 8:10"))
+        #expect(done.swapDuration == Motion.swap)
+    }
+
+    @Test("되돌리기와 놓침 전환은 0.25초 크로스페이드다 [#21 AC-22, M2, M8]")
+    func undoAndMiss() {
+        #expect(layout(.due).swapDuration == ComponentMotion.rowSwap)
+        #expect(layout(.miss).swapDuration == ComponentMotion.rowSwap)
+        #expect(layout(.ready).swapDuration == ComponentMotion.rowSwap)
+    }
+}
