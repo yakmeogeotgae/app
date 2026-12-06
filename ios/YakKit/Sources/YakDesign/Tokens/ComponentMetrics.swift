@@ -1,0 +1,66 @@
+// 부품 하나에만 쓰는 값 (14-components.md 1~9절, 12-motion-and-interactions.md)
+// DESIGN.md의 기본 토큰(AppLayout.swift, Motion.swift)에 없는 값을 둔다. 대부분 부품 명세에 적힌 값이고,
+// 명세에 없는 값(hairlineGap, softShadowY, softShadowOpacity, halfTurn)은 모음 티켓 #46에 적었다.
+// 화면 코드는 이 값을 직접 쓰지 않는다. 부품이 쓴다.
+
+import SwiftUI
+
+public enum ComponentSize {
+    public static let badgeIcon: CGFloat = 12          // 5절 배지 아이콘
+    public static let fieldErrorIcon: CGFloat = 14     // 6절 입력 오류 경고 아이콘
+    public static let memberInline: CGFloat = 16       // 2절 done 줄의 회원 아이콘
+    public static let nudgeIcon: CGFloat = 19          // 2절 잔소리 종 아이콘
+    public static let foldCheck: CGFloat = 26          // 4절 DoneFold 체크 원
+    public static let toastUndoBar: CGFloat = 3        // 12-motion M1 ⑤ 토스트 아래 줄어드는 막대
+    public static let todayCard: CGFloat = 154         // 3절 다크 accent 카드 높이
+    public static let dialogIcon: CGFloat = 40         // Z1 다이얼로그의 회원·반려동물 아이콘
+    public static let dialogSymbolBox: CGFloat = 44    // Z1 다이얼로그의 soft 칸 아이콘(시계 등)
+    public static let iconButtonGap: CGFloat = 7       // 1절 버튼 앞 아이콘과 글자 사이
+    public static let pawSize: CGFloat = 28            // 3절 발도장 (12-motion 3절 M3b)
+    public static let segmentedInset: CGFloat = 4      // 5절 세그먼트 안쪽
+    public static let softShadowRadius: CGFloat = 2    // 5절 세그먼트 고른 칸의 옅은 그림자
+    public static let softShadowY: CGFloat = 1
+    public static let softShadowOpacity: Double = 0.5  // AppColor.shadow의 반
+    public static let hairlineGap: CGFloat = 2         // 제목과 보조 줄 사이, 점선 둘레 (Space에 2가 없다)
+    public static let progressTrackOpacity: Double = 0.3 // App-2-Home 진행바 바탕(흰색 30%)
+    public static let halfTurn: Double = 180           // 접기 화살표 회전 각도
+}
+
+public enum ComponentInset {
+    public static let badge = EdgeInsets(top: 4, leading: 9, bottom: 4, trailing: 9)          // 5절
+    public static let chip = EdgeInsets(top: 9, leading: 13, bottom: 9, trailing: 13)        // 5절
+    public static let doseGive = EdgeInsets(top: 11, leading: 16, bottom: 11, trailing: 16)  // 2절 줄 안 먹였어요
+    public static let banner = EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14)    // 5절
+    public static let fold = EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14)      // 4절
+    public static let toast = EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16)     // 7절
+    public static let dialog = EdgeInsets(top: 24, leading: 20, bottom: 18, trailing: 20)    // 7절
+    public static let sheet = EdgeInsets(top: 14, leading: 20, bottom: 34, trailing: 20)     // 7절
+}
+
+public enum ComponentMotion {
+    public static let toastDuration: Double = 3        // 10-exceptions 0절 토스트 3초 (되돌리기 있으면 Motion.undoWindow)
+    public static let dialogScale: CGFloat = 0.95      // 12-motion 다이얼로그 0.95→1배
+    public static let pawStagger: Double = 0.1         // 12-motion 3절 발도장 두 개 차이
+    public static let pawFade: Double = 0.6            // 12-motion 3절 발도장이 사라지는 시간
+    public static let pawStartScale: CGFloat = 0.6     // 발도장이 찍힐 때의 시작 배율 (12-motion M13 팝의 시작 배율과 같게)
+}
+
+extension View {
+    /// 보이는 크기는 그대로 두고 누를 곳만 44×44까지 넓힌다(14-components 0절). 둘레 배치에는 영향이 없다.
+    /// - Parameters:
+    ///   - visibleHeight: 보이는 높이. 44보다 작으면 모자란 만큼 위아래로 넓힌다.
+    func touchArea(visibleHeight: CGFloat) -> some View {
+        let outset = max((Size.touch - visibleHeight) / 2, 0)
+        return frame(minWidth: Size.touch)
+            .padding(.vertical, outset)
+            .contentShape(Rectangle())
+            .padding(.vertical, -outset)
+    }
+
+    /// 세그먼트의 고른 칸에만 쓰는 옅은 그림자 (14-components.md 5절 "옅은 그림자").
+    /// 시트·다이얼로그·토스트의 `appShadow()`보다 한 단계 옅다.
+    func appShadowSoft() -> some View {
+        shadow(color: AppColor.shadow.opacity(ComponentSize.softShadowOpacity), radius: ComponentSize.softShadowRadius, x: 0, y: ComponentSize.softShadowY)
+    }
+}
+

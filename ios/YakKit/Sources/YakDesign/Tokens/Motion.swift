@@ -48,17 +48,34 @@ public enum Motion {
 
 // MARK: - 누름 효과 (모든 버튼·줄)
 
+/// 누름의 모양과 움직임. 동작 줄이기면 크기 대신 불투명도를 0.15초 페이드로 바꾼다.
+struct PressFeedback: Equatable {
+    /// 동작 줄이기에서 누른 동안의 불투명도
+    static let reducedOpacity: Double = 0.7
+
+    let scale: CGFloat
+    let opacity: Double
+    let animation: Animation
+
+    static func of(isPressed: Bool, reduceMotion: Bool) -> PressFeedback {
+        let animation = isPressed ? Animation.easeOut(duration: Motion.press) : .easeOut(duration: Motion.release)
+        return PressFeedback(
+            scale: isPressed && !reduceMotion ? Motion.pressScale : 1,
+            opacity: isPressed && reduceMotion ? reducedOpacity : 1,
+            animation: Motion.resolve(animation, reduceMotion: reduceMotion)
+        )
+    }
+}
+
 public struct PressScaleStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     public init() {}
     public func makeBody(configuration: Configuration) -> some View {
+        let feedback = PressFeedback.of(isPressed: configuration.isPressed, reduceMotion: reduceMotion)
         configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? Motion.pressScale : 1)
-            .opacity(configuration.isPressed && reduceMotion ? 0.7 : 1)
-            .animation(
-                configuration.isPressed ? .easeOut(duration: Motion.press) : .easeOut(duration: Motion.release),
-                value: configuration.isPressed
-            )
+            .scaleEffect(feedback.scale)
+            .opacity(feedback.opacity)
+            .animation(feedback.animation, value: configuration.isPressed)
     }
 }
 
@@ -89,6 +106,13 @@ public extension View {
     }
 }
 
+/// 흔들지 정한다. 동작 줄이기면 흔들지 않는다(M12).
+enum ShakeRule {
+    static func plays(reduceMotion: Bool) -> Bool {
+        !reduceMotion
+    }
+}
+
 private struct ShakeModifier<T: Equatable>: ViewModifier {
     let trigger: T
     @State private var progress: CGFloat = 0
@@ -97,7 +121,7 @@ private struct ShakeModifier<T: Equatable>: ViewModifier {
         content
             .modifier(ShakeEffect(progress: progress))
             .onChange(of: trigger) {
-                guard !reduceMotion else { return }
+                guard ShakeRule.plays(reduceMotion: reduceMotion) else { return }
                 withAnimation(.linear(duration: Motion.normal)) { progress += 1 }
             }
     }
