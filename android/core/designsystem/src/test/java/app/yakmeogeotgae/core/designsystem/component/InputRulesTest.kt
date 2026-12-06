@@ -24,6 +24,14 @@ class InputRulesTest {
     }
 
     @Test
+    fun `글자 수는 최대를 넘을 때만 빨강이고 다른 입력 오류는 색을 바꾸지 않는다 #19 AC-18`() {
+        assertFalse(FieldCounter(count = 2, limit = 30).isWarning(hasError = true))
+        assertFalse(FieldCounter(count = 30, limit = 30).isWarning(hasError = false))
+        assertTrue(FieldCounter(count = 31, limit = 30).isWarning(hasError = false))
+        assertTrue(FieldCounter(count = 31, limit = 30).isWarning(hasError = true))
+    }
+
+    @Test
     fun `이모지와 풀어 쓴 한글은 iOS처럼 보이는 글자 하나를 한 글자로 센다 #14 AC-13`() {
         assertEquals(1, FieldCounter.of("\uD83D\uDC4D\uD83C\uDFFB", 30).count) // 피부색 붙은 엄지
         assertEquals(1, FieldCounter.of("\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67", 30).count) // ZWJ 가족
