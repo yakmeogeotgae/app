@@ -1,0 +1,80 @@
+package app.yakmeogeotgae.di
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
+import app.yakmeogeotgae.BuildConfig
+import app.yakmeogeotgae.core.data.api.ApiClient
+import app.yakmeogeotgae.core.data.api.MockApiClient
+import app.yakmeogeotgae.core.data.auth.AuthRepository
+import app.yakmeogeotgae.core.data.auth.TokenStore
+import app.yakmeogeotgae.launch.LaunchOptionsStore
+import app.yakmeogeotgae.platform.AesGcmTokenCipher
+import app.yakmeogeotgae.platform.KeystoreKeys
+import app.yakmeogeotgae.platform.KeystoreTokenStore
+import app.yakmeogeotgae.platform.LegalLinks
+import app.yakmeogeotgae.platform.MockSocialLoginClient
+import app.yakmeogeotgae.platform.SocialLoginClient
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import javax.inject.Qualifier
+import javax.inject.Singleton
+
+/** 파일과 암호화처럼 메인 스레드 밖에서 할 일의 디스패처. 테스트는 바꿔 끼운다(.claude/rules/android.md). */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class IoDispatcher
+
+/**
+ * 앱이 쓰는 의존성(ADR-0009 Hilt). 백엔드가 준비되기 전에는 목 API와 목 소셜 로그인이다.
+ * 실제 연결은 #41, #42, #44의 Android 짝에서 여기서 바꾼다. 그 전까지 릴리스 꾸러미는 만들어지지 않는다(`verifyReleaseConfig`).
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+object AppModule {
+    private const val TOKEN_FILE = "yak_tokens"
+
+    @Provides
+    @IoDispatcher
+    fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+    @Provides
+    @Singleton
+    fun apiClient(launch: LaunchOptionsStore): ApiClient = MockApiClient(socialAccountSignedUp = launch.options.socialAccountSignedUp)
+
+    @Provides
+    @Singleton
+    fun tokenStore(
+        @ApplicationContext context: Context,
+        @IoDispatcher io: CoroutineDispatcher,
+    ): TokenStore {
+        val dataStore: DataStore<Preferences> =
+            PreferenceDataStoreFactory.create(
+                scope = CoroutineScope(io + SupervisorJob()),
+                produceFile = { context.preferencesDataStoreFile(TOKEN_FILE) },
+            )
+        return KeystoreTokenStore(dataStore, AesGcmTokenCipher(KeystoreKeys::tokenKey), io)
+    }
+
+    @Provides
+    fun authRepository(
+        api: ApiClient,
+        tokenStore: TokenStore,
+    ): AuthRepository = AuthRepository(api, tokenStore)
+
+    @Provides
+    @Singleton
+    fun socialLoginClient(): SocialLoginClient = MockSocialLoginClient()
+
+    @Provides
+    fun legalLinks(): LegalLinks = LegalLinks.of(terms = BuildConfig.TERMS_URL, privacy = BuildConfig.PRIVACY_URL)
+}
