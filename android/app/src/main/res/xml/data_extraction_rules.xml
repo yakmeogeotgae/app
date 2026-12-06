@@ -2,6 +2,8 @@
 <!-- 앱 데이터를 클라우드 백업과 기기 이전에 넣지 않는다. 토큰을 백업에서 빼는 규칙(architecture.md 보안의 기본)을 앞서 지킨다. -->
 <data-extraction-rules>
     <cloud-backup>
+        <!-- 토큰 파일(KeystoreTokenStore). 아래의 file 전체 제외에 들지만 이름으로 다시 적는다(spec #19 AC-26). -->
+        <exclude domain="file" path="datastore/yak_tokens.preferences_pb" />
         <exclude domain="root" />
         <exclude domain="file" />
         <exclude domain="database" />
@@ -9,6 +11,8 @@
         <exclude domain="external" />
     </cloud-backup>
     <device-transfer>
+        <!-- 토큰 파일(KeystoreTokenStore). 아래의 file 전체 제외에 들지만 이름으로 다시 적는다(spec #19 AC-26). -->
+        <exclude domain="file" path="datastore/yak_tokens.preferences_pb" />
         <exclude domain="root" />
         <exclude domain="file" />
         <exclude domain="database" />
