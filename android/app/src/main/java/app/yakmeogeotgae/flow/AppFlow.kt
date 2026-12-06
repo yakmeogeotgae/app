@@ -1,12 +1,19 @@
 package app.yakmeogeotgae.flow
 
+import app.yakmeogeotgae.core.data.api.MockData
 import app.yakmeogeotgae.core.data.auth.LaunchDestination
 import app.yakmeogeotgae.core.domain.auth.SocialProvider
+import app.yakmeogeotgae.core.domain.model.Family
+import app.yakmeogeotgae.core.domain.model.InviteCheck
+import app.yakmeogeotgae.core.domain.model.RemovalNotice
 import app.yakmeogeotgae.launch.LaunchScreen
 import dagger.hilt.android.scopes.ActivityRetainedScoped
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
@@ -16,6 +23,9 @@ enum class AppPhase {
 
     /** 로그인 화면과 그 위의 약관, 가입 프로필 */
     ONBOARDING,
+
+    /** 내보내짐 안내(B6, NOTI-6) */
+    KICKED,
     FAMILY_START,
     MAIN,
 }
@@ -43,8 +53,8 @@ data class SignupDraft(
 }
 
 /**
- * 시작 흐름의 단계와 가입 초안(04 6절). 뷰모델은 이동을 요청만 한다(architecture.md 화면 이동).
- * 시작 경로를 쌓는 일은 `OnboardingHost`의 `NavController`가 한다. iOS `AppFlow`와 같다.
+ * 시작 흐름의 단계, 가입 초안, 지금 가족과 가족 흐름(04 6절). 뷰모델은 이동을 요청만 한다(architecture.md 화면 이동).
+ * 경로를 쌓는 일은 `OnboardingHost`와 `FamilyHost`의 `NavController`가 한다. iOS `AppFlow`와 같다.
  * 메인 스레드에서만 부른다.
  */
 @ActivityRetainedScoped
@@ -64,28 +74,93 @@ class AppFlow
         /** [initialPath]를 한 번만 꺼낸다. 화면이 다시 만들어져도 다시 쌓지 않는다. */
         fun consumeInitialPath(): List<OnboardingRoute> = initialPath.also { initialPath = emptyList() }
 
+        /** 지금 보는 가족. 탭 화면에 들어왔는데 null이면 탭 화면이 마지막으로 본 가족을 불러온다(#20 AC-36) */
+        private val _currentFamily = MutableStateFlow<Family?>(null)
+        val currentFamily: StateFlow<Family?> = _currentFamily.asStateFlow()
+
+        /** 가족을 만든 직후 반려동물 등록. 뒤로 가면 가족이 둘 생겨 경로 밖에서 보여 준다(spec #18 "AI가 정한 것") */
+        private val _petSetupFamily = MutableStateFlow<Family?>(null)
+        val petSetupFamily: StateFlow<Family?> = _petSetupFamily.asStateFlow()
+
+        /** B7에서 덮어 연 가족 흐름(#20 AC-35) */
+        private val _familyCover = MutableStateFlow<FamilyEntry?>(null)
+        val familyCover: StateFlow<FamilyEntry?> = _familyCover.asStateFlow()
+
+        /** 가족 바꾸기 시트(B7) */
+        private val _showsFamilySwitch = MutableStateFlow(false)
+        val showsFamilySwitch: StateFlow<Boolean> = _showsFamilySwitch.asStateFlow()
+
+        /** 확인하지 않은 내보내짐 안내. 첫 안내를 보여 준다(NOTI-6) */
+        var removalNotices: List<RemovalNotice> = emptyList()
+            private set
+
+        /** 참여 확인에서 거절돼 초대 코드 화면이 보여 줄 것 */
+        private val _pendingJoinRejection = MutableStateFlow<JoinRejection?>(null)
+        val pendingJoinRejection: StateFlow<JoinRejection?> = _pendingJoinRejection.asStateFlow()
+
+        /** 탭 화면에 들어가며 보여 줄 토스트 */
+        var pendingToast: FamilyToast? = null
+            private set
+
+        private val navChannel = Channel<FamilyNavRequest>(Channel.BUFFERED)
+
+        /** 뷰모델이 정한 다음 화면. 열린 `FamilyHost`가 받는다 */
+        val familyNavRequests: Flow<FamilyNavRequest> = navChannel.receiveAsFlow()
+
+        /** 가족 흐름이 처음 그려질 때 가족 시작 위에 쌓을 경로. 디버그 시작 화면만 쓴다 */
+        private var initialFamilyPath: List<FamilyRoute> = emptyList()
+
+        fun consumeInitialFamilyPath(): List<FamilyRoute> = initialFamilyPath.also { initialFamilyPath = emptyList() }
+
         /** 디버그 시작 화면(`yakScreen`)으로 연다. 없으면 스플래시다. */
         fun start(screen: LaunchScreen?) {
             val draft = SignupDraft(SocialProvider.KAKAO, "PLACEHOLDER_KAKAO_TOKEN")
-            when (screen) {
-                null, LaunchScreen.SPLASH -> return
-                LaunchScreen.LOGIN -> Unit
-                LaunchScreen.TERMS -> {
-                    signupDraft = draft
-                    initialPath = listOf(OnboardingRoute.Terms)
+            _phase.value =
+                when (screen) {
+                    null, LaunchScreen.SPLASH, LaunchScreen.KICKED -> return
+                    LaunchScreen.LOGIN -> AppPhase.ONBOARDING
+                    LaunchScreen.TERMS -> {
+                        signupDraft = draft
+                        initialPath = listOf(OnboardingRoute.Terms)
+                        AppPhase.ONBOARDING
+                    }
+                    LaunchScreen.SIGNUP_PROFILE -> {
+                        signupDraft = draft
+                        initialPath = listOf(OnboardingRoute.Terms, OnboardingRoute.SignupProfile)
+                        AppPhase.ONBOARDING
+                    }
+                    LaunchScreen.FAMILY_START -> AppPhase.FAMILY_START
+                    LaunchScreen.FAMILY_NAME -> {
+                        initialFamilyPath = listOf(FamilyRoute.FamilyName)
+                        AppPhase.FAMILY_START
+                    }
+                    LaunchScreen.PET_REGISTER -> {
+                        _petSetupFamily.value = Family(MockData.ID.FAMILY, "콩이네", MockData.ID.TAEPUNG, emptyList())
+                        AppPhase.FAMILY_START
+                    }
+                    LaunchScreen.JOIN_CODE -> {
+                        initialFamilyPath = listOf(FamilyRoute.JoinCode)
+                        AppPhase.FAMILY_START
+                    }
+                    LaunchScreen.JOIN_CONFIRM -> {
+                        // B5 시안의 값(콩이네, KG4A2P). 참여하면 목의 본가에 참여한다.
+                        val check = InviteCheck(MockData.ID.PARENTS, "콩이네", joined = false)
+                        initialFamilyPath = listOf(FamilyRoute.JoinCode, FamilyRoute.JoinConfirm.of(check, MockData.Code.PARENTS))
+                        AppPhase.FAMILY_START
+                    }
+                    LaunchScreen.FAMILY_SWITCH -> {
+                        _showsFamilySwitch.value = true
+                        AppPhase.MAIN
+                    }
                 }
-                LaunchScreen.SIGNUP_PROFILE -> {
-                    signupDraft = draft
-                    initialPath = listOf(OnboardingRoute.Terms, OnboardingRoute.SignupProfile)
-                }
-            }
-            _phase.value = AppPhase.ONBOARDING
         }
 
         /** 로그인 상태 확인, 로그인, 가입이 정한 곳으로 간다. 가입 초안은 지운다. */
         fun go(destination: LaunchDestination) {
             signupDraft = null
             initialPath = emptyList()
+            resetFamilyFlow()
+            _currentFamily.value = null
             _phase.value =
                 when (destination) {
                     LaunchDestination.LOGIN -> AppPhase.ONBOARDING
@@ -105,5 +180,107 @@ class AppFlow
         /** 로그인 화면으로 돌아왔다. 가입 초안의 소셜 토큰을 지운다. */
         fun clearDraft() {
             signupDraft = null
+        }
+
+        // 가족 (#20)
+
+        /** 앱을 열 때 확인하지 않은 내보내짐 안내가 있다(NOTI-6). */
+        fun showRemovalNotices(notices: List<RemovalNotice>) {
+            if (notices.isEmpty()) return
+            removalNotices = notices
+            _phase.value = AppPhase.KICKED
+        }
+
+        /** 안내를 모두 확인했다. 속한 가족이 있으면 그 가족, 없으면 가족 시작이다(10-exceptions 2절). */
+        fun finishRemovalNotices(next: Family?) {
+            removalNotices = emptyList()
+            if (next != null) enterFamily(next) else go(LaunchDestination.FAMILY_START)
+        }
+
+        fun openFamilySwitch() {
+            _showsFamilySwitch.value = true
+        }
+
+        fun closeFamilySwitch() {
+            _showsFamilySwitch.value = false
+        }
+
+        /** 탭 화면(B7)에서 가족 흐름을 덮어 연다. 가족 시작 화면에서는 `FamilyHost`가 경로에 쌓는다. */
+        fun startFamily(entry: FamilyEntry) {
+            _pendingJoinRejection.value = null
+            _petSetupFamily.value = null
+            _showsFamilySwitch.value = false
+            _familyCover.value = entry
+        }
+
+        /** B7에서 연 흐름의 첫 화면에서 뒤로 간다. */
+        fun closeFamilyCover() {
+            _familyCover.value = null
+            _petSetupFamily.value = null
+            _pendingJoinRejection.value = null
+            drainNavRequests()
+        }
+
+        /**
+         * 가족을 만들었다. 반려동물 등록으로 간다(`features/family.md` 가족을 만든다).
+         * B7에서 덮어 연 흐름이 그새 닫혔으면 다시 열어 반려동물 등록을 보여 준다.
+         */
+        fun familyCreated(family: Family) {
+            _petSetupFamily.value = family
+            if (_phase.value == AppPhase.MAIN && _familyCover.value == null) _familyCover.value = FamilyEntry.CREATE
+        }
+
+        /** 코드의 가족이 참여하지 않은 가족이다(FAM-13). */
+        fun showJoinConfirm(
+            check: InviteCheck,
+            code: String,
+        ) {
+            if (!isFamilyFlowOpen) return
+            navChannel.trySend(FamilyNavRequest.ShowJoinConfirm(FamilyRoute.JoinConfirm.of(check, code)))
+        }
+
+        /** 참여 확인에서 거절됐다. 초대 코드 화면으로 돌아가 거절을 보여 준다. */
+        fun rejectJoin(rejection: JoinRejection) {
+            if (!isFamilyFlowOpen) return
+            _pendingJoinRejection.value = rejection
+            navChannel.trySend(FamilyNavRequest.BackToJoinCode)
+        }
+
+        fun consumeJoinRejection(): JoinRejection? = _pendingJoinRejection.value.also { _pendingJoinRejection.value = null }
+
+        /** 그 가족의 오늘 화면으로 간다. 가족 흐름은 모두 닫는다. */
+        fun enterFamily(
+            family: Family,
+            toast: FamilyToast? = null,
+        ) {
+            resetFamilyFlow()
+            _currentFamily.value = family
+            pendingToast = toast
+            _phase.value = AppPhase.MAIN
+        }
+
+        /** 초대 코드로 참여했다. 그 가족으로 들어가고 `{가족}에 참여했어요`를 보여 준다(AC-28). */
+        fun joined(family: Family) {
+            enterFamily(family, FamilyToast.Joined(family.name))
+        }
+
+        fun consumeToast(): FamilyToast? = pendingToast.also { pendingToast = null }
+
+        /** 가족 흐름이 열려 있다. 닫힌 흐름의 늦은 결과는 버린다 */
+        private val isFamilyFlowOpen: Boolean
+            get() = _phase.value == AppPhase.FAMILY_START || _familyCover.value != null
+
+        private fun resetFamilyFlow() {
+            initialFamilyPath = emptyList()
+            _familyCover.value = null
+            _petSetupFamily.value = null
+            _pendingJoinRejection.value = null
+            _showsFamilySwitch.value = false
+            drainNavRequests()
+        }
+
+        /** 닫힌 흐름에 남은 경로 요청을 버린다. 다음에 연 흐름에 쌓이지 않게 한다. */
+        private fun drainNavRequests() {
+            while (navChannel.tryReceive().isSuccess) Unit
         }
     }

@@ -28,6 +28,19 @@ enum class LaunchScreen(
     LOGIN("login"),
     TERMS("terms"),
     SIGNUP_PROFILE("signupProfile"),
+
+    // 가족 시작 (#20)
+    FAMILY_START("familyStart"),
+    FAMILY_NAME("familyName"),
+    PET_REGISTER("petRegister"),
+    JOIN_CODE("joinCode"),
+    JOIN_CONFIRM("joinConfirm"),
+
+    /** 스플래시 뒤 내보내짐 안내. 지금 회원을 콩이네에서 내보낸다 */
+    KICKED("kicked"),
+
+    /** 탭 화면에서 가족 바꾸기 시트를 연 채로 시작한다 */
+    FAMILY_SWITCH("familySwitch"),
     ;
 
     companion object {
@@ -43,10 +56,14 @@ data class LaunchOptions(
     val session: LaunchSession? = null,
     val socialAccountSignedUp: Boolean = false,
     val screen: LaunchScreen? = null,
-    /** 시안처럼 채워 연다: 약관 모두 체크, 구름 아이콘과 닉네임 `태풍` */
+    /** 시안처럼 채워 연다: 약관 모두 체크, 구름 아이콘과 닉네임 `태풍`, 가족 이름 콩이네, 반려동물 콩이, 코드 `KG4A2` */
     val fillsDesignSample: Boolean = false,
     /** 가입 프로필의 닉네임 칸에 넣어 연다. 오류 상태를 스크린샷으로 보려고 쓴다 */
     val sampleNickname: String? = null,
+    /** 목의 지금 회원(`sister`, `mom`, `dad`). 없으면 태풍이다 */
+    val member: String? = null,
+    /** 목의 요청이 모두 5xx로 실패한다. 저장 실패 다이얼로그를 스크린샷으로 보려고 쓴다 */
+    val failsRequests: Boolean = false,
 ) {
     /** 닉네임을 로그에 남기지 않는다. */
     override fun toString(): String = "LaunchOptions(session=$session, screen=$screen)"
@@ -58,6 +75,8 @@ data class LaunchOptions(
         const val SCREEN = "yakScreen"
         const val FILL_SAMPLE = "yakFillSample"
         const val NICKNAME = "yakNickname"
+        const val MEMBER = "yakMember"
+        const val FAIL = "yakFail"
     }
 }
 

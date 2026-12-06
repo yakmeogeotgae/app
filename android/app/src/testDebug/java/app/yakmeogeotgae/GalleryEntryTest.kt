@@ -29,7 +29,11 @@ class GalleryEntryTest {
 
     @Test
     fun `가족 탭의 오른쪽 위를 길게 누르면 갤러리가 열리고 닫으면 가족 탭으로 돌아온다 #14 AC-1`() {
-        compose.setContent { YakTheme(darkTheme = false) { GalleryHost(intent = null) { RootScreen() } } }
+        compose.setContent {
+            YakTheme(
+                darkTheme = false,
+            ) { GalleryHost(intent = null) { RootScreen(familyName = "콩이네", onFamilyTap = {}) } }
+        }
         compose.onNodeWithText("가족").performClick()
         compose.onNodeWithTag("ComponentGallery").assertDoesNotExist()
 
@@ -46,7 +50,11 @@ class GalleryEntryTest {
 
     @Test
     fun `가족 탭을 한 번 누르기만 하면 갤러리가 열리지 않는다 #14 AC-1`() {
-        compose.setContent { YakTheme(darkTheme = false) { GalleryHost(intent = null) { RootScreen() } } }
+        compose.setContent {
+            YakTheme(
+                darkTheme = false,
+            ) { GalleryHost(intent = null) { RootScreen(familyName = "콩이네", onFamilyTap = {}) } }
+        }
         compose.onNodeWithText("가족").performClick()
 
         compose.onNodeWithTag("GalleryEntry").performClick()

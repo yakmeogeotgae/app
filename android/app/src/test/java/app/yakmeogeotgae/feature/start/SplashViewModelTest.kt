@@ -1,11 +1,15 @@
 package app.yakmeogeotgae.feature.start
 
+import app.yakmeogeotgae.core.data.api.ApiError
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.data.api.MockApiClient
 import app.yakmeogeotgae.core.data.api.MockData
 import app.yakmeogeotgae.core.data.auth.AuthRepository
 import app.yakmeogeotgae.core.data.auth.InMemoryTokenStore
+import app.yakmeogeotgae.core.data.family.FamilyRepository
+import app.yakmeogeotgae.core.data.family.InMemoryLastFamilyStore
 import app.yakmeogeotgae.core.domain.auth.AuthTokens
+import app.yakmeogeotgae.core.domain.model.RemovalNotice
 import app.yakmeogeotgae.flow.AppFlow
 import app.yakmeogeotgae.flow.AppPhase
 import app.yakmeogeotgae.launch.LaunchOptions
@@ -31,7 +35,14 @@ class SplashViewModelTest {
         api: MockApiClient = MockApiClient(),
         tokenStore: InMemoryTokenStore = InMemoryTokenStore(),
         options: LaunchOptions = LaunchOptions(),
-    ) = SplashViewModel(AuthRepository(api, tokenStore), tokenStore, flow, LaunchOptionsStore().apply { this.options = options })
+    ) = SplashViewModel(
+        AuthRepository(api, tokenStore),
+        FamilyRepository(api, InMemoryLastFamilyStore()),
+        tokenStore,
+        api,
+        flow,
+        LaunchOptionsStore().apply { this.options = options },
+    )
 
     @Test
     fun `토큰이 없으면 로그인으로 간다 (#19 AC-1)`() =
@@ -121,5 +132,49 @@ class SplashViewModelTest {
             viewModel(tokenStore = InMemoryTokenStore(saved), options = LaunchOptions(screen = LaunchScreen.SPLASH))
 
             assertEquals(AppPhase.SPLASH, flow.phase.value)
+        }
+
+    @Test
+    fun `로그인한 회원에게 내보내짐 안내가 있으면 내보내짐 화면으로 간다 (#20 AC-31)`() =
+        runTest {
+            val api = MockApiClient()
+            api.simulateRemoval(MockData.ID.FAMILY)
+
+            viewModel(api = api, tokenStore = InMemoryTokenStore(saved))
+
+            assertEquals(AppPhase.KICKED, flow.phase.value)
+            assertEquals(listOf(RemovalNotice(MockData.ID.FAMILY, "콩이네")), flow.removalNotices)
+        }
+
+    @Test
+    fun `안내를 불러오지 못하면 안내 없이 넘어간다 (spec #20 AI가 정한 것)`() =
+        runTest {
+            val api = MockApiClient()
+            api.simulateRemoval(MockData.ID.FAMILY)
+            api.simulateFailure(null)
+            val failing =
+                object : app.yakmeogeotgae.core.data.api.ApiClient by api {
+                    override suspend fun removalNotices(): List<RemovalNotice> = throw ApiError.Server
+                }
+            val tokens = InMemoryTokenStore(saved)
+
+            SplashViewModel(
+                AuthRepository(failing, tokens),
+                FamilyRepository(failing, InMemoryLastFamilyStore()),
+                tokens,
+                failing,
+                flow,
+                LaunchOptionsStore(),
+            )
+
+            assertEquals(AppPhase.MAIN, flow.phase.value)
+        }
+
+    @Test
+    fun `디버그 시작 화면 kicked는 콩이네에서 내보내고 안내를 보여 준다`() =
+        runTest {
+            viewModel(tokenStore = InMemoryTokenStore(saved), options = LaunchOptions(screen = LaunchScreen.KICKED))
+
+            assertEquals(AppPhase.KICKED, flow.phase.value)
         }
 }

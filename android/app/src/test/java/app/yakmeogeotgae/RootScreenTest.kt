@@ -36,7 +36,7 @@ class RootScreenTest {
 
     @Before
     fun setUp() {
-        restorationTester.setContent { YakTheme(darkTheme = false) { RootScreen() } }
+        restorationTester.setContent { YakTheme(darkTheme = false) { RootScreen(familyName = "콩이네", onFamilyTap = {}) } }
     }
 
     private fun tab(title: String) = compose.onNodeWithText(title, useUnmergedTree = false)

@@ -18,7 +18,11 @@ import app.yakmeogeotgae.feature.today.TodayScreen
 
 /** 로그인한 뒤의 뿌리 화면. 켜진 탭의 화면 하나만 그린다. iOS `RootView`와 같다. */
 @Composable
-fun RootScreen(modifier: Modifier = Modifier) {
+fun RootScreen(
+    familyName: String,
+    onFamilyTap: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.Today) }
     val items = AppTab.items()
     Scaffold(
@@ -26,17 +30,19 @@ fun RootScreen(modifier: Modifier = Modifier) {
         containerColor = YakTheme.colors.page,
         bottomBar = { AppTabBar(items = items, selected = selectedTab, onSelect = { selectedTab = it }) },
     ) { innerPadding ->
-        TabScreen(tab = selectedTab, modifier = Modifier.padding(innerPadding))
+        TabScreen(tab = selectedTab, familyName = familyName, onFamilyTap = onFamilyTap, modifier = Modifier.padding(innerPadding))
     }
 }
 
 @Composable
 private fun TabScreen(
     tab: AppTab,
+    familyName: String,
+    onFamilyTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (tab) {
-        AppTab.Today -> TodayScreen(modifier)
+        AppTab.Today -> TodayScreen(familyName = familyName, onFamilyTap = onFamilyTap, modifier = modifier)
         AppTab.Medication -> MedicationListScreen(modifier)
         AppTab.History -> HistoryScreen(modifier)
         AppTab.Family -> FamilyScreen(modifier)
@@ -46,11 +52,11 @@ private fun TabScreen(
 @Preview(name = "화이트")
 @Composable
 private fun RootScreenLightPreview() {
-    YakTheme(darkTheme = false) { RootScreen() }
+    YakTheme(darkTheme = false) { RootScreen(familyName = "콩이네", onFamilyTap = {}) }
 }
 
 @Preview(name = "다크")
 @Composable
 private fun RootScreenDarkPreview() {
-    YakTheme(darkTheme = true) { RootScreen() }
+    YakTheme(darkTheme = true) { RootScreen(familyName = "콩이네", onFamilyTap = {}) }
 }

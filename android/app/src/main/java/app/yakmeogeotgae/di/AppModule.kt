@@ -9,11 +9,17 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import app.yakmeogeotgae.BuildConfig
 import app.yakmeogeotgae.core.data.api.ApiClient
+import app.yakmeogeotgae.core.data.api.ApiError
 import app.yakmeogeotgae.core.data.api.MockApiClient
+import app.yakmeogeotgae.core.data.api.MockData
 import app.yakmeogeotgae.core.data.auth.AuthRepository
 import app.yakmeogeotgae.core.data.auth.TokenStore
+import app.yakmeogeotgae.core.data.family.FamilyRepository
+import app.yakmeogeotgae.core.data.family.LastFamilyStore
+import app.yakmeogeotgae.core.data.pet.PetRepository
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import app.yakmeogeotgae.platform.AesGcmTokenCipher
+import app.yakmeogeotgae.platform.DataStoreLastFamilyStore
 import app.yakmeogeotgae.platform.KeystoreKeys
 import app.yakmeogeotgae.platform.KeystoreTokenStore
 import app.yakmeogeotgae.platform.LegalLinks
@@ -28,6 +34,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import java.time.Clock
 import javax.inject.Qualifier
 import javax.inject.Singleton
 
@@ -51,7 +58,26 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun apiClient(launch: LaunchOptionsStore): ApiClient = MockApiClient(socialAccountSignedUp = launch.options.socialAccountSignedUp)
+    fun clock(): Clock = Clock.systemUTC()
+
+    /** 디버그 빌드의 `yakMember`, `yakFail`을 따른다. 릴리스 빌드는 기본값이다. */
+    @Provides
+    @Singleton
+    fun mockApiClient(
+        launch: LaunchOptionsStore,
+        clock: Clock,
+    ): MockApiClient {
+        val options = launch.options
+        return MockApiClient(
+            clock = clock,
+            currentMemberId = options.member?.let { "member-$it" } ?: MockData.ID.TAEPUNG,
+            socialAccountSignedUp = options.socialAccountSignedUp,
+            failure = if (options.failsRequests) ApiError.Server else null,
+        )
+    }
+
+    @Provides
+    fun apiClient(mock: MockApiClient): ApiClient = mock
 
     @Provides
     @Singleton
@@ -74,6 +100,30 @@ object AppModule {
         api: ApiClient,
         tokenStore: TokenStore,
     ): AuthRepository = AuthRepository(api, tokenStore)
+
+    @Provides
+    @Singleton
+    fun lastFamilyStore(
+        @ApplicationContext context: Context,
+        @IoDispatcher io: CoroutineDispatcher,
+    ): LastFamilyStore =
+        DataStoreLastFamilyStore(
+            PreferenceDataStoreFactory.create(
+                // 파일이 망가지면 비운다. 첫 가족을 열면 된다.
+                corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+                scope = CoroutineScope(io + SupervisorJob()),
+                produceFile = { context.preferencesDataStoreFile(DataStoreLastFamilyStore.FILE) },
+            ),
+        )
+
+    @Provides
+    fun familyRepository(
+        api: ApiClient,
+        lastFamilyStore: LastFamilyStore,
+    ): FamilyRepository = FamilyRepository(api, lastFamilyStore)
+
+    @Provides
+    fun petRepository(api: ApiClient): PetRepository = PetRepository(api)
 
     @Provides
     @Singleton
