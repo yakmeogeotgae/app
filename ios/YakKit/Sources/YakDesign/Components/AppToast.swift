@@ -75,7 +75,7 @@ public final class ToastCenter {
 
     /// 행동 글자를 눌렀을 때: 닫고 행동을 부른다.
     /// 새 토스트로 바뀌어 내려가는 중인 토스트(`id`가 지금 것이 아님)의 누름은 버린다. Android `performAction(id)`와 같다.
-    public func performAction(id: UUID?) {
+    public func performAction(id: UUID) {
         guard let item = current, item.id == id else { return }
         dismiss()
         item.action?.handler()

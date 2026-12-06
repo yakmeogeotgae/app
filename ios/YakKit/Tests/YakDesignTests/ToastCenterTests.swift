@@ -44,15 +44,15 @@ struct ToastCenterTests {
     }
 
     @Test("행동 글자를 누르면 그 행동을 부르고 토스트를 닫는다")
-    func actionRunsAndDismisses() {
+    func actionRunsAndDismisses() throws {
         var undone = 0
         let center = ToastCenter(sleep: { _ in throw CancellationError() })
         center.show(AppToastItem(icon: .check, message: "콩이 처방을 끝냈어요", action: .init(title: "되돌리기", isUndo: true) {
             undone += 1
         }))
 
-        let item = center.current
-        center.performAction(id: item?.id)
+        let item = try #require(center.current)
+        center.performAction(id: item.id)
 
         #expect(undone == 1)
         #expect(center.current == nil)
