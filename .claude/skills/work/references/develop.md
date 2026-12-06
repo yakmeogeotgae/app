@@ -13,6 +13,16 @@ TDD로 한다. plan의 작업을 하나씩 끝까지 간다.
 - 기대값은 spec의 수용 기준, 위키, 문구 문서에서 가져온다.
 - 한 테스트만 빠르게 돌릴 때: iOS `xcodebuild test -only-testing:<타깃>/<테스트>`, Android `./gradlew :<모듈>:testDebugUnitTest --tests '<이름>'`
 
+## 기기
+- `.review/device.env`가 있으면 그 기기만 쓴다. 다른 시뮬레이터·에뮬레이터를 켜거나 끄지 않는다.
+  - iOS: `xcrun simctl boot "$IOS_SIM_UDID"`, 설치 `xcrun simctl install "$IOS_SIM_UDID" <앱>`, 실행 `xcrun simctl launch "$IOS_SIM_UDID" <번들 ID> <인자>`
+  - Android: `emulator -avd "$ANDROID_AVD" -port "$ANDROID_EMULATOR_PORT" -no-window -no-audio -read-only &` 뒤 `adb -s "$ANDROID_SERIAL" wait-for-device`, 설치 `./gradlew installDebug` (ANDROID_SERIAL을 따른다)
+- 없으면 `docs/project.md`의 기본 기기를 쓴다.
+- 작업이 끝나면 켠 기기를 끈다(`xcrun simctl shutdown`, `adb -s ... emu kill`).
+
+## 외부 키
+키가 없으면 `PLACEHOLDER_`로 시작하는 임시 값으로 진행하고 `docs/credentials.md`에 한 줄 더한다. 실제 값은 저장소에 넣지 않는다.
+
 ## 화면과 부품
 1. `design/14-components.md`의 부품과 `design/screens/`의 PNG를 보고 만든다. 값은 토큰만 쓴다. DESIGN.md에 없는 값이 필요하면 가장 가까운 토큰을 쓰고 모음 티켓에 적는다.
 2. 화이트·다크 프리뷰를 둔다.

@@ -35,7 +35,7 @@
 | | `feat: iOS 모션 다듬기` | ios | M1~M13, 동작 줄이기 | 앞 티켓 |
 | | `feat: Android 얼럿, 예외, 빈 상태, 알림 권한` | android | POST_NOTIFICATIONS | (iOS 짝) |
 | | `feat: Android 모션 다듬기` | android | 애니메이션 끄기 확인 | (iOS 짝) |
-| 10 실제 연결 (`needs-human`) | `feat: 카카오 로그인 연결` | both | Kakao SDK, 앱 키 필요 | 9 |
+| 10 실제 연결 (임시 키로 진행, 배포만 `needs-human`) | `feat: 카카오 로그인 연결` | both | Kakao SDK, 앱 키 필요 | 9 |
 | | `feat: Apple 로그인 연결` | both | Apple Developer, Services ID 필요 | 9 |
 | | `feat: FCM 푸시 연결` | both | Firebase 프로젝트, APNs 키 필요 | 9 |
 | | `feat: 실제 API 연결` | both | `shared/openapi.yaml` 필요 | 9 |

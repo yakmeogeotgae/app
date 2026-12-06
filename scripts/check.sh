@@ -10,6 +10,12 @@ set -uo pipefail
 root=$(git rev-parse --show-toplevel)
 cd "$root"
 target=${1:-all}
+# 병렬 세션은 전용 기기를 쓴다(scripts/devices.sh).
+if [ -f "$root/.review/device.env" ]; then
+  set -a
+  . "$root/.review/device.env"
+  set +a
+fi
 logs="$root/.review/logs"
 mkdir -p "$logs"
 failed=0
@@ -39,6 +45,10 @@ use_xcode() {
 }
 
 ios_destination() {
+  if [ -n "${IOS_SIM_UDID:-}" ]; then
+    echo "$IOS_SIM_UDID"
+    return
+  fi
   # IOS_SIM(이름)이 있으면 그것을, 없으면 iPhone 17, 그것도 없으면 가장 최신 런타임의 마지막 iPhone을 고른다.
   xcrun simctl list devices available -j | python3 -c '
 import json, os, sys

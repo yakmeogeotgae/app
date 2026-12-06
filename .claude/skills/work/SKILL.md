@@ -48,9 +48,16 @@ description: "티켓 하나를 문서 작성(승인 ①), TDD 개발, 스크린�
 | `.review/approval-2.md` | 승인 ②의 확인 결과와 판정 |
 | `.review/dropped.md` | 버린 발견 (한 줄씩) |
 
+## 병렬 세션
+`dispatch`가 시작한 백그라운드 세션(이름 `ticket-<번호>`)이면:
+- 사람에게 묻지 않는다. 사람은 보고 있지 않다. 결정은 문서에 남긴다.
+- 기기는 `.review/device.env`의 것만 쓴다([develop.md](references/develop.md)의 "기기").
+- 병합하면 `in-progress` 라벨을 떼고 세션을 끝낸다. 다음 티켓은 `dispatch`가 시작한다.
+- 멈추면 티켓에 댓글로 이유를 남기고 `in-progress`를 `blocked`(또는 `needs-human`)로 바꾼 뒤 끝낸다.
+
 ## 멈추는 경우
 아래에서만 멈추고, 티켓에 댓글로 상황을 남긴 뒤 사람에게 알린다.
-- `docs/guide/collaboration.md`의 "사람에게 묻는 것"이 필요함 → `needs-human` 라벨을 달고 `next` 스킬로 다른 티켓을 할 수 있다
+- `docs/guide/collaboration.md`의 "사람에게 묻는 것"이 필요함 → `needs-human` 라벨을 단다. 외부 키가 없는 것은 멈출 이유가 아니다(`docs/credentials.md`의 임시 값)
 - 같은 실패를 3번 고쳐도 해결 안 됨
 - 리뷰어를 부를 수 없음 (직접 리뷰로 대신하지 않는다)
 - 추가 리뷰 3번째에도 P1
