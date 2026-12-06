@@ -23,9 +23,9 @@ struct SplashScreen: View {
                     .padding(.bottom, StartLayout.mascotToTitle)
                 VStack(spacing: Space.s8) {
                     Text("app_name")
-                        .appFont(StartFont.brand)
+                        .appFont(StartFont.splashBrand)
                     Text("splash_intro")
-                        .appFont(StartFont.intro)
+                        .appFont(AppFont.bodyStrong)
                 }
                 .foregroundStyle(AppColor.onAccent)
                 .multilineTextAlignment(.center)

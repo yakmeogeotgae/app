@@ -8,6 +8,8 @@ extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
     }
 
     public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        gestureRecognizer === interactivePopGestureRecognizer ? viewControllers.count > 1 : true
+        guard gestureRecognizer === interactivePopGestureRecognizer else { return true }
+        // 화면 전환 중에 밀면 스택이 멈출 수 있어 막는다.
+        return viewControllers.count > 1 && transitionCoordinator == nil
     }
 }

@@ -30,6 +30,11 @@ final class StartFlowUITests: XCTestCase {
         XCTAssertTrue(screen("TermsScreen").waitForExistence(timeout: 5), "회원이 아니면 약관 화면이다 [AC-7]")
         let next = app.buttons["TermsContinue"]
         XCTAssertFalse(next.isEnabled, "필수 3개 전에는 꺼져 있다 [AC-11]")
+        XCTAssertTrue(
+            app.staticTexts["만 14세 미만은 가입할 수 없어요. 생년월일은 받지 않아요."].exists,
+            "14세 미만 안내가 있다 [AC-14]"
+        )
+        XCTAssertEqual(app.textFields.count, 0, "생년월일을 받지 않는다 [AC-14]")
         app.buttons["TermsAll"].tap()
         XCTAssertTrue(next.isEnabled)
         next.tap()

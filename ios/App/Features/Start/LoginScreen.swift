@@ -14,21 +14,24 @@ struct LoginScreen: View {
     var body: some View {
         ZStack {
             IntroBackground(hillHeight: StartLayout.loginHillHeight)
-            ScrollView {
-                VStack(spacing: 0) {
-                    Spacer(minLength: Space.s24)
-                    LoginIntro()
-                    Spacer(minLength: Space.s24)
-                    Spacer(minLength: Space.s24)
-                    LoginActions(isSigningIn: viewModel.isSigningIn) { provider in
-                        viewModel.signIn(with: provider)
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Spacer(minLength: Space.s24)
+                        LoginIntro()
+                        Spacer(minLength: Space.s24)
+                        Spacer(minLength: Space.s24)
+                        LoginActions(isSigningIn: viewModel.isSigningIn) { provider in
+                            viewModel.signIn(with: provider)
+                        }
                     }
+                    .padding(.horizontal, Space.screen)
+                    .padding(.bottom, Space.s8)
+                    // 화면 높이는 최소 높이다. 큰 글자에서 내용이 더 길면 스크롤된다(AC-27).
+                    .frame(minHeight: proxy.size.height)
                 }
-                .padding(.horizontal, Space.screen)
-                .padding(.bottom, Space.s8)
-                .containerRelativeFrame(.vertical) { height, _ in height }
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityElement(children: .contain)
@@ -61,10 +64,10 @@ private struct LoginIntro: View {
                 .padding(.bottom, StartLayout.mascotToTitle)
             VStack(spacing: Space.s8) {
                 Text("app_name")
-                    .appFont(StartFont.brand)
+                    .appFont(StartFont.loginBrand)
                     .accessibilityAddTraits(.isHeader)
                 Text("login_intro")
-                    .appFont(StartFont.intro)
+                    .appFont(AppFont.bodyStrong)
             }
             .foregroundStyle(AppColor.onAccent)
             .multilineTextAlignment(.center)

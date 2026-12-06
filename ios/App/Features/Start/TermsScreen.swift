@@ -19,7 +19,8 @@ struct TermsScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     PageTitle(String(localized: "terms_title"))
-                        .padding(.vertical, Space.s16)
+                        .padding(.top, Space.s16)
+                        .padding(.bottom, Space.s12)
                     VStack(alignment: .leading, spacing: Space.s4) {
                         AllAgreeRow(isOn: viewModel.allAgreed) { viewModel.toggleAll() }
                         TermsRow(
@@ -42,7 +43,7 @@ struct TermsScreen: View {
                         )
                     }
                     Text("terms_under14")
-                        .appFont(AppFont.sub13)
+                        .appFont(AppFont.caption)
                         .foregroundStyle(AppColor.hint)
                         .padding(.top, Space.s8)
                 }
@@ -73,7 +74,7 @@ private struct AllAgreeRow: View {
             HStack(spacing: Space.s12) {
                 RoundCheck(isOn: isOn, size: StartLayout.allAgreeCheck)
                 Text("terms_all")
-                    .appFont(StartFont.allAgree)
+                    .appFont(AppFont.sectionTitle)
                     .foregroundStyle(AppColor.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -102,12 +103,11 @@ private struct TermsRow: View {
                 HStack(spacing: Space.s12) {
                     RoundCheck(isOn: isOn, size: Size.check)
                     (Text("terms_required").foregroundStyle(AppColor.accent) + Text(verbatim: " ") + Text(title))
-                        .appFont(AppFont.rowTitle)
+                        .appFont(AppFont.bodyStrong)
                         .foregroundStyle(AppColor.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(minHeight: Size.touch)
-                .padding(.vertical, ComponentSize.hairlineGap)
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressScaleStyle())
@@ -118,7 +118,7 @@ private struct TermsRow: View {
                         .appFont(AppFont.sub14)
                         .underline()
                         .foregroundStyle(AppColor.sub)
-                        .frame(minWidth: Size.touch, minHeight: Size.touch)
+                        .frame(minWidth: Size.touch, minHeight: Size.touch, alignment: .trailing)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressScaleStyle())
