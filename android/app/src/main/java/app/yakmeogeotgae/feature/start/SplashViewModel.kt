@@ -96,7 +96,7 @@ class SplashViewModel
                     if (options.screen == LaunchScreen.FAMILY_NEW) {
                         mock?.simulateFreshFamily()
                     } else if (options.fillsDesignSample) {
-                        mock?.simulateInvite(MockData.ID.FAMILY, MockData.Code.KONGINE, clock.instant().plus(DESIGN_INVITE_LEFT))
+                        mock?.simulateInvite(MockData.ID.FAMILY, MockData.Code.PARENTS, clock.instant().plus(DESIGN_INVITE_LEFT))
                     }
                 }
             } catch (e: CancellationException) {
