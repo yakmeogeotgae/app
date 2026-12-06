@@ -18,17 +18,29 @@ struct AppRootView: View {
             SplashScreen(
                 viewModel: SplashViewModel(
                     auth: dependencies.auth,
+                    family: dependencies.family,
                     prepare: dependencies.applyLaunchSession,
-                    onFinish: { [flow] in flow.go(to: $0) }
+                    onFinish: { [flow] in flow.go(to: $0) },
+                    onRemoved: { [flow] in flow.showRemovalNotices($0) }
                 ),
                 holds: dependencies.launch.screen == .splash
             )
         case .onboarding:
             OnboardingStack(flow: flow, dependencies: dependencies)
+        case .kicked:
+            KickedScreen(viewModel: KickedViewModel(
+                notices: flow.removalNotices,
+                family: dependencies.family,
+                onFinished: { [flow] in flow.finishRemovalNotices(next: $0) }
+            ))
         case .familyStart:
-            FamilyStartScreen()
+            if let family = flow.petSetupFamily {
+                PetSetup(flow: flow, dependencies: dependencies, family: family)
+            } else {
+                FamilyStartStack(flow: flow, dependencies: dependencies)
+            }
         case .main:
-            RootView()
+            MainView(flow: flow, dependencies: dependencies)
         }
     }
 }

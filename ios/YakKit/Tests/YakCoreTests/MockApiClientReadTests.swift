@@ -18,7 +18,7 @@ struct MockApiClientReadTests {
         let families = try await api.families()
 
         let family = try #require(families.first)
-        #expect(families.count == 1)
+        #expect(families.map(\.name) == ["콩이네", "자취방"])
         #expect(family.name == "콩이네")
         #expect(family.members.compactMap(\.nickname) == ["태풍", "누나", "엄마", "아빠"])
         #expect(family.members.first { $0.id == family.leaderId }?.nickname == "태풍")

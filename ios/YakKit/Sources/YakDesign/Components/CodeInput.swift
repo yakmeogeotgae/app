@@ -51,15 +51,29 @@ public struct CodeInput: View {
     private let label: String
     @Binding private var code: String
     private let isError: Bool
+    private let isLocked: Bool
+    private let focusesOnAppear: Bool
     private let onComplete: (String) -> Void
     @FocusState private var isFocused: Bool
     /// 오류가 될 때마다 1씩 늘려 흔들림과 햅틱을 한 번씩 일으킨다.
     @State private var errorCount = 0
 
-    public init(label: String, code: Binding<String>, isError: Bool, onComplete: @escaping (String) -> Void) {
+    /// - Parameters:
+    ///   - isLocked: 입력을 막는다(FAM-21 잠금, 다이얼로그). 막는 동안 키보드를 내리고 칸을 꺼진 모양으로 그린다. 풀리면 다시 올린다.
+    ///   - focusesOnAppear: 화면이 열리면 바로 키보드를 올린다(B2-JoinCode).
+    public init(
+        label: String,
+        code: Binding<String>,
+        isError: Bool,
+        isLocked: Bool = false,
+        focusesOnAppear: Bool = false,
+        onComplete: @escaping (String) -> Void
+    ) {
         self.label = label
         _code = code
         self.isError = isError
+        self.isLocked = isLocked
+        self.focusesOnAppear = focusesOnAppear
         self.onComplete = onComplete
     }
 
@@ -95,6 +109,11 @@ public struct CodeInput: View {
             .onTapGesture { isFocused = true }
             .accessibilityHidden(true)
         }
+        .disabled(isLocked)
+        .onAppear { isFocused = focusesOnAppear && !isLocked }
+        .onChange(of: isLocked) { _, locked in
+            isFocused = !locked
+        }
         .onChange(of: isError) { _, new in
             errorCount = CodeErrorTrigger.next(count: errorCount, isError: new)
         }
@@ -107,7 +126,7 @@ public struct CodeInput: View {
         let shape = RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
         return Text(index < characters.count ? String(characters[index]) : "")
             .appFont(AppFont.code)
-            .foregroundStyle(AppColor.text)
+            .foregroundStyle(isLocked ? AppColor.sub : AppColor.text)
             .frame(maxWidth: .infinity, minHeight: Size.codeCell)
             .background(AppColor.field, in: shape)
             .overlay {

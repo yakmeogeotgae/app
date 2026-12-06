@@ -8,9 +8,19 @@ struct AppDependencies: Sendable {
     let socialLogin: any SocialLoginClient
     let launch: LaunchOptions
     let legalLinks: LegalLinks
+    let lastFamilyStore: any LastFamilyStore
+    let clock: AppClock
 
     var auth: AuthRepository {
         AuthRepository(api: api, tokenStore: tokenStore)
+    }
+
+    var family: FamilyRepository {
+        FamilyRepository(api: api, lastFamilyStore: lastFamilyStore)
+    }
+
+    var pets: PetRepository {
+        PetRepository(api: api)
     }
 
     /// 디버그 빌드의 `-YakSession`을 따른다. Keychain을 쓰지 못하면 그대로 둔다.
@@ -19,6 +29,10 @@ struct AppDependencies: Sendable {
         case nil: return
         case .signedOut: try? await tokenStore.clear()
         case .member: try? await tokenStore.save(AuthTokens(accessToken: "mock-access", refreshToken: "mock-refresh"))
+        }
+        // 내보내짐 화면(B6)을 찍으려고 지금 회원을 콩이네에서 내보낸다.
+        if launch.screen == .kicked, let mock = api as? MockApiClient {
+            await mock.simulateRemoval(familyId: MockData.ID.family)
         }
     }
 
@@ -33,12 +47,19 @@ struct AppDependencies: Sendable {
         #if !DEBUG
             #error("실제 ApiClient와 소셜 로그인(#41, #42, #44)을 붙이기 전에는 Release를 만들 수 없다")
         #endif
+        let member = launch.member.map { "member-\($0)" } ?? MockData.ID.taepung
         return AppDependencies(
-            api: MockApiClient(socialAccountSignedUp: launch.socialAccountSignedUp),
+            api: MockApiClient(
+                currentMemberId: member,
+                socialAccountSignedUp: launch.socialAccountSignedUp,
+                failure: launch.failsRequests ? ApiError.server : nil
+            ),
             tokenStore: KeychainStore(accessGroup: container?.keychainAccessGroup),
             socialLogin: MockSocialLoginClient(),
             launch: launch,
-            legalLinks: LegalLinks(infoDictionary: infoDictionary)
+            legalLinks: LegalLinks(infoDictionary: infoDictionary),
+            lastFamilyStore: UserDefaultsLastFamilyStore(suiteName: container?.appGroupID),
+            clock: SystemClock()
         )
     }
 }
@@ -58,6 +79,16 @@ struct LaunchOptions: Equatable, Sendable {
         case login
         case terms
         case signupProfile
+        // 가족 시작 (#18)
+        case familyStart
+        case familyName
+        case petRegister
+        case joinCode
+        case joinConfirm
+        /// 스플래시 뒤 내보내짐 안내. 지금 회원을 콩이네에서 내보낸다
+        case kicked
+        /// 탭 화면에서 가족 바꾸기 시트를 연 채로 시작한다
+        case familySwitch
     }
 
     var session: Session?
@@ -67,19 +98,25 @@ struct LaunchOptions: Equatable, Sendable {
     var fillsDesignSample = false
     /// 가입 프로필의 닉네임 칸에 넣어 연다. 오류 상태를 스크린샷으로 보려고 쓴다
     var sampleNickname: String?
+    /// 목의 지금 회원(`sister`, `mom`, `dad`). 없으면 태풍이다
+    var member: String?
+    /// 목의 요청이 모두 5xx로 실패한다. 저장 실패 다이얼로그를 스크린샷으로 보려고 쓴다
+    var failsRequests = false
 
     init(
         session: Session? = nil,
         socialAccountSignedUp: Bool = false,
         screen: Screen? = nil,
         fillsDesignSample: Bool = false,
-        sampleNickname: String? = nil
+        sampleNickname: String? = nil,
+        member: String? = nil
     ) {
         self.session = session
         self.socialAccountSignedUp = socialAccountSignedUp
         self.screen = screen
         self.fillsDesignSample = fillsDesignSample
         self.sampleNickname = sampleNickname
+        self.member = member
     }
 
     init(arguments: [String]) {
@@ -89,6 +126,8 @@ struct LaunchOptions: Equatable, Sendable {
             screen = Self.value(after: "-YakScreen", in: arguments).flatMap(Screen.init(rawValue:))
             fillsDesignSample = Self.value(after: "-YakFillSample", in: arguments) == "YES"
             sampleNickname = Self.value(after: "-YakNickname", in: arguments)
+            member = Self.value(after: "-YakMember", in: arguments)
+            failsRequests = Self.value(after: "-YakFail", in: arguments) == "YES"
         #else
             self.init()
         #endif

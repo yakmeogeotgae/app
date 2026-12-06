@@ -27,6 +27,14 @@ struct LaunchOptionsTests {
         ))
     }
 
+    @Test("디버그 인자로 목의 지금 회원과 요청 실패를 정한다 [#18]")
+    func parseFamily() {
+        let options = LaunchOptions(arguments: ["app", "-YakMember", "sister", "-YakFail", "YES"])
+
+        #expect(options.member == "sister")
+        #expect(options.failsRequests)
+    }
+
     @Test("모르는 값은 무시한다 [#17]")
     func unknown() {
         let options = LaunchOptions(arguments: ["app", "-YakSession", "admin", "-YakScreen"])
