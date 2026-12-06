@@ -137,7 +137,8 @@ public struct AppTextField: View {
                 if let counter {
                     Text(counter.text)
                         .appFont(AppFont.badge)
-                        .foregroundStyle(counter.isOver || error != nil ? AppColor.miss : AppColor.hint)
+                        // 글자 수는 최대를 넘었을 때만 빨강이다. 다른 오류(빈 값, 문자)에서는 hint다(10-exceptions 1절).
+                        .foregroundStyle(counter.isOver ? AppColor.miss : AppColor.hint)
                 }
             }
             .accessibilityElement(children: .combine)
