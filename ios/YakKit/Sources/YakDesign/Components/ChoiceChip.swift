@@ -13,7 +13,13 @@ public struct ChoiceChip: View {
     }
 
     public var body: some View {
-        Button(action: action) {
+        Button {
+            // 다른 칩으로 바꾸면 selection 햅틱 (12-motion 1절 "피커·칩 바꾸기"). 켜진 칩을 다시 누르면 울리지 않는다. Android와 같다.
+            if !isSelected {
+                Haptic.selection.play()
+            }
+            action()
+        } label: {
             Text(title)
                 .appFont(AppFont.banner)
                 .foregroundStyle(isSelected ? AppColor.accent : AppColor.text)
