@@ -55,7 +55,8 @@ struct KeychainStore: TokenStore {
         guard status == errSecSuccess || status == errSecItemNotFound else { throw KeychainError(status: status) }
     }
 
-    /// 저장한 항목의 Keychain 속성(접근 속성, 접근 그룹). 테스트가 확인한다.
+    /// 저장한 항목의 Keychain 속성. 테스트가 접근 속성을 확인한다.
+    /// 접근 그룹은 시뮬레이터의 기본 그룹이 같은 값이라 저장한 항목으로는 가려지지 않는다. `live()`의 조립을 테스트한다.
     func savedAttributes() throws -> [String: Any]? {
         var query = baseQuery()
         query[kSecReturnAttributes as String] = true

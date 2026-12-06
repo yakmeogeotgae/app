@@ -89,6 +89,7 @@ final class SignupProfileViewModel {
         do {
             let destination = try await auth.signup(request)
             // 가입과 토큰 저장이 끝났으면 화면을 떠났어도 다음 화면으로 간다.
+            // 요청 중에 취소되면(실제 API, #44) 오류로 끝나고, 다시 가입하면 409 뒤 로그인으로 복구된다(AC-23).
             onSignedUp(destination)
         } catch {
             // 오프라인, 5xx. 적은 내용은 그대로 두고 다시 시도하게 한다(10-exceptions 7절).

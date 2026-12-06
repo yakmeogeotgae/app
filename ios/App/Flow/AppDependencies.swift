@@ -23,13 +23,16 @@ struct AppDependencies: Sendable {
     }
 
     /// 앱이 쓰는 의존성. 백엔드가 준비되기 전에는 목 API와 목 소셜 로그인이다.
-    /// 실제 연결은 #41, #42, #44에서 여기서 바꾼다. 그 전까지 Release 빌드는 `API_BASE_URL`의 임시 값 검사로 실패한다.
+    /// 실제 연결은 #41, #42, #44에서 여기서 바꾼다. 그 전까지 Release는 컴파일되지 않는다(목으로 내보내지 않는다).
     static func live(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         infoDictionary: [String: Any] = Bundle.main.infoDictionary ?? [:]
     ) -> AppDependencies {
         let launch = LaunchOptions(arguments: arguments)
         let container = SharedContainer(infoDictionary: infoDictionary)
+        #if !DEBUG
+            #error("실제 ApiClient와 소셜 로그인(#41, #42, #44)을 붙이기 전에는 Release를 만들 수 없다")
+        #endif
         return AppDependencies(
             api: MockApiClient(socialAccountSignedUp: launch.socialAccountSignedUp),
             tokenStore: KeychainStore(accessGroup: container?.keychainAccessGroup),
