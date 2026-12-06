@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.gallery.GalleryPage
+import app.yakmeogeotgae.feature.family.FamilyTabForTest
 import app.yakmeogeotgae.gallery.GalleryExtras
 import app.yakmeogeotgae.gallery.GalleryHost
 import org.junit.Assert.assertEquals
@@ -32,7 +33,7 @@ class GalleryEntryTest {
         compose.setContent {
             YakTheme(
                 darkTheme = false,
-            ) { GalleryHost(intent = null) { RootScreen(familyName = "콩이네", onFamilyTap = {}) } }
+            ) { GalleryHost(intent = null) { RootScreen(familyName = "콩이네", onFamilyTap = {}, familyTab = { FamilyTabForTest(it) }) } }
         }
         compose.onNodeWithText("가족").performClick()
         compose.onNodeWithTag("ComponentGallery").assertDoesNotExist()
@@ -53,7 +54,7 @@ class GalleryEntryTest {
         compose.setContent {
             YakTheme(
                 darkTheme = false,
-            ) { GalleryHost(intent = null) { RootScreen(familyName = "콩이네", onFamilyTap = {}) } }
+            ) { GalleryHost(intent = null) { RootScreen(familyName = "콩이네", onFamilyTap = {}, familyTab = { FamilyTabForTest(it) }) } }
         }
         compose.onNodeWithText("가족").performClick()
 

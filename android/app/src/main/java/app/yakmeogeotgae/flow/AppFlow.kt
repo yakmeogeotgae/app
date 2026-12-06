@@ -116,6 +116,11 @@ class AppFlow
 
         fun consumeInitialFamilyTabPath(): List<FamilyTabRoute> = initialFamilyTabPath.also { initialFamilyTabPath = emptyList() }
 
+        /** 디버그 시작 화면이 가족 탭이면 처음 켤 탭이 가족 탭이다 */
+        private var opensFamilyTab = false
+
+        fun consumeOpensFamilyTab(): Boolean = opensFamilyTab.also { opensFamilyTab = false }
+
         /** 뷰모델이 정한 다음 화면. 열린 `FamilyHost`가 받는다 */
         val familyNavRequests: Flow<FamilyNavRequest> = navChannel.receiveAsFlow()
 
@@ -165,8 +170,12 @@ class AppFlow
                         AppPhase.MAIN
                     }
                     // 목을 준비(스플래시)한 뒤 가족 탭으로 간다.
-                    LaunchScreen.FAMILY, LaunchScreen.FAMILY_NEW, LaunchScreen.MEMBER_MENU -> return
+                    LaunchScreen.FAMILY, LaunchScreen.FAMILY_NEW, LaunchScreen.MEMBER_MENU -> {
+                        opensFamilyTab = true
+                        return
+                    }
                     LaunchScreen.BLOCKED -> {
+                        opensFamilyTab = true
                         initialFamilyTabPath = listOf(FamilyTabRoute.Blocked)
                         return
                     }

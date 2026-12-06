@@ -95,7 +95,6 @@
     <string name="family_switch_open_hint">볼 가족을 바꿔요</string>
     <!-- 가족 탭 (#35, iOS Localizable.xcstrings와 같은 키) -->
     <string name="common_cancel">그만두기</string>
-    <string name="common_close">닫기</string>
     <string name="load_failed_title">잠시 문제가 생겼어요</string>
     <string name="load_failed_message">잠시 뒤에 다시 시도해 주세요.</string>
     <string name="error_offline_toast">인터넷 연결을 확인해 주세요</string>
