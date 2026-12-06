@@ -14,6 +14,16 @@ public enum AppTopBarLeading: Sendable {
     }
 }
 
+/// 앱 바 오른쪽 글자 행동의 색. 건너뛰기처럼 약한 행동은 sub다(B3-PetRegister `나중에 할게요`).
+public enum AppTopBarActionStyle: Sendable {
+    case accent
+    case sub
+
+    var color: Color {
+        self == .accent ? AppColor.accent : AppColor.sub
+    }
+}
+
 /// 앱 바 (14-components.md 8절). 시스템 내비게이션 바 대신 직접 그린다.
 /// 높이 48, 왼쪽 뒤로·닫기 아이콘 24, 가운데 제목 16.5/700(+부제 11.5), 오른쪽 accent 글자 행동.
 public struct AppTopBar: View {
@@ -22,6 +32,7 @@ public struct AppTopBar: View {
     private let leading: AppTopBarLeading?
     private let onLeading: () -> Void
     private let actionTitle: String?
+    private let actionStyle: AppTopBarActionStyle
     private let onAction: () -> Void
 
     public init(
@@ -30,6 +41,7 @@ public struct AppTopBar: View {
         leading: AppTopBarLeading? = .back,
         onLeading: @escaping () -> Void = {},
         actionTitle: String? = nil,
+        actionStyle: AppTopBarActionStyle = .accent,
         onAction: @escaping () -> Void = {}
     ) {
         self.title = title
@@ -37,6 +49,7 @@ public struct AppTopBar: View {
         self.leading = leading
         self.onLeading = onLeading
         self.actionTitle = actionTitle
+        self.actionStyle = actionStyle
         self.onAction = onAction
     }
 
@@ -73,7 +86,9 @@ public struct AppTopBar: View {
                     Button(action: onAction) {
                         Text(actionTitle)
                             .appFont(AppFont.buttonInline)
-                            .foregroundStyle(AppColor.accent)
+                            .foregroundStyle(actionStyle.color)
+                            // 글자 끝을 화면 여백 20에 맞춘다(바의 안쪽 8 + 12). 시안 B3
+                            .padding(.horizontal, Space.s12)
                             .frame(minWidth: Size.touch, minHeight: Size.touch)
                             .contentShape(Rectangle())
                     }

@@ -11,6 +11,8 @@ enum AppPhase: Equatable {
     case splash
     /// 로그인 화면과 그 위의 약관, 가입 프로필
     case onboarding
+    /// 내보내짐 안내(B6, NOTI-6)
+    case kicked
     case familyStart
     case main
 }

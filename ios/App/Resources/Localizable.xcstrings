@@ -45,6 +45,380 @@
         }
       }
     },
+    "family_name_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가족 이름"
+          }
+        }
+      }
+    },
+    "family_name_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초대받은 가족이 이 이름을 보고 참여해요"
+          }
+        }
+      }
+    },
+    "family_name_submit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가족 만들기"
+          }
+        }
+      }
+    },
+    "family_name_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가족 이름을 정해요"
+          }
+        }
+      }
+    },
+    "family_start_create" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 가족 만들기"
+          }
+        }
+      }
+    },
+    "family_start_join" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초대 코드로 참여하기"
+          }
+        }
+      }
+    },
+    "family_start_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가족 모두가 같은 복용 기록을 봐요.\n초대 코드를 받았다면 참여하기를 눌러요."
+          }
+        }
+      }
+    },
+    "family_start_settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정"
+          }
+        }
+      }
+    },
+    "family_start_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "함께 돌볼 가족을\n만들어요"
+          }
+        }
+      }
+    },
+    "family_switch_counts %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구성원 %1$lld명 · 반려동물 %2$lld마리"
+          }
+        }
+      }
+    },
+    "family_switch_create" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 가족 만들기"
+          }
+        }
+      }
+    },
+    "family_switch_join" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드로 참여"
+          }
+        }
+      }
+    },
+    "family_switch_leader_suffix" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · 가족장"
+          }
+        }
+      }
+    },
+    "family_switch_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "어느 가족을 보고 있든 모든 가족의 알림을 받아요"
+          }
+        }
+      }
+    },
+    "family_switch_open_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "볼 가족을 바꿔요"
+          }
+        }
+      }
+    },
+    "family_switch_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "볼 가족을 골라요"
+          }
+        }
+      }
+    },
+    "join_already_message %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 화면으로 이동할게요."
+          }
+        }
+      }
+    },
+    "join_already_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 참여한 가족이에요"
+          }
+        }
+      }
+    },
+    "join_code_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6자리를 다 넣으면 바로 확인해요"
+          }
+        }
+      }
+    },
+    "join_code_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초대 코드"
+          }
+        }
+      }
+    },
+    "join_code_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가족장에게 받은 6자리 코드예요. 대문자, 소문자는 구분하지 않아요"
+          }
+        }
+      }
+    },
+    "join_code_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초대 코드를 입력해요"
+          }
+        }
+      }
+    },
+    "join_confirm_code %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초대 코드 %@"
+          }
+        }
+      }
+    },
+    "join_confirm_info" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "참여하면 이 가족이 남긴 지난 복용 기록도 함께 봐요."
+          }
+        }
+      }
+    },
+    "join_confirm_other" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 코드 입력하기"
+          }
+        }
+      }
+    },
+    "join_confirm_submit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "참여하기"
+          }
+        }
+      }
+    },
+    "join_confirm_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 가족에 참여할까요?"
+          }
+        }
+      }
+    },
+    "join_done_toast %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에 참여했어요"
+          }
+        }
+      }
+    },
+    "join_error_banned" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 가족에 참여할 수 없어요. 가족장에게 확인해 주세요."
+          }
+        }
+      }
+    },
+    "join_error_invalid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "없는 코드예요. 다시 확인해 주세요"
+          }
+        }
+      }
+    },
+    "join_locked_remaining %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld분 %2$lld초 뒤에 다시 입력할 수 있어요"
+          }
+        }
+      }
+    },
+    "join_locked_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드를 5번 틀려서 10분 동안 입력을 막았어요"
+          }
+        }
+      }
+    },
+    "kicked_message %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 기록은 더 볼 수 없어요.\n다시 참여하려면 가족장에게 확인해 주세요."
+          }
+        }
+      }
+    },
+    "kicked_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가족에서 내보내졌어요"
+          }
+        }
+      }
+    },
     "login_apple" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -206,6 +580,171 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "해"
+          }
+        }
+      }
+    },
+    "name_error_invalid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한글, 영문, 숫자, 띄어쓰기만 쓸 수 있어요"
+          }
+        }
+      }
+    },
+    "name_error_too_long" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30자까지 쓸 수 있어요"
+          }
+        }
+      }
+    },
+    "name_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한글, 영문, 숫자, 띄어쓰기만 쓸 수 있어요"
+          }
+        }
+      }
+    },
+    "pet_error_duplicate %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@에 이미 %2$@ 있어요"
+          }
+        }
+      }
+    },
+    "pet_icon_cat %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고양이 아이콘 %lld"
+          }
+        }
+      }
+    },
+    "pet_icon_dog %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "강아지 아이콘 %lld"
+          }
+        }
+      }
+    },
+    "pet_icon_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아이콘"
+          }
+        }
+      }
+    },
+    "pet_name_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이름"
+          }
+        }
+      }
+    },
+    "pet_register_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여러 마리라면 한 마리씩 등록해요"
+          }
+        }
+      }
+    },
+    "pet_register_skip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나중에 할게요"
+          }
+        }
+      }
+    },
+    "pet_register_submit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "등록하기"
+          }
+        }
+      }
+    },
+    "pet_register_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "약을 챙길 반려동물을\n알려 주세요"
+          }
+        }
+      }
+    },
+    "pet_species_cat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고양이"
+          }
+        }
+      }
+    },
+    "pet_species_dog" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "강아지"
+          }
+        }
+      }
+    },
+    "pet_species_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "종류"
           }
         }
       }
