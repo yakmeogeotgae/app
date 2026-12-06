@@ -4,6 +4,8 @@ import Foundation
 public protocol LastFamilyStore: Sendable {
     func load() async -> String?
     func save(_ familyId: String) async
+    /// 로그아웃하거나 탈퇴하면 지운다(spec #34 AC-14)
+    func clear() async
 }
 
 /// App Group `UserDefaults`에 둔다. 나중에 위젯과 워치가 같은 값을 읽는다(04 11절, ADR-0010).
@@ -25,6 +27,10 @@ public struct UserDefaultsLastFamilyStore: LastFamilyStore {
         defaults.set(familyId, forKey: Self.key)
     }
 
+    public func clear() async {
+        defaults.removeObject(forKey: Self.key)
+    }
+
     private var defaults: UserDefaults {
         suiteName.flatMap(UserDefaults.init(suiteName:)) ?? .standard
     }
@@ -44,5 +50,9 @@ public actor InMemoryLastFamilyStore: LastFamilyStore {
 
     public func save(_ familyId: String) {
         self.familyId = familyId
+    }
+
+    public func clear() {
+        familyId = nil
     }
 }

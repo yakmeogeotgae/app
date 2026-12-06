@@ -19,10 +19,13 @@ public enum LoginOutcome: Sendable, Equatable {
 public struct AuthRepository: Sendable {
     private let api: any ApiClient
     private let tokenStore: any TokenStore
+    /// 설정(G1)이 보이는 로그인 수단. nil이면 저장하지 않는다
+    private let providerStore: (any LoginProviderStore)?
 
-    public init(api: any ApiClient, tokenStore: any TokenStore) {
+    public init(api: any ApiClient, tokenStore: any TokenStore, providerStore: (any LoginProviderStore)? = nil) {
         self.api = api
         self.tokenStore = tokenStore
+        self.providerStore = providerStore
     }
 
     /// 저장된 토큰으로 갈 곳을 정한다. 401이면 토큰을 지우고 로그인으로 간다(04 9절).
@@ -50,6 +53,7 @@ public struct AuthRepository: Sendable {
             return .needsSignup
         case let .signedIn(tokens):
             try await save(tokens)
+            await providerStore?.save(provider)
             return try await .signedIn(destinationOrSignOut())
         }
     }
@@ -59,6 +63,7 @@ public struct AuthRepository: Sendable {
         do {
             let result = try await api.signup(request)
             try await save(result.tokens)
+            await providerStore?.save(request.provider)
             return try await destinationOrSignOut()
         } catch let error as ApiError where error == .alreadySignedUp {
             guard case let .signedIn(destination) = try await login(
