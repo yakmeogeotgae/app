@@ -2,8 +2,10 @@ package app.yakmeogeotgae.di
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import app.yakmeogeotgae.BuildConfig
 import app.yakmeogeotgae.core.data.api.ApiClient
@@ -59,6 +61,8 @@ object AppModule {
     ): TokenStore {
         val dataStore: DataStore<Preferences> =
             PreferenceDataStoreFactory.create(
+                // 파일이 망가지면 비우고 토큰이 없는 것으로 본다. 다시 로그인하면 된다.
+                corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
                 scope = CoroutineScope(io + SupervisorJob()),
                 produceFile = { context.preferencesDataStoreFile(TOKEN_FILE) },
             )

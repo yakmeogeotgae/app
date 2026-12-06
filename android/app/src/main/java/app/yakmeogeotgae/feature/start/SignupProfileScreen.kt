@@ -165,13 +165,11 @@ private fun ProfileIconGrid(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s8)) {
-        ProfileIcons.all.chunked(COLUMNS).forEach { row ->
+        ICON_ROWS.forEach { row ->
             Row {
-                row.forEach { code ->
+                row.forEach { (code, icon) ->
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        memberIcon(code)?.let { icon ->
-                            ProfileIconButton(code = code, icon = icon, isSelected = selection == code, onSelect = onSelect)
-                        }
+                        ProfileIconButton(code = code, icon = icon, isSelected = selection == code, onSelect = onSelect)
                     }
                 }
             }
@@ -209,8 +207,11 @@ private fun ProfileIconButton(
 
 private const val COLUMNS = 4
 
-/** 회원 아이콘 코드(`sun` …)를 그림으로 바꾼다. 모르는 코드면 null이다. */
-private fun memberIcon(code: String): MemberIcon? = MemberIcon.entries.firstOrNull { it.name.equals(code, ignoreCase = true) }
+/** 회원 아이콘 코드(`sun` …)와 그림을 4개씩 나눈 줄. 한 번만 만든다. 그림이 없는 코드는 뺀다. */
+private val ICON_ROWS: List<List<Pair<String, MemberIcon>>> =
+    ProfileIcons.all
+        .mapNotNull { code -> MemberIcon.entries.firstOrNull { it.name.equals(code, ignoreCase = true) }?.let { code to it } }
+        .chunked(COLUMNS)
 
 /** 읽어 주는 아이콘 이름 */
 @get:StringRes

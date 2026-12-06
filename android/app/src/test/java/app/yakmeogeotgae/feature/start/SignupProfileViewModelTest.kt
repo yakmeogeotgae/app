@@ -49,13 +49,14 @@ class SignupProfileViewModelTest {
     @Test
     fun `처음 열면 아이콘을 골라 두지 않았고 시작하기가 꺼져 있고 오류가 없다 (#19 AC-15)`() =
         runTest(main.dispatcher) {
-            val state = viewModel().state.value
+            val viewModel = viewModel()
+            val state = viewModel.state.value
 
             assertNull(state.selectedIcon)
             assertFalse(state.canSubmit)
             assertNull(state.visibleError)
             advanceUntilIdle()
-            assertNull(state.visibleError)
+            assertNull(viewModel.state.value.visibleError)
         }
 
     @Test
