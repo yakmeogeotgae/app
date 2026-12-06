@@ -11,8 +11,10 @@ final class GalleryUITests: XCTestCase {
 
     @MainActor
     private func launch(page: String? = nil) {
+        // 로그인한 회원으로 탭 화면부터 연다 [#17]
+        app.launchArguments = ["-YakSession", "member"]
         if let page {
-            app.launchArguments = ["-gallery", page]
+            app.launchArguments += ["-gallery", page]
         }
         app.launch()
     }
