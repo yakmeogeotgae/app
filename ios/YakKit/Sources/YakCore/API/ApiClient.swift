@@ -29,8 +29,10 @@ public protocol ApiClient: Sendable {
     func prescriptions(familyId: String) async throws -> [Prescription]
     /// 그날(가족 시간대)의 복용, 예정 시각 순서
     func doses(familyId: String, date: LocalDate) async throws -> [Dose]
-    /// 가족의 초대 코드. 만든 적이 없으면 nil이다
+    /// 가족의 쓸 수 있는 초대 코드. 만든 적이 없거나 만료됐으면 nil이다. 가족장만 본다(FAM-9, 백엔드 spec 89)
     func invite(familyId: String) async throws -> Invite?
+    /// 가족의 구성원. 순서는 정하지 않았다(FAM-20, 백엔드 spec 59)
+    func members(familyId: String) async throws -> [FamilyMember]
 
     /// 먹였어요. `givenAt`은 따로 고른 실제 먹인 시각이다(DOSE-13)
     func give(doseId: String, givenAt: Date?) async throws -> Dose
@@ -55,4 +57,13 @@ public protocol ApiClient: Sendable {
     func removalNotices() async throws -> [RemovalNotice]
     /// 내보내짐 안내 확인. 차단은 남는다(백엔드 spec 62 AC-15)
     func confirmRemovalNotice(familyId: String) async throws
+
+    /// 초대 코드 만들기. 이전 코드는 쓸 수 없다. 가족장만 한다(FAM-12, 백엔드 spec 89 AC-3)
+    func createInvite(familyId: String) async throws -> Invite
+    /// 구성원 내보내기. 내보낸 회원은 차단된다. 가족장만 한다(FAM-14, 백엔드 spec 62)
+    func removeMember(familyId: String, memberId: String) async throws
+    /// 내보낸 사람. 가족장만 본다(FAM-20, 백엔드 spec 62 AC-8)
+    func bans(familyId: String) async throws -> [BannedMember]
+    /// 차단 해제. 구성원이 되지는 않는다(FAM-15, 백엔드 spec 62 AC-9)
+    func unban(familyId: String, memberId: String) async throws
 }

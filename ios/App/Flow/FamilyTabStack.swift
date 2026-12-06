@@ -1,0 +1,107 @@
+import SwiftUI
+import UIKit
+import YakCore
+import YakDesign
+
+/// 가족 탭과 그 위에 쌓는 화면(내보낸 사람, 반려동물 등록). 지금 가족이 바뀌면 새로 만든다(#33 AC-24).
+struct FamilyTabStack: View {
+    @Bindable var flow: AppFlow
+    let dependencies: AppDependencies
+    let family: Family
+    let session: FamilyTabSession
+
+    var body: some View {
+        NavigationStack(path: $flow.familyTabPath) {
+            FamilyScreen(
+                viewModel: session.family,
+                onFamilyTap: { flow.showsFamilySwitch = true },
+                onBlocked: flow.showBlocked,
+                onPetRegister: flow.showPetRegister
+            )
+            .navigationDestination(for: FamilyTabRoute.self) { route in
+                switch route {
+                case .blocked:
+                    if let blocked = session.blocked {
+                        BlockedScreen(viewModel: blocked, onBack: flow.popFamilyTab)
+                    }
+                case .petRegister:
+                    PetRegisterScreen(
+                        viewModel: PetRegisterViewModel(
+                            family: family,
+                            pets: dependencies.pets,
+                            errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
+                            onFinished: { [flow] in flow.popFamilyTab() }
+                        ),
+                        onBack: flow.popFamilyTab
+                    )
+                }
+            }
+        }
+        .onChange(of: flow.familyTabPath, initial: true) { _, path in
+            session.sync(path: path)
+        }
+    }
+}
+
+extension FamilyTabSession {
+    /// 지금 가족의 가족 탭 뷰모델들을 만든다. 디버그 시작 화면이면 열 것을 정해 둔다.
+    static func make(family: Family, dependencies: AppDependencies, flow: AppFlow) -> FamilyTabSession {
+        let familyViewModel = makeFamilyViewModel(family: family, dependencies: dependencies)
+        return FamilyTabSession(
+            familyId: family.id,
+            family: familyViewModel,
+            makeBlocked: { [weak familyViewModel, weak flow] in
+                makeBlockedViewModel(family: family, dependencies: dependencies) { [weak familyViewModel, weak flow] in
+                    // 가족장이 아니게 됐다. 가족 탭으로 돌아가면 다시 불러온다(AC-22).
+                    familyViewModel?.notifyForbidden()
+                    flow?.popFamilyTab()
+                }
+            }
+        )
+    }
+
+    private static func makeFamilyViewModel(family: Family, dependencies: AppDependencies) -> FamilyViewModel {
+        let clock = dependencies.clock
+        let viewModel = FamilyViewModel(
+            familyId: family.id,
+            familyName: family.name,
+            family: dependencies.family,
+            clock: clock,
+            waitUntil: { date in
+                let seconds = max(date.timeIntervalSince(clock.now), 0)
+                try await Task.sleep(for: .seconds(seconds))
+            },
+            copy: { UIPasteboard.general.string = $0 },
+            share: Self.share
+        )
+        switch (dependencies.launch.screen, dependencies.launch.dialog) {
+        case (.memberMenu, _): viewModel.launchAction = .memberMenu
+        case (_, .kick): viewModel.launchAction = .kickDialog
+        case (_, .newCode): viewModel.launchAction = .newCodeDialog
+        default: break
+        }
+        return viewModel
+    }
+
+    private static func makeBlockedViewModel(
+        family: Family,
+        dependencies: AppDependencies,
+        onForbidden: @escaping @MainActor () -> Void
+    ) -> BlockedViewModel {
+        let viewModel = BlockedViewModel(familyId: family.id, family: dependencies.family, onForbidden: onForbidden)
+        viewModel.opensUnbanOnLoad = dependencies.launch.dialog == .unban
+        return viewModel
+    }
+
+    /// 시스템 공유 시트를 연다. 카카오 SDK(#41) 전의 `카카오톡으로 보내기`다(spec #33 "AI가 정한 것").
+    private static func share(_ text: String) {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        guard var top = scene?.keyWindow?.rootViewController else { return }
+        while let presented = top.presentedViewController {
+            top = presented
+        }
+        let activity = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+        activity.popoverPresentationController?.sourceView = top.view
+        top.present(activity, animated: true)
+    }
+}

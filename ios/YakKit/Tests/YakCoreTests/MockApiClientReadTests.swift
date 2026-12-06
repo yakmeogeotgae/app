@@ -22,7 +22,7 @@ struct MockApiClientReadTests {
         #expect(family.name == "콩이네")
         #expect(family.members.compactMap(\.nickname) == ["태풍", "누나", "엄마", "아빠"])
         #expect(family.members.first { $0.id == family.leaderId }?.nickname == "태풍")
-        #expect(family.members.map(\.icon) == ["sun", "flower", "heart", "leaf"])
+        #expect(family.members.map(\.icon) == ["cloud", "sun", "flower", "leaf"])
     }
 
     @Test("반려동물은 콩이(강아지), 보리(고양이), 별이 된 초코다 [#15 AC-11]")

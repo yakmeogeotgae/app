@@ -125,6 +125,68 @@ public struct FamilyRepository: Sendable {
         }
     }
 
+    // MARK: - 가족 탭 (#33)
+
+    /// 가족 탭 한 장. 가족장이 아니면 초대 코드와 내보낸 사람을 요청하지 않는다(FAM-9, 백엔드 spec 89·62).
+    public func overview(familyId: String, today: LocalDate) async throws(AppError) -> FamilyOverview {
+        // 서로 기다리지 않는 넷은 함께 보낸다.
+        async let meRequest = call { try await api.me() }
+        async let membersRequest = call { try await api.members(familyId: familyId) }
+        async let petsRequest = call { try await api.pets(familyId: familyId) }
+        async let prescriptionsRequest = call { try await api.prescriptions(familyId: familyId) }
+        let me: Member
+        let members: [FamilyMember]
+        let pets: [Pet]
+        let prescriptions: [Prescription]
+        do {
+            (me, members, pets, prescriptions) = try await (
+                meRequest,
+                membersRequest,
+                petsRequest,
+                prescriptionsRequest
+            )
+        } catch let error as AppError {
+            throw error
+        } catch {
+            throw AppError(error)
+        }
+        let isLeader = members.contains { $0.id == me.id && $0.leader }
+        let invite = isLeader ? try await call { try await api.invite(familyId: familyId) } : nil
+        let bannedCount = isLeader ? try await call { try await api.bans(familyId: familyId) }.count : 0
+        return FamilyOverview(
+            meId: me.id,
+            members: members,
+            invite: invite,
+            bannedCount: bannedCount,
+            pets: pets.filter { $0.starredAt == nil }.map {
+                PetOverview(
+                    pet: $0,
+                    medicationCount: FamilyOverview.medicationCount(of: $0.id, in: prescriptions, today: today)
+                )
+            },
+            starredCount: pets.count { $0.starredAt != nil }
+        )
+    }
+
+    /// 새 초대 코드. 이전 코드는 쓸 수 없다(FAM-12).
+    public func createInvite(familyId: String) async throws(AppError) -> Invite {
+        try await call { try await api.createInvite(familyId: familyId) }
+    }
+
+    /// 구성원을 내보내고 차단한다(FAM-14).
+    public func remove(familyId: String, memberId: String) async throws(AppError) {
+        try await call { try await api.removeMember(familyId: familyId, memberId: memberId) }
+    }
+
+    public func bans(familyId: String) async throws(AppError) -> [BannedMember] {
+        try await call { try await api.bans(familyId: familyId) }
+    }
+
+    /// 차단을 푼다(FAM-15).
+    public func unban(familyId: String, memberId: String) async throws(AppError) {
+        try await call { try await api.unban(familyId: familyId, memberId: memberId) }
+    }
+
     private func call<T>(_ body: () async throws -> T) async throws(AppError) -> T {
         do {
             return try await body()

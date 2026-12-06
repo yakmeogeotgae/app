@@ -2,8 +2,10 @@ import SwiftUI
 
 /// 목록 줄 (14-components.md 8절).
 /// [왼쪽 아이콘·아바타] 12 [제목 16/700, 보조 13.5 sub] [오른쪽] [›], 위아래 13, 아래 line.
+/// 지우는 일의 줄(가족 삭제)은 제목을 miss 색으로 둔다(App-5-Family).
 public struct ListRow<Leading: View, Trailing: View>: View {
     private let title: String
+    private let titleColor: Color
     private let subtitle: String?
     private let showsChevron: Bool
     private let showsDivider: Bool
@@ -13,6 +15,7 @@ public struct ListRow<Leading: View, Trailing: View>: View {
 
     public init(
         title: String,
+        titleColor: Color = AppColor.text,
         subtitle: String? = nil,
         showsChevron: Bool = true,
         showsDivider: Bool = true,
@@ -21,6 +24,7 @@ public struct ListRow<Leading: View, Trailing: View>: View {
         @ViewBuilder trailing: () -> Trailing = { EmptyView() }
     ) {
         self.title = title
+        self.titleColor = titleColor
         self.subtitle = subtitle
         self.showsChevron = showsChevron
         self.showsDivider = showsDivider
@@ -36,7 +40,7 @@ public struct ListRow<Leading: View, Trailing: View>: View {
                 VStack(alignment: .leading, spacing: ComponentSize.hairlineGap) {
                     Text(title)
                         .appFont(AppFont.rowTitle)
-                        .foregroundStyle(AppColor.text)
+                        .foregroundStyle(titleColor)
                     if let subtitle {
                         Text(subtitle)
                             .appFont(AppFont.sub13_5)

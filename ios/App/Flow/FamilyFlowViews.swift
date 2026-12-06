@@ -137,11 +137,27 @@ struct MainView: View {
     @Bindable var flow: AppFlow
     let dependencies: AppDependencies
     @State private var toast = ToastCenter()
+    /// 지금 가족의 가족 탭. 시트와 다이얼로그가 탭 바 위를 덮게 여기서 든다(#33)
+    @State private var familyTab: FamilyTabSession?
+    #if DEBUG
+        @Environment(\.scenePhase) private var scenePhase
+    #endif
 
     var body: some View {
         Group {
             if let family = flow.currentFamily {
-                RootView(familyName: family.name, onFamilyTap: { flow.showsFamilySwitch = true })
+                RootView(
+                    familyName: family.name,
+                    initialTab: dependencies.launch.screen?.opensFamilyTab == true ? .family : .today,
+                    isFamilyTabPushed: !flow.familyTabPath.isEmpty,
+                    onFamilyTap: { flow.showsFamilySwitch = true }
+                ) {
+                    if let session = familyTab, session.familyId == family.id {
+                        FamilyTabStack(flow: flow, dependencies: dependencies, family: family, session: session)
+                            .id(family.id)
+                    }
+                }
+                .familyTabModals(familyTab)
             } else {
                 FamilyLoading(viewModel: FamilyLoadViewModel(
                     family: dependencies.family,
@@ -170,6 +186,20 @@ struct MainView: View {
         }
         .fullScreenCover(item: $flow.familyCover) { entry in
             FamilyCoverStack(flow: flow, dependencies: dependencies, entry: entry)
+        }
+        #if DEBUG
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .background else { return }
+            Task { await dependencies.applyBackgroundSample() }
+        }
+        #endif
+        .onChange(of: flow.currentFamily?.id, initial: true) { _, id in
+            guard familyTab?.familyId != id else { return }
+            familyTab = flow.currentFamily.map { FamilyTabSession.make(
+                family: $0,
+                dependencies: dependencies,
+                flow: flow
+            ) }
         }
         .onChange(of: flow.currentFamily, initial: true) {
             if let message = flow.consumeToast() {

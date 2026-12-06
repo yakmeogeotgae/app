@@ -101,7 +101,9 @@ public struct AppButton: View {
                     .multilineTextAlignment(.center)
             }
             .foregroundStyle(isEnabled ? kind.foreground : AppColor.disabledText)
-            .padding(.horizontal, Space.s16)
+            // 좌우 16은 버튼의 값이다(14-components 1절). 꽉 찬 작은 버튼은 둘이 나란히 놓이므로
+            // 긴 글자가 줄을 덜 바꾸게 8만 둔다(App-5-Family의 `카카오톡으로 보내기`).
+            .padding(.horizontal, size == .small && width == .fill ? Space.s8 : Space.s16)
             .padding(.vertical, Space.s8)
             .frame(maxWidth: width == .fill ? .infinity : nil, minHeight: size.height)
             .background(isEnabled ? kind.background : AppColor.disabled, in: shape)

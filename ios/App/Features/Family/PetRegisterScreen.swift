@@ -3,14 +3,18 @@ import YakCore
 import YakDesign
 
 /// B3-PetRegister. 종류, 아이콘, 이름을 정한다(PET-3, PET-4, PET-8). `나중에 할게요`로 건너뛴다(PET-11).
-/// 가족을 만든 직후에 열려 뒤로 가기가 없다(spec #18 "AI가 정한 것").
+/// 가족을 만든 직후에는 뒤로 가기가 없다(spec #18 "AI가 정한 것").
+/// 가족 탭에서 열면 뒤로 가기가 있고 `나중에 할게요`가 없다(spec #33 AC-19).
 struct PetRegisterScreen: View {
     @State private var viewModel: PetRegisterViewModel
     @State private var dialog: AppDialogContent?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 있으면 앱 바에 뒤로 가기를 두고 `나중에 할게요`를 숨긴다
+    let onBack: (() -> Void)?
 
-    init(viewModel: PetRegisterViewModel) {
+    init(viewModel: PetRegisterViewModel, onBack: (() -> Void)? = nil) {
         _viewModel = State(initialValue: viewModel)
+        self.onBack = onBack
     }
 
     private static let nameFieldID = "PetNameField"
@@ -22,14 +26,18 @@ struct PetRegisterScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            AppTopBar(
-                title: "",
-                leading: nil,
-                actionTitle: String(localized: "pet_register_skip"),
-                actionStyle: .sub,
-                onAction: { viewModel.skip() }
-            )
-            .accessibilityIdentifier("PetRegisterSkip")
+            if let onBack {
+                AppTopBar(title: "", onLeading: onBack)
+            } else {
+                AppTopBar(
+                    title: "",
+                    leading: nil,
+                    actionTitle: String(localized: "pet_register_skip"),
+                    actionStyle: .sub,
+                    onAction: { viewModel.skip() }
+                )
+                .accessibilityIdentifier("PetRegisterSkip")
+            }
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {

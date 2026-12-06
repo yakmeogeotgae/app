@@ -49,7 +49,7 @@ extension View {
     /// 보이는 크기는 그대로 두고 누를 곳만 44×44까지 넓힌다(14-components 0절). 둘레 배치에는 영향이 없다.
     /// - Parameters:
     ///   - visibleHeight: 보이는 높이. 44보다 작으면 모자란 만큼 위아래로 넓힌다.
-    func touchArea(visibleHeight: CGFloat) -> some View {
+    public func touchArea(visibleHeight: CGFloat) -> some View {
         let outset = max((Size.touch - visibleHeight) / 2, 0)
         return frame(minWidth: Size.touch)
             .padding(.vertical, outset)
