@@ -37,8 +37,19 @@ sealed interface PetNameError {
     ) : PetNameError
 }
 
+/** 반려동물 등록을 연 곳(spec #35 "AI가 정한 것"). */
+enum class PetRegisterOrigin {
+    /** 가족을 만든 직후(B3). `나중에 할게요`가 있고, 끝나면 오늘 화면이다 */
+    SETUP,
+
+    /** 가족 탭의 `+ 등록`. 뒤로 가기가 있고, 끝나면 가족 탭이다(#35 AC-19) */
+    FAMILY_TAB,
+}
+
 data class PetRegisterUiState(
     val familyName: String,
+    /** 가족 탭에서 열면 `나중에 할게요` 대신 뒤로 가기다 */
+    val showsBack: Boolean = false,
     /** 첫 종류는 강아지다(spec #18 "AI가 정한 것") */
     val species: PetSpecies = PetSpecies.DOG,
     /** 처음에는 고르지 않는다 */
@@ -103,6 +114,7 @@ class PetRegisterViewModel
     @AssistedInject
     constructor(
         @Assisted private val family: Family,
+        @Assisted private val origin: PetRegisterOrigin,
         private val pets: PetRepository,
         private val flow: AppFlow,
         private val requests: FamilyRequestGate,
@@ -110,10 +122,20 @@ class PetRegisterViewModel
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
-            fun create(family: Family): PetRegisterViewModel
+            fun create(
+                family: Family,
+                origin: PetRegisterOrigin,
+            ): PetRegisterViewModel
         }
 
-        private val _state = MutableStateFlow(PetRegisterUiState(familyName = family.name))
+        private val _state =
+            MutableStateFlow(
+                PetRegisterUiState(
+                    familyName = family.name,
+                    showsBack =
+                        origin == PetRegisterOrigin.FAMILY_TAB,
+                ),
+            )
         val state: StateFlow<PetRegisterUiState> = _state.asStateFlow()
         private val name = NameFieldEditor(viewModelScope) { change -> _state.update { it.copy(name = change(it.name)) } }
 
@@ -135,7 +157,7 @@ class PetRegisterViewModel
                 is PetRegisterAction.ChangeName -> name.change(action.text)
                 PetRegisterAction.Submit -> submit()
                 // 등록하는 중에는 건너뛰지 않는다. 등록이 끝나면 오늘 화면으로 간다.
-                PetRegisterAction.Skip -> if (!_state.value.isSubmitting) flow.enterFamily(family)
+                PetRegisterAction.Skip -> if (!_state.value.isSubmitting && origin == PetRegisterOrigin.SETUP) flow.enterFamily(family)
                 PetRegisterAction.DismissSaveFailure -> _state.update { it.copy(showsSaveFailure = false) }
                 PetRegisterAction.Retry -> {
                     _state.update { it.copy(showsSaveFailure = false) }
@@ -153,7 +175,11 @@ class PetRegisterViewModel
             requests.detach {
                 try {
                     when (pets.register(family.id, current.species, text, icon)) {
-                        is PetRegisterOutcome.Registered -> flow.enterFamily(family)
+                        is PetRegisterOutcome.Registered ->
+                            when (origin) {
+                                PetRegisterOrigin.SETUP -> flow.enterFamily(family)
+                                PetRegisterOrigin.FAMILY_TAB -> flow.petRegisteredFromFamilyTab()
+                            }
                         PetRegisterOutcome.DuplicateName -> _state.update { it.copy(rejectedName = text) }
                     }
                 } catch (e: AppError) {
