@@ -12,6 +12,7 @@ struct FamilyScreen: View {
     let onFamilyTap: () -> Void
     let onBlocked: () -> Void
     let onPetRegister: () -> Void
+    let onSettings: () -> Void
     @Environment(ToastCenter.self) private var toastCenter
     @Environment(\.scenePhase) private var scenePhase
     #if DEBUG
@@ -22,17 +23,24 @@ struct FamilyScreen: View {
         viewModel: FamilyViewModel,
         onFamilyTap: @escaping () -> Void,
         onBlocked: @escaping () -> Void,
-        onPetRegister: @escaping () -> Void
+        onPetRegister: @escaping () -> Void,
+        onSettings: @escaping () -> Void
     ) {
         self.viewModel = viewModel
         self.onFamilyTap = onFamilyTap
         self.onBlocked = onBlocked
         self.onPetRegister = onPetRegister
+        self.onSettings = onSettings
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            FamilyHeader(name: viewModel.familyName, onFamilyTap: onFamilyTap, onSettings: openSettings)
+            FamilyHeader(
+                name: viewModel.familyName,
+                onFamilyTap: onFamilyTap,
+                onSettings: onSettings,
+                onGallery: openGallery
+            )
             switch viewModel.loadState {
             case .loading:
                 Spacer()
@@ -77,8 +85,8 @@ struct FamilyScreen: View {
         #endif
     }
 
-    /// 설정(#34)은 아직 없다. 디버그 빌드는 톱니바퀴를 길게 누르면 부품 갤러리를 연다.
-    private var openSettings: (() -> Void)? {
+    /// 디버그 빌드는 톱니바퀴를 길게 누르면 부품 갤러리를 연다.
+    private var openGallery: (() -> Void)? {
         #if DEBUG
             { isGalleryPresented = true }
         #else
@@ -91,8 +99,9 @@ struct FamilyScreen: View {
 private struct FamilyHeader: View {
     let name: String
     let onFamilyTap: () -> Void
-    /// nil이면 눌러도 아무것도 하지 않는다(설정은 #34)
-    let onSettings: (() -> Void)?
+    let onSettings: () -> Void
+    /// 디버그 빌드의 길게 누름. nil이면 없다
+    let onGallery: (() -> Void)?
 
     var body: some View {
         HStack(spacing: Space.s8) {
@@ -112,15 +121,18 @@ private struct FamilyHeader: View {
             .accessibilityHint(Text("family_switch_open_hint"))
             .accessibilityIdentifier("FamilyTabName")
             Spacer(minLength: 0)
+            // 누르면 설정, 디버그 빌드에서 길게 누르면 부품 갤러리다. 두 제스처가 겹치지 않게 버튼 대신 제스처로 받는다.
             AppIcon.gear.image()
                 .foregroundStyle(AppColor.sub)
                 .frame(width: Size.touch, height: Size.touch)
                 .contentShape(Rectangle())
-                .onLongPressGesture { onSettings?() }
+                .onTapGesture(perform: onSettings)
+                .onLongPressGesture { onGallery?() }
                 .accessibilityElement()
                 .accessibilityLabel(Text("family_start_settings"))
                 .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("GalleryEntry")
+                .accessibilityAction(.default) { onSettings() }
+                .accessibilityIdentifier("FamilySettings")
         }
         .padding(.leading, Space.screen)
         .padding(.trailing, Space.s8)
@@ -348,13 +360,13 @@ private struct LeaderRows: View {
 }
 
 #Preview("화이트") {
-    FamilyScreen(viewModel: .preview, onFamilyTap: {}, onBlocked: {}, onPetRegister: {})
+    FamilyScreen(viewModel: .preview, onFamilyTap: {}, onBlocked: {}, onPetRegister: {}, onSettings: {})
         .toastHost(ToastCenter())
         .preferredColorScheme(.light)
 }
 
 #Preview("다크") {
-    FamilyScreen(viewModel: .preview, onFamilyTap: {}, onBlocked: {}, onPetRegister: {})
+    FamilyScreen(viewModel: .preview, onFamilyTap: {}, onBlocked: {}, onPetRegister: {}, onSettings: {})
         .toastHost(ToastCenter())
         .preferredColorScheme(.dark)
 }

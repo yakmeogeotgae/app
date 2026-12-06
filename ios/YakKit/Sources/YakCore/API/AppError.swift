@@ -26,6 +26,8 @@ public enum AppError: Error, Sendable, Equatable {
     private init(_ error: ApiError) {
         switch error {
         case let .conflict(conflict): self = .conflict(conflict)
+        // 그사이 가족의 구성원이 바뀌었다. 탈퇴는 Repository가 먼저 결과로 바꾼다.
+        case .nextLeaderRequired: self = .conflict(.stale)
         case let .nudgeCooldown(waits): self = .cooldown(waits)
         case .forbidden, .familyBanned: self = .forbidden
         case .notFound: self = .notFound

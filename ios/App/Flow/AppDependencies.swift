@@ -9,14 +9,30 @@ struct AppDependencies: Sendable {
     let launch: LaunchOptions
     let legalLinks: LegalLinks
     let lastFamilyStore: any LastFamilyStore
+    let providerStore: any LoginProviderStore
     let clock: AppClock
+    /// 로그인 세션의 세대 값. `AppFlow`와 함께 쓴다(#34 AC-15)
+    let session: SessionCounter
 
     var auth: AuthRepository {
-        AuthRepository(api: api, tokenStore: tokenStore)
+        AuthRepository(api: api, tokenStore: tokenStore, providerStore: providerStore)
     }
 
+    /// 만들 때의 세션에서만 마지막 가족을 쓴다. 로그아웃 뒤에 늦게 온 결과가 다시 쓰지 않는다(#34 AC-15).
     var family: FamilyRepository {
-        FamilyRepository(api: api, lastFamilyStore: lastFamilyStore)
+        FamilyRepository(
+            api: api,
+            lastFamilyStore: SessionScopedLastFamilyStore(base: lastFamilyStore, session: session)
+        )
+    }
+
+    var account: AccountRepository {
+        AccountRepository(
+            api: api,
+            tokenStore: tokenStore,
+            lastFamilyStore: lastFamilyStore,
+            providerStore: providerStore
+        )
     }
 
     var pets: PetRepository {
@@ -44,7 +60,9 @@ struct AppDependencies: Sendable {
         switch launch.session {
         case nil: return
         case .signedOut: try? await tokenStore.clear()
-        case .member: try? await tokenStore.save(AuthTokens(accessToken: "mock-access", refreshToken: "mock-refresh"))
+        case .member:
+            try? await tokenStore.save(AuthTokens(accessToken: "mock-access", refreshToken: "mock-refresh"))
+            await providerStore.save(.kakao)
         }
         // 가족 탭 화면은 늘 콩이네에서 연다. 앞 실행이 다른 가족으로 바꿨어도 같다.
         if launch.screen?.opensFamilyTab == true {
@@ -96,7 +114,9 @@ struct AppDependencies: Sendable {
             launch: launch,
             legalLinks: LegalLinks(infoDictionary: infoDictionary),
             lastFamilyStore: launch.lastFamilyStore(appGroup: container?.appGroupID),
-            clock: clock
+            providerStore: UserDefaultsLoginProviderStore(suiteName: container?.appGroupID),
+            clock: clock,
+            session: SessionCounter()
         )
     }
 }
@@ -135,10 +155,24 @@ struct LaunchOptions: Equatable, Sendable {
         case memberMenu
         /// 내보낸 사람(G8)
         case blocked
+        // 설정 (#34). 가족 탭 위에 쌓아 연다
+        /// G1-Settings
+        case settings
+        /// G4-MyProfile
+        case myProfile
+        /// 콩이네의 G5-NextLeader
+        case nextLeader
+        /// G6-Withdraw. `-YakFillSample YES`면 체크한 채다
+        case withdraw
 
         /// 가족 탭에서 시작하는 화면
         var opensFamilyTab: Bool {
-            [.family, .familyNew, .memberMenu, .blocked].contains(self)
+            [.family, .familyNew, .memberMenu, .blocked].contains(self) || opensSettings
+        }
+
+        /// 설정에서 시작하는 화면
+        var opensSettings: Bool {
+            [.settings, .myProfile, .nextLeader, .withdraw].contains(self)
         }
     }
 

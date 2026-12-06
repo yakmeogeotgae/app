@@ -182,4 +182,16 @@ final class ControlledApi: ApiClient {
     func unban(familyId: String, memberId: String) async throws {
         try await mock.unban(familyId: familyId, memberId: memberId)
     }
+
+    func updateProfile(nickname: String, icon: String) async throws -> Member {
+        try await mock.updateProfile(nickname: nickname, icon: icon)
+    }
+
+    func logout(refreshToken: String) async throws {
+        try await mock.logout(refreshToken: refreshToken)
+    }
+
+    func withdraw(nextLeaders: [NextLeader]) async throws {
+        try await mock.withdraw(nextLeaders: nextLeaders)
+    }
 }

@@ -7,6 +7,8 @@ enum FamilyRoute: Hashable {
     case familyName
     case joinCode
     case joinConfirm(InviteCheck, code: String)
+    /// 가족 시작(B1)의 톱니바퀴로 연 설정(#34, FAM-19)
+    case settings(SettingsRoute)
 }
 
 /// 가족 흐름의 첫 화면.
@@ -40,6 +42,7 @@ extension FamilyRoute: CustomStringConvertible {
         case .familyName: "familyName"
         case .joinCode: "joinCode"
         case .joinConfirm: "joinConfirm(<redacted>)"
+        case let .settings(route): "settings(\(route))"
         }
     }
 }

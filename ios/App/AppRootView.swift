@@ -9,7 +9,7 @@ struct AppRootView: View {
 
     init(dependencies: AppDependencies) {
         self.dependencies = dependencies
-        _flow = State(initialValue: AppFlow(start: dependencies.launch.screen))
+        _flow = State(initialValue: AppFlow(start: dependencies.launch.screen, session: dependencies.session))
     }
 
     var body: some View {
@@ -49,6 +49,8 @@ struct AppRootView: View {
 private struct OnboardingStack: View {
     @Bindable var flow: AppFlow
     let dependencies: AppDependencies
+    /// 탈퇴한 뒤 `탈퇴했어요` 토스트(#34 AC-25)
+    @State private var toast = ToastCenter()
 
     var body: some View {
         NavigationStack(path: $flow.onboardingPath) {
@@ -67,6 +69,12 @@ private struct OnboardingStack: View {
                         SignupProfileScreen(viewModel: makeSignupProfileViewModel(draft: draft))
                     }
                 }
+            }
+        }
+        .toastHost(toast, bottomOffset: Space.s24)
+        .onAppear {
+            if let message = flow.consumeToast() {
+                toast.show(AppToastItem(icon: .check, message: message))
             }
         }
     }

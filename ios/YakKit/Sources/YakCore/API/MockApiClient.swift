@@ -23,6 +23,11 @@ public actor MockApiClient: ApiClient {
     private var inviteBlockedUntil: [String: Date] = [:]
     /// 새로 만든 가족과 반려동물의 번호
     private var nextId = 1
+    /// 탈퇴한 회원. 그 뒤의 요청은 `me`가 401, 그 밖은 404다(백엔드 spec 20 AC-5)
+    private var withdrawn: Set<String> = []
+    /// 테스트가 요청 횟수를 확인한다(spec #34 AC-11·AC-14)
+    public private(set) var updateProfileCount = 0
+    public private(set) var logoutTokens: [String] = []
 
     /// - Parameters:
     ///   - clock: 기본은 기기 시계. 시안을 재현하려면 `FixedClock(MockData.designTime)`
@@ -76,6 +81,8 @@ public actor MockApiClient: ApiClient {
     // MARK: - 읽기
 
     public func me() throws -> Member {
+        try failIfSimulated()
+        guard !withdrawn.contains(currentMemberId) else { throw ApiError.unauthorized }
         if let signedUpMember, signedUpMember.id == currentMemberId {
             return signedUpMember
         }
@@ -356,6 +363,67 @@ public actor MockApiClient: ApiClient {
             throw ApiError.notFound
         }
         seed.bans[familyId]?.remove(at: index)
+    }
+
+    // MARK: - 계정
+
+    /// 서버와 같은 규칙으로 검사하고, 회원과 가족 구성원의 값을 함께 바꾼다(MEM-7, MEM-8, MEM-10, MEM-11, 백엔드 spec 18).
+    public func updateProfile(nickname: String, icon: String) throws -> Member {
+        updateProfileCount += 1
+        try failIfSimulated()
+        guard !withdrawn.contains(currentMemberId) else { throw ApiError.notFound }
+        guard NicknameRules.validate(nickname) == nil,
+              ProfileIcons.all.contains(icon) else { throw ApiError.badRequest }
+        let updated = Member(id: currentMemberId, nickname: NicknameRules.normalize(nickname), icon: icon)
+        if signedUpMember?.id == currentMemberId {
+            signedUpMember = updated
+        }
+        seed.members = seed.members.map { $0.id == updated.id ? updated : $0 }
+        seed.families = seed.families.map { family in
+            Family(
+                id: family.id,
+                name: family.name,
+                leaderId: family.leaderId,
+                members: family.members.map { $0.id == updated.id ? updated : $0 }
+            )
+        }
+        return updated
+    }
+
+    /// 목은 리프레시 토큰을 기록하지 않아 바꿀 것이 없다(백엔드 spec 17 AC-6).
+    public func logout(refreshToken: String) throws {
+        logoutTokens.append(refreshToken)
+        try failIfSimulated()
+    }
+
+    /// 다음 가족장이 필요한 가족을 모두 담지 않았거나, 담은 회원이 그 가족의 다른 구성원이 아니면 409다.
+    /// 혼자인 가족은 지우고, 다른 가족은 나를 빼고 담은 회원을 가족장으로 한다(FAM-22, 백엔드 spec 65).
+    public func withdraw(nextLeaders: [NextLeader]) throws {
+        try failIfSimulated()
+        guard !withdrawn.contains(currentMemberId) else { throw ApiError.notFound }
+        let me = currentMemberId
+        var next: [String: String] = [:]
+        for family in seed.families where family.leaderId == me && isMine(family) && family.members.count > 1 {
+            guard let leader = nextLeaders.first(where: { $0.familyId == family.id })?.memberId,
+                  leader != me, family.members.contains(where: { $0.id == leader })
+            else { throw ApiError.nextLeaderRequired }
+            next[family.id] = leader
+        }
+        seed.families = seed.families.compactMap { family in
+            guard isMine(family) else { return family }
+            let others = family.members.filter { $0.id != me }
+            guard !others.isEmpty else {
+                seed.invites[family.id] = nil
+                return nil
+            }
+            return Family(
+                id: family.id,
+                name: family.name,
+                leaderId: next[family.id] ?? family.leaderId,
+                members: others
+            )
+        }
+        withdrawn.insert(me)
     }
 
     // MARK: - 테스트와 디버그
