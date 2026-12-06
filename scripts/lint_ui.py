@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""앱 규칙 검사. CLAUDE.md, .claude/rules/ios.md, .claude/rules/android.md의 규칙 중 글자로 찾을 수 있는 것을 찾는다.
+
+사용: python3 scripts/lint_ui.py [파일...]   (파일을 주지 않으면 ios/, android/ 전체)
+예외: 그 줄이나 바로 윗줄에 `lint-ui: allow <이유>`를 적는다. 이유가 없으면 예외가 되지 않는다.
+리뷰어는 이 검사가 잡는 것을 다시 지적하지 않는다(docs/guide/review.md).
+"""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                           check=True).stdout.strip())
+ALLOW = re.compile(r"lint-ui:\s*allow\s+\S")
+
+# dev-kit에서 복사한 토큰 파일은 값을 정의하는 곳이라 검사하지 않는다.
+TOKEN_FILES = {p.name for p in (ROOT / "dev-kit/ios/DesignSystem").glob("*.swift")} | \
+              {p.name for p in (ROOT / "dev-kit/android/designsystem").glob("*.kt")}
+
+Rule = tuple  # (이름, 정규식, 메시지)
+
+SWIFT = [
+    ("직접 쓴 색", r"\bColor\(\s*(red|hue|white|hex|#|\"#|0x)|UIColor\(\s*(red|white|hue)|\bColor\(\s*\.(sRGB|displayP3)",
+     "색은 AppColor.*만 쓴다"),
+    ("시스템 글꼴", r"\.font\(\s*\.(system|largeTitle|title|title2|title3|headline|body|callout|subheadline|footnote|caption|caption2)\b|Font\.system\(",
+     "글자는 .appFont(AppFont.*)만 쓴다"),
+    ("직접 쓴 크기", r"\.(padding|cornerRadius|blur|offset)\(\s*[1-9]|\b(spacing|cornerRadius|radius|lineWidth):\s*[1-9]|\.frame\([^)]*\b(width|height|minWidth|minHeight|maxWidth|maxHeight):\s*[1-9]",
+     "간격·모서리·크기는 Space.*, Radius.*, AppLayout 토큰만 쓴다"),
+    ("시스템 다이얼로그", r"\.(alert|confirmationDialog|actionSheet)\(", "AppDialog를 쓴다"),
+    ("기본 내비게이션 바", r"\.navigationTitle\(|\.toolbar\s*\{", "AppTopBar를 쓴다"),
+    ("기본 탭 바", r"\bTabView\b", "AppTabBar를 쓴다"),
+    ("ObservableObject", r"\bObservableObject\b|@Published\b|@StateObject\b|@ObservedObject\b|@EnvironmentObject\b",
+     "@Observable 뷰모델을 쓴다"),
+    ("AnyView", r"\bAnyView\b", "@ViewBuilder나 some View를 쓴다"),
+    ("print", r"(?<![\w.])print\(", "Logger(OSLog)를 쓴다"),
+    ("DispatchQueue", r"\bDispatchQueue\.", "async/await를 쓴다"),
+    ("직접 읽은 현재 시각", r"(?<![\w.])Date\(\)|\bDate\.now\b", "주입한 Clock에서 읽는다"),
+    ("기본 UserDefaults", r"UserDefaults\.standard", "App Group의 UserDefaults(suiteName:)를 쓴다"),
+    ("강제 실행", r"\btry!|\bfatalError\(", "오류를 AppError로 바꿔 처리한다"),
+    ("@unchecked Sendable", r"@unchecked\s+Sendable|nonisolated\(unsafe\)", "Sendable을 지킨다. 꼭 필요하면 이유를 적는다"),
+]
+
+KOTLIN = [
+    ("직접 쓴 색", r"\bColor\(\s*0x|\bColor\(\s*red\s*=|Color\.parseColor\(|\bColor\(\s*\d", "색은 YakTheme.colors.*만 쓴다"),
+    ("직접 쓴 크기", r"(?<![\w.])([1-9]\d*(\.\d+)?|0\.\d*[1-9]\d*)\.(dp|sp)\b", "Space.*, AppShapes.*, Sizes.*, AppType.* 토큰만 쓴다"),
+    ("Material 기본 부품", r"(?<![\w.])(AlertDialog|BasicAlertDialog|TextField|OutlinedTextField|FilterChip|InputChip|TimePicker|TimeInput|NavigationBar|NavigationBarItem|TopAppBar|CenterAlignedTopAppBar|Snackbar)\(",
+     "14-components.md대로 직접 그린 부품을 쓴다"),
+    ("디버그 로그", r"\bLog\.(v|d|i)\(|(?<![\w.])println\(", "사용자 값을 로그에 남기지 않는다"),
+    ("GlobalScope", r"\bGlobalScope\b|\brunBlocking\b", "viewModelScope를 쓴다"),
+    ("하드코딩한 디스패처", r"\bDispatchers\.(IO|Default|Unconfined)\b", "디스패처는 Hilt로 주입받는다"),
+    ("직접 읽은 현재 시각", r"System\.currentTimeMillis\(\)|\b(LocalDateTime|LocalDate|LocalTime|Instant|ZonedDateTime|OffsetDateTime)\.now\(\s*\)",
+     "주입한 Clock에서 읽는다"),
+    ("!!", r"!!(?!=)", "null을 처리한다"),
+    ("SharedPreferences", r"\bgetSharedPreferences\(|\bSharedPreferences\b", "DataStore를 쓴다"),
+]
+
+XML = [
+    ("평문 통신", r"usesCleartextTraffic\s*=\s*\"true\"|cleartextTrafficPermitted\s*=\s*\"true\"", "HTTPS만 쓴다"),
+    ("ATS 예외", r"NSAllowsArbitraryLoads</key>\s*<true", "ATS 예외를 켜지 않는다"),
+]
+
+# UI에는 이모지를 쓰지 않는다(CLAUDE.md). 잔소리의 사용자 입력은 데이터라 코드에 나오지 않는다.
+EMOJI = re.compile("[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F000-\U0001F2FF\U0001F900-\U0001F9FF⭐⭕‼⁉]")
+
+
+def targets(argv):
+    if argv:
+        return [ROOT / a for a in argv]
+    files = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "ios", "android"],
+                           cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    return [ROOT / f for f in files]
+
+
+def is_test(path):
+    """테스트 코드인지 본다. iOS는 이름이 Tests로 끝나는 폴더나 파일, Android는 src/test와 src/androidTest다."""
+    text = path.as_posix()
+    return any(part.endswith("Tests") for part in path.parts) or path.stem.endswith("Tests") \
+        or "/src/test/" in text or "/src/androidTest/" in text
+
+
+def rules_for(path):
+    if path.name in TOKEN_FILES or is_test(path):
+        return []
+    if path.suffix == ".swift":
+        return SWIFT
+    if path.suffix == ".kt":
+        return KOTLIN
+    if path.suffix in (".xml", ".plist"):
+        return XML
+    return []
+
+
+def strip_comment(line, suffix):
+    if suffix in (".swift", ".kt"):
+        return re.sub(r"//.*$", "", line)
+    return line
+
+
+def check(path):
+    rules = rules_for(path)
+    emoji = path.suffix in (".swift", ".kt", ".xml", ".xcstrings", ".strings") and not is_test(path)
+    if not rules and not emoji:
+        return []
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (UnicodeDecodeError, FileNotFoundError):
+        return []
+    found = []
+    whole = "\n".join(lines)
+    for index, line in enumerate(lines):
+        allowed = ALLOW.search(line) or (index > 0 and ALLOW.search(lines[index - 1]))
+        if allowed:
+            continue
+        code = strip_comment(line, path.suffix)
+        for name, pattern, message in rules:
+            if re.search(pattern, code):
+                found.append((index + 1, name, message))
+        if emoji and EMOJI.search(code):
+            found.append((index + 1, "이모지", "UI에 이모지를 쓰지 않는다"))
+    if path.suffix == ".plist":
+        for name, pattern, message in XML:
+            if re.search(pattern, whole) and not ALLOW.search(whole):
+                found.append((1, name, message))
+    return found
+
+
+def main(argv):
+    problems = 0
+    for path in targets(argv):
+        if not path.is_file():
+            continue
+        for line, name, message in check(path):
+            print(f"{path.relative_to(ROOT)}:{line}: [{name}] {message}")
+            problems += 1
+    if problems:
+        print(f"\n{problems}건. 고치거나, 꼭 필요하면 그 줄에 `lint-ui: allow <이유>`를 적는다.")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

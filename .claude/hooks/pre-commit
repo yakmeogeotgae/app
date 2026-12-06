@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# 비밀 값이 든 파일이나 줄이 커밋되는 것을 막는다.
+# 켜기: git config core.hooksPath .claude/hooks
+# 알려진 형식만 잡는다. CI의 gitleaks를 대신하지 않는다.
+set -u
+
+blocked=0
+
+while IFS= read -r -d '' file; do
+  name=${file##*/}
+  case "$name" in
+    .env.example | .env.sample | .env.template) ;;
+    .env | .env.* | *.pem | *.key | *.p8 | *.p12 | *.pfx | *.jks | *.keystore | *.mobileprovision \
+      | id_rsa | id_ed25519 | credentials.json | GoogleService-Info.plist | google-services.json \
+      | Secrets.xcconfig | secrets.properties | local.properties)
+      echo "비밀 값 파일로 보입니다: $file" >&2
+      blocked=1
+      ;;
+  esac
+done < <(git diff --cached --name-only -z --diff-filter=ACMR)
+
+pattern='-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{50,}|xox[abprs]-[A-Za-z0-9-]{10,}|sk-ant-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{35}|"private_key": *"'
+
+while IFS= read -r -d '' file; do
+  # 값은 출력하지 않고 파일 이름만 알린다.
+  if git diff --cached -U0 --no-color --no-ext-diff -- ":(top,literal)$file" \
+    | grep '^+' | grep -Eq -e "$pattern"; then
+    echo "비밀 값으로 보이는 줄이 있습니다: $file" >&2
+    blocked=1
+  fi
+done < <(git diff --cached --name-only -z --diff-filter=ACMR)
+
+if [ "$blocked" -ne 0 ]; then
+  echo "커밋을 막았습니다." >&2
+  exit 1
+fi

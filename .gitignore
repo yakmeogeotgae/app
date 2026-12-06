@@ -1,0 +1,38 @@
+# macOS
+.DS_Store
+# Xcode
+ios/*.xcodeproj/
+ios/build/
+ios/DerivedData/
+xcuserdata/
+# Android
+android/.gradle/
+android/build/
+android/*/build/
+android/*/*/build/
+android/local.properties
+android/.idea/
+*.iml
+# 비밀 값
+ios/App/Resources/GoogleService-Info.plist
+android/app/google-services.json
+*.keystore
+*.jks
+Secrets.xcconfig
+secrets.properties
+*.p8
+*.p12
+*.pem
+*.key
+*.mobileprovision
+.env
+.env.*
+# 하네스
+.claude/settings.local.json
+.review/
+__pycache__/
+# Swift 패키지
+ios/YakKit/.build/
+ios/YakKit/.swiftpm/
+.build/
+.swiftpm/
