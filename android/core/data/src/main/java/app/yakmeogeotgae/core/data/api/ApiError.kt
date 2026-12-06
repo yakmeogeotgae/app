@@ -46,6 +46,9 @@ sealed class ApiError : Exception(null, null, false, false) {
         override fun toString(): String = "ApiError.Conflict(${conflict::class.simpleName})"
     }
 
+    /** 409 그 소셜 계정으로 이미 가입함(백엔드 spec 15 `MEMBER_ALREADY_SIGNED_UP`) */
+    data object AlreadySignedUp : ApiError()
+
     /** 429 받는 사람이 모두 잔소리 대기 중 */
     data class NudgeCooldown(
         val waits: List<NudgeWait>,

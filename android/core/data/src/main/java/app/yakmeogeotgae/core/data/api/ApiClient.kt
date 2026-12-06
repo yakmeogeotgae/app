@@ -1,5 +1,9 @@
 package app.yakmeogeotgae.core.data.api
 
+import app.yakmeogeotgae.core.data.auth.LoginResult
+import app.yakmeogeotgae.core.data.auth.SignupResult
+import app.yakmeogeotgae.core.domain.auth.SignupRequest
+import app.yakmeogeotgae.core.domain.auth.SocialProvider
 import app.yakmeogeotgae.core.domain.model.Dose
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.model.Invite
@@ -23,6 +27,15 @@ data class NudgeResult(
  * 실패하면 [ApiError]를 던진다.
  */
 interface ApiClient {
+    /** 소셜 토큰으로 로그인. 가입한 회원이 없으면 [LoginResult.NeedsSignup]이다(MEM-1, MEM-3) */
+    suspend fun login(
+        provider: SocialProvider,
+        providerToken: String,
+    ): LoginResult
+
+    /** 가입. 동의, 닉네임, 아이콘까지 마쳐야 회원이 생긴다(MEM-3) */
+    suspend fun signup(request: SignupRequest): SignupResult
+
     /** 로그인한 회원 */
     suspend fun me(): Member
 

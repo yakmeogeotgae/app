@@ -1,6 +1,13 @@
 package app.yakmeogeotgae.core.data.api
 
+import app.yakmeogeotgae.core.data.auth.LoginResult
+import app.yakmeogeotgae.core.data.auth.SignupResult
 import app.yakmeogeotgae.core.domain.TimeRules
+import app.yakmeogeotgae.core.domain.auth.AuthTokens
+import app.yakmeogeotgae.core.domain.auth.SignupRequest
+import app.yakmeogeotgae.core.domain.auth.SocialProvider
+import app.yakmeogeotgae.core.domain.member.NicknameRules
+import app.yakmeogeotgae.core.domain.member.ProfileIcons
 import app.yakmeogeotgae.core.domain.model.Dose
 import app.yakmeogeotgae.core.domain.model.DoseRecord
 import app.yakmeogeotgae.core.domain.model.DoseRecordKind
@@ -25,25 +32,77 @@ import java.time.LocalDate
  *
  * @param clock 기본은 기기 시계. 시안을 재현하려면 `Clock.fixed(MockData.designTime, ZoneOffset.UTC)`
  * @param currentMemberId 로그인한 회원. 기본은 가족장 태풍
+ * @param socialAccountSignedUp 로그인하는 소셜 계정이 이미 회원인지. `false`면 로그인이 가입을 요구한다
  */
 class MockApiClient(
     private val clock: Clock = Clock.systemUTC(),
-    private val currentMemberId: String = MockData.ID.TAEPUNG,
+    private var currentMemberId: String = MockData.ID.TAEPUNG,
+    private var socialAccountSignedUp: Boolean = true,
 ) : ApiClient {
     private val mutex = Mutex()
+
+    /** 가입으로 생긴 회원. 속한 가족이 없다 */
+    private var signedUpMember: Member? = null
+
+    /** 정하면 로그인, 가입, 가족 읽기가 이 오류를 던진다. 오프라인과 5xx를 재현한다 */
+    private var simulatedFailure: Exception? = null
+
+    /** 정하면 가족 읽기만 이 오류를 던진다. 로그인 뒤 갈 곳을 정하지 못한 경우를 재현한다 */
+    private var simulatedFamiliesFailure: Exception? = null
     private var seed: MockData.Seed = MockData.seed(clock.instant())
 
     /** 받는 사람마다 마지막으로 잔소리를 받은 시각(NOTI-16). 목은 가족이 하나다. */
     private val lastNudgeReceivedAt = mutableMapOf<String, Instant>()
 
+    // 로그인과 가입
+
+    override suspend fun login(
+        provider: SocialProvider,
+        providerToken: String,
+    ): LoginResult =
+        mutex.withLock {
+            simulatedFailure?.let { throw it }
+            if (socialAccountSignedUp) LoginResult.SignedIn(mockTokens(currentMemberId)) else LoginResult.NeedsSignup
+        }
+
+    /** 서버와 같은 규칙으로 검사한다(MEM-7, MEM-8, MEM-11, MEM-13, 백엔드 spec 15). */
+    override suspend fun signup(request: SignupRequest): SignupResult =
+        mutex.withLock {
+            simulatedFailure?.let { throw it }
+            val valid =
+                request.termsAgreed &&
+                    request.privacyAgreed &&
+                    request.ageConfirmed &&
+                    NicknameRules.validate(request.nickname) == null &&
+                    request.profileIcon in ProfileIcons.all
+            if (!valid) throw ApiError.BadRequest
+            if (socialAccountSignedUp) throw ApiError.AlreadySignedUp
+            val member = Member(MockData.ID.NEW_MEMBER, nickname = NicknameRules.normalize(request.nickname), icon = request.profileIcon)
+            signedUpMember = member
+            currentMemberId = member.id
+            socialAccountSignedUp = true
+            SignupResult(mockTokens(member.id), member)
+        }
+
     // 읽기
 
     override suspend fun me(): Member =
         mutex.withLock {
-            seed.members.firstOrNull { it.id == currentMemberId } ?: throw ApiError.Unauthorized
+            signedUpMember?.takeIf { it.id == currentMemberId }
+                ?: seed.members.firstOrNull { it.id == currentMemberId }
+                ?: throw ApiError.Unauthorized
         }
 
-    override suspend fun families(): List<Family> = mutex.withLock { listOf(seed.family) }
+    /** 지금 회원이 속한 가족. 가입으로 생긴 회원은 없다. 모르는 회원이면 401이다. */
+    override suspend fun families(): List<Family> =
+        mutex.withLock {
+            (simulatedFailure ?: simulatedFamiliesFailure)?.let { throw it }
+            when {
+                seed.family.members.any { it.id == currentMemberId } -> listOf(seed.family)
+                signedUpMember?.id == currentMemberId -> emptyList()
+                else -> throw ApiError.Unauthorized
+            }
+        }
 
     override suspend fun pets(familyId: String): List<Pet> =
         mutex.withLock {
@@ -172,6 +231,16 @@ class MockApiClient(
 
     // 테스트와 디버그
 
+    /** 로그인, 가입, 가족 읽기가 던질 오류. null이면 정상으로 돌아간다. */
+    suspend fun simulateFailure(error: Exception?) {
+        mutex.withLock { simulatedFailure = error }
+    }
+
+    /** 가족 읽기만 던질 오류. null이면 정상으로 돌아간다. */
+    suspend fun simulateFamiliesFailure(error: Exception?) {
+        mutex.withLock { simulatedFamiliesFailure = error }
+    }
+
     /**
      * 다른 구성원이 지금 이 복용을 먼저 기록한 것처럼 만든다. 동시 기록(DOSE-3)을 재현한다.
      * 이미 기록이 있으면 409 이미 기록됨이다. 기록은 많아야 하나다(R-MED-11).
@@ -190,6 +259,8 @@ class MockApiClient(
     }
 
     // 내부. 아래 함수는 mutex를 잡은 채로만 부른다.
+
+    private fun mockTokens(memberId: String) = AuthTokens(accessToken = "mock-access-$memberId", refreshToken = "mock-refresh-$memberId")
 
     private fun requireFamily(familyId: String) {
         if (familyId != seed.family.id) throw ApiError.NotFound

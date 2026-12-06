@@ -50,6 +50,10 @@ data class FieldCounter(
     val text: String get() = "$count/$limit"
     val isOver: Boolean get() = count > limit
 
+    /** 글자 수를 빨강으로 보일지. 최대를 넘었을 때만이다. 다른 입력 오류(빈 값, 문자)는 글자 수 색을 바꾸지 않는다(10-exceptions 1절). */
+    @Suppress("UNUSED_PARAMETER")
+    fun isWarning(hasError: Boolean): Boolean = isOver
+
     companion object {
         /**
          * 글자 수는 보이는 글자(자소 묶음)로 센다. iOS `String.count`와 같다.
@@ -75,6 +79,7 @@ data class FieldCounter(
  * field 바탕, 모서리 14, 높이 54(여러 줄 최소 96), 좌우 14, 16/600.
  * 위 라벨 13/700 sub, 아래 힌트 또는 오류(경고 아이콘 14 + 13 miss)와 글자 수 12.
  * 테두리: 기본 없음, 포커스 accent 1.5, 오류 miss 1.5. 잠김이면 자물쇠와 sub 글자.
+ * [count]를 주면 글자 수를 그 값으로 보여 준다(예: 닉네임은 줄인 값의 코드 포인트, MEM-7). 없으면 입력의 글자 수다.
  */
 @Composable
 fun AppTextField(
@@ -86,6 +91,7 @@ fun AppTextField(
     hint: String? = null,
     error: String? = null,
     limit: Int? = null,
+    count: Int? = null,
     isLocked: Boolean = false,
     isMultiline: Boolean = false,
 ) {
@@ -143,7 +149,7 @@ fun AppTextField(
                 }
             },
         )
-        Footer(value, hint, error, limit)
+        Footer(value, hint, error, limit, count)
     }
 }
 
@@ -153,9 +159,10 @@ private fun Footer(
     hint: String?,
     error: String?,
     limit: Int?,
+    count: Int?,
 ) {
     val colors = YakTheme.colors
-    val counter = limit?.let { FieldCounter.of(value, it) }
+    val counter = limit?.let { if (count != null) FieldCounter(count, it) else FieldCounter.of(value, it) }
     if (error == null && hint == null && counter == null) return
     Row(
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
@@ -179,7 +186,7 @@ private fun Footer(
             Text(
                 text = counter.text,
                 style = AppType.badge,
-                color = if (counter.isOver || error != null) colors.miss else colors.hint,
+                color = if (counter.isWarning(hasError = error != null)) colors.miss else colors.hint,
                 textAlign = TextAlign.End,
                 modifier = Modifier.padding(start = Space.s4),
             )

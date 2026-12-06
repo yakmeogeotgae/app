@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 창의 첫 바탕. Compose가 그리기 전에만 보인다. 값은 AppColors.page와 같다. -->
+<!-- 창의 첫 바탕. Compose가 그리기 전에만 보인다. 첫 화면이 스플래시(H1)라 값은 AppColors.accent와 같다(spec #19). -->
 <resources>
-    <color name="window_background">#FFFFFF</color>
+    <color name="window_background">#FF6B57</color>
 </resources>
