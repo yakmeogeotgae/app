@@ -23,7 +23,9 @@ struct MockSocialLoginClient: SocialLoginClient {
     }
 
     func signIn(with provider: SocialProvider) async throws(SocialLoginError) -> String {
-        if let failure { throw failure }
+        if let failure {
+            throw failure
+        }
         return "PLACEHOLDER_\(provider.rawValue)_TOKEN"
     }
 }

@@ -33,13 +33,17 @@ public actor MockApiClient: ApiClient {
     // MARK: - 로그인과 가입
 
     public func login(provider _: SocialProvider, providerToken _: String) throws -> LoginResult {
-        if let simulatedFailure { throw simulatedFailure }
+        if let simulatedFailure {
+            throw simulatedFailure
+        }
         return socialAccountSignedUp ? .signedIn(Self.mockTokens(for: currentMemberId)) : .needsSignup
     }
 
     /// 서버와 같은 규칙으로 검사한다(MEM-7, MEM-8, MEM-11, MEM-13, 백엔드 spec 15).
     public func signup(_ request: SignupRequest) throws -> SignupResult {
-        if let simulatedFailure { throw simulatedFailure }
+        if let simulatedFailure {
+            throw simulatedFailure
+        }
         guard request.termsAgreed, request.privacyAgreed, request.ageConfirmed,
               NicknameRules.validate(request.nickname) == nil,
               ProfileIcons.all.contains(request.profileIcon)
@@ -59,15 +63,21 @@ public actor MockApiClient: ApiClient {
     // MARK: - 읽기
 
     public func me() throws -> Member {
-        if let signedUpMember, signedUpMember.id == currentMemberId { return signedUpMember }
+        if let signedUpMember, signedUpMember.id == currentMemberId {
+            return signedUpMember
+        }
         guard let me = seed.members.first(where: { $0.id == currentMemberId }) else { throw ApiError.unauthorized }
         return me
     }
 
     /// 지금 회원이 속한 가족. 가입으로 생긴 회원은 없다. 모르는 회원이면 401이다.
     public func families() throws -> [Family] {
-        if let simulatedFailure { throw simulatedFailure }
-        if seed.family.members.contains(where: { $0.id == currentMemberId }) { return [seed.family] }
+        if let simulatedFailure {
+            throw simulatedFailure
+        }
+        if seed.family.members.contains(where: { $0.id == currentMemberId }) {
+            return [seed.family]
+        }
         guard signedUpMember?.id == currentMemberId else { throw ApiError.unauthorized }
         return []
     }

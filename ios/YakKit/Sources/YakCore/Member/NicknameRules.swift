@@ -30,9 +30,15 @@ public enum NicknameRules {
     /// 규칙에 맞으면 nil이다. 오류가 여럿이면 빈 값, 문자, 길이 순서로 하나만 준다.
     public static func validate(_ input: String) -> NicknameError? {
         let normalized = normalize(input)
-        if normalized.isEmpty { return .empty }
-        if !normalized.unicodeScalars.allSatisfy(isAllowed) { return .invalidCharacters }
-        if normalized.unicodeScalars.count > maxLength { return .tooLong }
+        if normalized.isEmpty {
+            return .empty
+        }
+        if !normalized.unicodeScalars.allSatisfy(isAllowed) {
+            return .invalidCharacters
+        }
+        if normalized.unicodeScalars.count > maxLength {
+            return .tooLong
+        }
         return nil
     }
 

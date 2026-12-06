@@ -28,7 +28,7 @@ public struct AuthRepository: Sendable {
     /// 저장된 토큰으로 갈 곳을 정한다. 401이면 토큰을 지우고 로그인으로 간다(04 9절).
     /// Keychain을 읽지 못하면 토큰이 없는 것으로 본다.
     public func restore() async throws(AppError) -> LaunchDestination {
-        guard (try? await tokenStore.load()) != nil else { return .login }
+        guard await (try? tokenStore.load()) != nil else { return .login }
         do {
             return try await destinationAfterSignIn()
         } catch .unauthorized {

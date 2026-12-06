@@ -13,10 +13,17 @@ struct LaunchOptionsTests {
     @Test("디버그 인자로 세션, 소셜 계정, 바로 열 화면을 정한다 [#17]")
     func parse() {
         let options = LaunchOptions(arguments: [
-            "app", "-YakSession", "member", "-YakSocialSignedUp", "YES", "-YakScreen", "signupProfile", "-YakFillSample", "YES",
+            "app", "-YakSession", "member", "-YakSocialSignedUp", "YES", "-YakScreen", "signupProfile",
+            "-YakFillSample",
+            "YES",
         ])
 
-        #expect(options == LaunchOptions(session: .member, socialAccountSignedUp: true, screen: .signupProfile, fillsDesignSample: true))
+        #expect(options == LaunchOptions(
+            session: .member,
+            socialAccountSignedUp: true,
+            screen: .signupProfile,
+            fillsDesignSample: true
+        ))
     }
 
     @Test("모르는 값은 무시한다 [#17]")

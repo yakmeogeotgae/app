@@ -15,7 +15,7 @@ struct KeychainStoreTests {
     }
 
     @Test("저장한 토큰을 다시 읽는다 [#17 AC-26]")
-    func saveAndLoad() async throws {
+    func saveAndLoad() throws {
         let store = makeStore()
         defer { try? store.clear() }
 
@@ -25,7 +25,7 @@ struct KeychainStoreTests {
     }
 
     @Test("다시 저장하면 새 토큰으로 바뀐다 [#17 AC-26]")
-    func overwrite() async throws {
+    func overwrite() throws {
         let store = makeStore()
         defer { try? store.clear() }
         let newer = AuthTokens(accessToken: "newer-access", refreshToken: "newer-refresh")
@@ -37,7 +37,7 @@ struct KeychainStoreTests {
     }
 
     @Test("지우면 토큰이 없다. 없는 것을 지워도 오류가 아니다 [#17 AC-4]")
-    func clear() async throws {
+    func clear() throws {
         let store = makeStore()
 
         try store.clear()
@@ -48,7 +48,7 @@ struct KeychainStoreTests {
     }
 
     @Test("토큰은 첫 잠금 해제 뒤 이 기기에서만 읽는다 [#17 AC-26, ADR-0010]")
-    func accessibility() async throws {
+    func accessibility() throws {
         let store = makeStore()
         defer { try? store.clear() }
 

@@ -63,7 +63,9 @@ private struct OnboardingStack: View {
 private extension OnboardingStack {
     func makeTermsViewModel() -> TermsViewModel {
         let viewModel = TermsViewModel(onContinue: { [flow] in flow.agreeToTerms() })
-        if dependencies.launch.fillsDesignSample { viewModel.toggleAll() }
+        if dependencies.launch.fillsDesignSample {
+            viewModel.toggleAll()
+        }
         return viewModel
     }
 

@@ -62,7 +62,12 @@ struct LaunchOptions: Equatable, Sendable {
     /// 시안처럼 채워 연다: 약관 모두 체크, 구름 아이콘과 닉네임 `태풍`
     var fillsDesignSample = false
 
-    init(session: Session? = nil, socialAccountSignedUp: Bool = false, screen: Screen? = nil, fillsDesignSample: Bool = false) {
+    init(
+        session: Session? = nil,
+        socialAccountSignedUp: Bool = false,
+        screen: Screen? = nil,
+        fillsDesignSample: Bool = false
+    ) {
         self.session = session
         self.socialAccountSignedUp = socialAccountSignedUp
         self.screen = screen

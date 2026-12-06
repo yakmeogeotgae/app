@@ -28,7 +28,9 @@ struct KeychainStore: TokenStore {
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &item)
-        if status == errSecItemNotFound { return nil }
+        if status == errSecItemNotFound {
+            return nil
+        }
         guard status == errSecSuccess, let data = item as? Data else { throw KeychainError(status: status) }
         return try JSONDecoder().decode(AuthTokens.self, from: data)
     }
@@ -40,7 +42,9 @@ struct KeychainStore: TokenStore {
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
         ]
         let updateStatus = SecItemUpdate(baseQuery() as CFDictionary, attributes as CFDictionary)
-        if updateStatus == errSecSuccess { return }
+        if updateStatus == errSecSuccess {
+            return
+        }
         guard updateStatus == errSecItemNotFound else { throw KeychainError(status: updateStatus) }
         let addStatus = SecItemAdd(baseQuery().merging(attributes) { $1 } as CFDictionary, nil)
         guard addStatus == errSecSuccess else { throw KeychainError(status: addStatus) }
@@ -58,7 +62,9 @@ struct KeychainStore: TokenStore {
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &item)
-        if status == errSecItemNotFound { return nil }
+        if status == errSecItemNotFound {
+            return nil
+        }
         guard status == errSecSuccess, let attributes = item as? [String: Any] else {
             throw KeychainError(status: status)
         }
@@ -72,7 +78,9 @@ struct KeychainStore: TokenStore {
             kSecAttrAccount as String: Self.account,
             kSecUseDataProtectionKeychain as String: true,
         ]
-        if let accessGroup { query[kSecAttrAccessGroup as String] = accessGroup }
+        if let accessGroup {
+            query[kSecAttrAccessGroup as String] = accessGroup
+        }
         return query
     }
 }

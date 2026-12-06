@@ -79,6 +79,9 @@ private struct SplashMascot: View {
 
 extension SplashViewModel {
     static var preview: SplashViewModel {
-        SplashViewModel(auth: AuthRepository(api: MockApiClient(), tokenStore: InMemoryTokenStore()), onFinish: { _ in })
+        SplashViewModel(
+            auth: AuthRepository(api: MockApiClient(), tokenStore: InMemoryTokenStore()),
+            onFinish: { _ in }
+        )
     }
 }

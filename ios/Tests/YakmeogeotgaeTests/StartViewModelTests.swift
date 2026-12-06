@@ -22,7 +22,9 @@ private final class Gate: Sendable {
     }
 
     func wait() async throws {
-        for await _ in stream { return }
+        for await _ in stream {
+            return
+        }
         try Task.checkCancellation()
     }
 
@@ -429,7 +431,10 @@ struct SplashAndFlowTests {
         await api.simulateFailure(URLError(.notConnectedToInternet))
         var moved = false
         let viewModel = SplashViewModel(
-            auth: AuthRepository(api: api, tokenStore: InMemoryTokenStore(tokens: AuthTokens(accessToken: "a", refreshToken: "r"))),
+            auth: AuthRepository(
+                api: api,
+                tokenStore: InMemoryTokenStore(tokens: AuthTokens(accessToken: "a", refreshToken: "r"))
+            ),
             onFinish: { _ in moved = true }
         )
 
@@ -482,6 +487,7 @@ struct SplashAndFlowTests {
 
     @Test("가입 초안의 설명 문자열에 소셜 토큰이 없다 [#17 AC-26]")
     func draftRedacted() {
-        #expect(!String(describing: SignupDraft(provider: .kakao, providerToken: "secret-token")).contains("secret-token"))
+        #expect(!String(describing: SignupDraft(provider: .kakao, providerToken: "secret-token"))
+            .contains("secret-token"))
     }
 }
