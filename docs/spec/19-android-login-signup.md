@@ -98,7 +98,7 @@ iOS #17의 "데이터와 API"와 같다. Kotlin의 이름만 적는다.
 - 뷰모델은 Hilt `@HiltViewModel`이고 `AppFlow`를 주입받아 `go(destination)`, `startSignup(provider, providerToken)`으로 큰 단계와 초안만 바꾼다. 경로를 쌓는 일은 화면이 받은 람다(`onNeedsSignup`, `onContinue`)가 `NavController`로 한다. 뷰모델은 이동을 구현하지 않는다(architecture.md 계층의 책임).
   - 로그인 뷰모델은 회원이 아니면 상태에 `needsSignup = true`를 두고, 화면이 그 값을 보고 약관으로 간 뒤 `SignupShown` 행동으로 되돌린다(ADR-0004 UiState 하나).
   - 약관 화면은 `canContinue`일 때만 `onContinue`를 부른다. 경로가 로그인으로 돌아오면 `AppFlow.clearDraft()`로 초안을 지운다(iOS의 빈 경로와 같음).
-- 0.4초 지연은 뷰모델이 주입받은 `CoroutineDispatcher`의 `delay`로 기다린다. 테스트는 `StandardTestDispatcher`로 시간을 넘긴다.
+- 0.4초 지연(`StartTiming.ERROR_DELAY_MS`)은 `viewModelScope`의 `delay`로 기다린다. 테스트는 Main 디스패처를 `StandardTestDispatcher`로 바꿔 가상 시간을 넘긴다.
 - 약관 `보기`의 주소는 `android/gradle.properties`의 `yak.termsUrl`, `yak.privacyUrl`을 `BuildConfig`로 넣는다. 값이 `PLACEHOLDER_`이거나 https가 아니면 `LegalLinks`가 null로 두고, 눌러도 아무것도 하지 않는다. 열 때는 시스템 브라우저(`Intent.ACTION_VIEW`)다.
 - 릴리스 빌드: `:app:verifyReleaseConfig`가 `yak.*` 값에 `PLACEHOLDER_`가 남아 있으면 실패하고, `assembleRelease`, `bundleRelease`가 이 작업에 기댄다(`docs/credentials.md`). 목 API를 쓰는 동안 `yak.apiBaseUrl`이 임시 값이라 릴리스 꾸러미는 만들어지지 않는다(iOS의 Release 컴파일 차단과 같은 뜻). `scripts/check.sh`의 `:app:compileReleaseKotlin`(디버그 전용 코드의 릴리스 짝 확인)은 그대로 통과한다.
 - 디버그 실행 인자는 인텐트 추가 값이다(#14와 같은 방식). 뜻은 iOS와 같다: `--es yakSession none|member`, `--ez yakSocialSignedUp true`, `--es yakScreen splash|login|terms|signupProfile`, `--ez yakFillSample true`, `--es yakNickname <값>`. 읽는 코드는 `app/src/debug`에, 아무것도 읽지 않는 같은 이름의 짝은 `app/src/release`에 둔다.
