@@ -1,5 +1,5 @@
 {
-  "about": "약먹었개 시간 규칙 경계값 사례. iOS(TimeRules.swift)와 Android(TimeRules.kt) 테스트가 둘 다 이 파일을 읽어요. 시간대는 Asia/Seoul. 위키 DOSE-5, 7, 8, 12~15, NOTI-4, 16. 내일 새벽(DOSE-12) 사례는 위키를 보고 더 채워요.",
+  "about": "약먹었개 시간 규칙 경계값 사례. iOS(TimeRules.swift)와 Android(TimeRules.kt) 테스트가 둘 다 이 파일을 읽어요. 시간대는 Asia/Seoul. 위키 DOSE-5, 7, 8, 12~15, NOTI-4, 16. 시각은 기준일에 붙여 읽고, '+1d'는 다음 날, '-1d'는 전날이에요. 예정 시각은 늘 기준일이에요.",
   "rowStates": {
     "wait": "기록 전. 버튼 대신 '{시각}부터 기록할 수 있어요'",
     "ready": "예정 1시간 전 ~ 예정 전. 먹였어요만",
@@ -18,14 +18,42 @@
     { "scheduled": "08:00", "now": "+1d 00:00:00", "row": "closed", "canRecord": false, "canNudge": false, "status": "MISSED" },
     { "scheduled": "23:30", "now": "22:30:00", "row": "ready",  "canRecord": true,  "canNudge": false, "status": "PENDING" },
     { "scheduled": "23:30", "now": "23:59:59", "row": "due",    "canRecord": true,  "canNudge": true,  "status": "PENDING" },
-    { "scheduled": "23:30", "now": "+1d 00:00:00", "row": "closed", "canRecord": false, "canNudge": false, "status": "MISSED", "note": "예정+1시간(00:30)보다 자정이 먼저 와요. 자정에 놓침으로 닫히는지 위키 DOSE-5·12로 확인해요" }
+    { "scheduled": "23:30", "now": "+1d 00:00:00", "row": "closed", "canRecord": false, "canNudge": false, "status": "MISSED", "note": "예정+1시간(00:30)보다 자정이 먼저 와요. DOSE-14의 경계대로 자정에 마감되고 놓침이에요" },
+    { "scheduled": "00:30", "now": "-1d 23:29:59", "row": "wait",  "canRecord": false, "canNudge": false, "status": "PENDING", "note": "DOSE-12 내일 새벽" },
+    { "scheduled": "00:30", "now": "-1d 23:30:00", "row": "ready", "canRecord": true,  "canNudge": false, "status": "PENDING", "note": "DOSE-12 내일 새벽" },
+    { "scheduled": "00:30", "now": "-1d 23:30:01", "row": "ready", "canRecord": true,  "canNudge": false, "status": "PENDING", "note": "DOSE-12 내일 새벽, 경계 직후" },
+    { "scheduled": "00:30", "now": "00:30:00", "row": "due",       "canRecord": true,  "canNudge": true,  "status": "PENDING", "note": "DOSE-12, NOTI-4" }
   ],
   "givenTimeRange": [
     { "scheduled": "20:00", "now": "20:40", "earliest": "19:00", "latest": "20:40" },
-    { "scheduled": "20:00", "now": "19:10", "earliest": "19:00", "latest": "19:10" }
+    { "scheduled": "20:00", "now": "19:10", "earliest": "19:00", "latest": "19:10" },
+    { "scheduled": "00:30", "now": "-1d 23:40", "earliest": "-1d 23:30", "latest": "-1d 23:40", "note": "DOSE-13, DOSE-12 내일 새벽" }
   ],
   "afterCancel": [
     { "scheduled": "20:00", "cancelAt": "20:30:00", "status": "PENDING" },
-    { "scheduled": "20:00", "cancelAt": "21:01:00", "status": "MISSED" }
+    { "scheduled": "20:00", "cancelAt": "21:00:59", "status": "PENDING", "note": "DOSE-8, DOSE-5 경계 직전" },
+    { "scheduled": "20:00", "cancelAt": "21:01:00", "status": "MISSED" },
+    { "scheduled": "20:00", "cancelAt": "21:01:01", "status": "MISSED", "note": "DOSE-8, DOSE-5 경계 직후" }
+  ],
+  "skip": [
+    { "scheduled": "08:00", "now": "-1d 23:59:59", "canSkip": false, "note": "DOSE-15 예정한 날보다 전" },
+    { "scheduled": "08:00", "now": "00:00:00",     "canSkip": true,  "note": "DOSE-15" },
+    { "scheduled": "08:00", "now": "00:00:01",     "canSkip": true,  "note": "DOSE-15 0시 직후" },
+    { "scheduled": "08:00", "now": "23:59:59",     "canSkip": true,  "note": "DOSE-15, DOSE-14 놓친 복용도" },
+    { "scheduled": "08:00", "now": "+1d 00:00:00", "canSkip": false, "note": "DOSE-15" },
+    { "scheduled": "08:00", "now": "+1d 00:00:01", "canSkip": false, "note": "DOSE-15 밤 12시 직후" }
+  ],
+  "cancel": [
+    { "scheduled": "08:00", "now": "23:59:59",     "isRecorder": true,  "canCancel": true,  "note": "DOSE-7" },
+    { "scheduled": "08:00", "now": "+1d 00:00:00", "isRecorder": true,  "canCancel": false, "note": "DOSE-7 밤 12시가 지나면 아무도" },
+    { "scheduled": "08:00", "now": "+1d 00:00:01", "isRecorder": true,  "canCancel": false, "note": "DOSE-7 밤 12시 직후" },
+    { "scheduled": "08:00", "now": "10:00:00",     "isRecorder": false, "canCancel": false, "note": "DOSE-7 다른 구성원은 가족장도 못 함" }
+  ],
+  "nudgeCooldown": [
+    { "lastReceivedAt": null,       "now": "08:05:00", "waitSeconds": 0,   "note": "NOTI-16 받은 적 없음" },
+    { "lastReceivedAt": "08:05:00", "now": "08:05:00", "waitSeconds": 600, "note": "NOTI-16" },
+    { "lastReceivedAt": "08:05:00", "now": "08:14:59", "waitSeconds": 1,   "note": "NOTI-16 10분 직전" },
+    { "lastReceivedAt": "08:05:00", "now": "08:15:00", "waitSeconds": 0,   "note": "NOTI-16 10분" },
+    { "lastReceivedAt": "08:05:00", "now": "08:15:01", "waitSeconds": 0,   "note": "NOTI-16 10분 직후" }
   ]
 }
