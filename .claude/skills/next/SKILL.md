@@ -10,6 +10,8 @@ argument-hint: "[티켓 번호]"
 
 사람은 티켓을 고르지 않는다. AI가 고르고, 고른 이유를 한 줄로 알린다(ADR-0013).
 
+여러 티켓을 사람 없이 병렬로 진행하려면 이 스킬이 아니라 `dispatch` 스킬을 쓴다. 이 스킬은 지금 대화에서 티켓 하나를 직접 한다.
+
 ## Workflow
 ### 1. 기본 브랜치 맞추기
 메인 폴더의 대화만 한다. `git rev-parse --git-dir`와 `git rev-parse --git-common-dir`가 다르면 워크트리이니 3으로 간다.
@@ -31,18 +33,18 @@ argument-hint: "[티켓 번호]"
 ### 4. 티켓 고르기
 번호를 받았으면 그 티켓이다. 아니면:
 1. `gh issue list --label ticket --state open --json number,title,labels,body --limit 100`
-2. `needs-human` 라벨, 다른 사람이 담당인 티켓은 뺀다.
+2. `needs-human`, `blocked`, `in-progress` 라벨이 있는 티켓은 뺀다.
 3. 본문의 `의존:`에 적힌 티켓이 모두 닫힌 것만 남긴다.
 4. 모음 티켓의 항목이 5개 이상이면 그것을 고른다.
 5. 남은 것 중 에픽 순서, 그 안에서 iOS → Android, 번호 순으로 첫 티켓을 고른다.
 6. 고를 티켓이 없으면 남은 티켓과 막힌 이유(의존, `needs-human`)를 알리고 멈춘다.
 
 ### 5. 시작
-1. `gh issue edit <번호> --add-assignee @me`
+1. `gh issue edit <번호> --add-assignee @me --add-label in-progress`
 2. 브랜치 이름을 `docs/project.md`의 규칙으로 정한다. 종류는 티켓 제목의 종류다.
 3. `git worktree add ../yakmeogeotgae-app-<번호> -b <브랜치> origin/main`
 4. `EnterWorktree`로 들어간다. 못 들어가면 경로를 알리고 멈춘다.
 5. "#번호 제목을 시작해요. (고른 이유 한 줄)"을 알리고 `work` 스킬을 따른다.
 
 ## 끝까지 계속
-사람이 "끝까지 계속"이라고 했으면, 티켓을 병합한 뒤 이 스킬을 처음부터 다시 따른다. 고를 티켓이 없거나, `work`가 멈추는 경우(`docs/guide/flow.md`)에 멈춘다. 티켓 사이에 일지를 남긴다.
+사람이 "끝까지 계속"이나 "알아서 다 해"라고 하면 `dispatch` 스킬을 `/loop /dispatch`로 돌린다.

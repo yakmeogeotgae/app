@@ -14,6 +14,7 @@
 | `docs/plan/` | 티켓 하나의 작업 목록과 구조 |
 | `docs/journal/` | 날짜별 작업 일지 |
 | `docs/troubleshooting/` | 원인을 찾기 어려웠던 문제의 기록 |
+| `docs/credentials.md` | 외부 키와 계정의 목록과 상태 (값은 적지 않음) |
 | `docs/shots/ios/` | 병합한 iOS 화면의 스크린샷. Android 티켓의 디자인 리뷰가 견준다 |
 | 원본 자료 | `docs/04-native-spec.md`, `docs/05-prompts.md`, `design/`, `dev-kit/`. 받은 자료라 고치지 않는다 |
 

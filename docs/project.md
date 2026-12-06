@@ -19,7 +19,9 @@
 - 도구: GitHub Issues (`yakmeogeotgae/app`). 에픽은 `epic` 라벨의 상위 이슈, 티켓은 그 하위 이슈다(모음 티켓은 에픽에 넣지 않는다).
 - 조회·등록: `gh issue list`, `gh issue view`. 에픽은 `gh issue create --label epic`, 티켓은 `gh issue create --label ticket` 뒤 상위 이슈에 하위 이슈로 붙인다. 양식은 `.github/ISSUE_TEMPLATE/task.md`다.
 - 플랫폼 라벨: `ios`, `android`, `both`
-- 사람이 있어야 하는 티켓의 라벨: `needs-human` (계정, 키, 비용)
+- 사람이 있어야 하는 티켓의 라벨: `needs-human` (유료 가입, 외부 배포)
+- 진행 상태 라벨: `in-progress` (세션이 작업 중), `blocked` (멈춤. 티켓 댓글에 이유)
+- 진행 현황: 고정 이슈 `docs: 진행 현황` (`dispatch` 스킬이 갱신)
 - PR과 연결: PR 본문의 `Closes #{티켓 번호}`
 - 완료 처리: 티켓은 PR이 병합되면 자동. 에픽은 하위 티켓이 모두 끝나면 AI가 닫는다.
 - 모음 티켓: 제목이 `chore: 자잘한 정리 모음`인 열린 티켓 (둘 이상이면 번호가 가장 큰 것). 새로 만들 때는 `gh issue create --label ticket`
@@ -30,7 +32,9 @@
 - 포맷: `swiftformat ios` (iOS), `./gradlew ktlintFormat` (Android, `android/`에서)
 - 스크린샷: `scripts/shot.sh <ios|android> <이름> <light|dark|large>` → `.review/shots/`
 - iOS 시뮬레이터: `iPhone 17` (iOS 27.2). 없으면 `scripts/check.sh`가 가장 최신의 iPhone을 고른다.
-- Android 에뮬레이터: `yak_pixel` (Pixel 9, Android 17, API 37). 켜기: `emulator -avd yak_pixel -no-window -no-audio &`
+- Android 에뮬레이터: `yak_pixel` (Pixel 9, Android 17, API 37). 켜기: `emulator -avd yak_pixel -port <포트> -no-window -no-audio -read-only &`
+- 병렬 세션의 기기: `scripts/devices.sh <ios|android> <슬롯>` → `.review/device.env` (시뮬레이터 `yak-ios-1`, `yak-ios-2`)
+- 외부 키와 계정: `docs/credentials.md`
 
 ## Git
 - 원격: https://github.com/yakmeogeotgae/app (공개)

@@ -1,0 +1,27 @@
+# 외부 키와 계정
+
+앱이 쓰는 외부 키와 계정의 목록이다. 값은 여기 적지 않는다. 사람이 키를 발급하면 "넣는 곳"에 넣고 상태를 `실제`로 바꾼다.
+
+- AI는 키가 없어도 임시 값으로 개발을 **반드시** 이어 가야 한다. 임시 값으로 빌드와 테스트가 통과해야 한다(사람이 2026-12-06에 정함).
+- AI는 임시 값을 쓰는 곳을 만들면 이 표에 **반드시** 한 줄 더해야 한다.
+- AI는 실제 키의 값을 저장소, 이슈, PR, 로그에 **절대** 남겨서는 안 된다. 실제 값은 저장소 밖의 파일과 GitHub Secrets에만 둔다.
+- 임시 값은 `PLACEHOLDER_`로 시작한다. 릴리스 빌드는 임시 값이 남아 있으면 **반드시** 실패해야 한다.
+
+| 이름 | 쓰는 곳 | 발급하는 곳 | 넣는 곳 | 비용 | 상태 |
+|---|---|---|---|---|---|
+| 카카오 네이티브 앱 키 | 두 앱의 카카오 로그인 | Kakao Developers 앱 설정 | iOS `ios/Config/Secrets.xcconfig`, Android `android/secrets.properties` (둘 다 Git 밖), CI는 Secrets `KAKAO_NATIVE_APP_KEY` | 무료 | 아직 없음 |
+| Apple Developer Team ID | iOS 서명, Sign in with Apple, App Group, Keychain 접근 그룹 | Apple Developer Program (연 99달러) | `ios/Config/Secrets.xcconfig` `DEVELOPMENT_TEAM` | 유료 | 아직 없음 |
+| Sign in with Apple Services ID | Android의 Apple 웹 로그인 | Apple Developer | 백엔드 설정, Android `secrets.properties` | Apple Developer에 포함 | 아직 없음 |
+| Firebase iOS 설정 (`GoogleService-Info.plist`) | iOS 푸시 | Firebase 콘솔 | `ios/App/Resources/` (Git 밖) | 무료 | 아직 없음 |
+| Firebase Android 설정 (`google-services.json`) | Android 푸시 | Firebase 콘솔 | `android/app/` (Git 밖) | 무료 | 아직 없음 |
+| APNs 인증 키 (`.p8`) | FCM이 iOS로 보내는 푸시 | Apple Developer | Firebase 콘솔에 올림 | Apple Developer에 포함 | 아직 없음 |
+| 백엔드 주소 | 실제 API | 백엔드 배포 | 빌드 설정 `API_BASE_URL` | | 아직 없음 |
+| Android 업로드 키스토어 | Play 업로드 서명 | 직접 만듦 (`keytool`) | Git 밖, CI는 Secrets | 무료 | 아직 없음 |
+| Google Play Console 계정 | Android 배포 | Google Play Console (1회 25달러) | | 유료 | 아직 없음 |
+
+## 사람이 할 일
+에픽 10을 끝까지 하려면 사람이 아래를 해야 한다. 그 전까지 에픽 10의 티켓은 임시 값으로 연결 코드까지만 하고 병합한다.
+
+1. Apple Developer Program 가입 (유료)
+2. Google Play Console 가입 (유료)
+3. Kakao Developers와 Firebase 프로젝트 만들기 (무료). 가입만 해 두면 키 발급과 등록은 AI가 안내를 따라 한다.
