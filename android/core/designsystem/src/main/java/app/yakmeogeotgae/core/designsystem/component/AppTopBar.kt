@@ -39,6 +39,12 @@ enum class AppTopBarLeading(
     Close(AppIcons.x, R.string.common_close),
 }
 
+/** 앱 바 오른쪽 글자 행동의 색. 건너뛰기처럼 약한 행동은 sub다(B3-PetRegister `나중에 할게요`). iOS와 같다. */
+enum class AppTopBarActionStyle {
+    Accent,
+    Sub,
+}
+
 /**
  * 앱 바 (14-components.md 8절). 기본 `TopAppBar` 대신 직접 그린다.
  * 높이 48, 왼쪽 뒤로·닫기 아이콘 24, 가운데 제목 16.5/700(+부제 11.5), 오른쪽 accent 글자 행동.
@@ -51,6 +57,7 @@ fun AppTopBar(
     leading: AppTopBarLeading? = AppTopBarLeading.Back,
     onLeading: () -> Unit = {},
     actionTitle: String? = null,
+    actionStyle: AppTopBarActionStyle = AppTopBarActionStyle.Accent,
     onAction: () -> Unit = {},
 ) {
     val colors = YakTheme.colors
@@ -90,7 +97,13 @@ fun AppTopBar(
                         .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onAction),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = actionTitle, style = AppType.buttonInline, color = colors.accent)
+                Text(
+                    text = actionTitle,
+                    style = AppType.buttonInline,
+                    color = if (actionStyle == AppTopBarActionStyle.Accent) colors.accent else colors.sub,
+                    // 글자 끝을 화면 여백 20에 맞춘다(바의 안쪽 8 + 12). 시안 B3
+                    modifier = Modifier.padding(horizontal = Space.s12),
+                )
             }
         }
     }
