@@ -5,8 +5,12 @@ dir=$(cd "$(dirname "$0")" && pwd)
 script="$dir/check-release-team.sh"
 failed=0
 
-expect() { # 기대(pass|fail) 구성 팀 설명
-  if CONFIGURATION=$2 DEVELOPMENT_TEAM=$3 sh "$script" >/dev/null 2>&1; then got=pass; else got=fail; fi
+TERMS=https://example.com/terms
+PRIVACY=https://example.com/privacy
+
+expect() { # 기대(pass|fail) 구성 팀 설명 [약관 주소] [개인정보 주소]
+  if CONFIGURATION=$2 DEVELOPMENT_TEAM=$3 YAK_TERMS_URL=${5-$TERMS} YAK_PRIVACY_URL=${6-$PRIVACY} \
+    sh "$script" >/dev/null 2>&1; then got=pass; else got=fail; fi
   if [ "$got" != "$1" ]; then
     echo "실패: $4 (기대 $1, 결과 $got)"
     failed=1
@@ -17,6 +21,11 @@ expect fail Release "" "Release에 Team ID가 비었으면 빌드가 실패한�
 expect fail Release PLACEHOLDER_TEAM_ID "Release에 임시 Team ID가 있으면 빌드가 실패한다"
 expect pass Release ABCDE12345 "Release에 실제 Team ID가 있으면 빌드가 통과한다"
 expect pass Debug "" "Debug는 Team ID가 비어도 빌드가 통과한다"
+# 약관 주소 [#17]
+expect fail Release ABCDE12345 "Release에 임시 약관 주소가 있으면 빌드가 실패한다" PLACEHOLDER_TERMS_URL
+expect fail Release ABCDE12345 "Release에 임시 개인정보 주소가 있으면 빌드가 실패한다" "$TERMS" PLACEHOLDER_PRIVACY_URL
+expect fail Release ABCDE12345 "Release에 약관 주소가 비었으면 빌드가 실패한다" ""
+expect pass Debug "" "Debug는 임시 약관 주소로도 빌드가 통과한다" PLACEHOLDER_TERMS_URL PLACEHOLDER_PRIVACY_URL
 
 # 앱 타깃의 빌드 단계에 검사가 붙어 있어야 한다.
 # inputFiles 줄이 아니라 실행하는 줄을 찾는다.

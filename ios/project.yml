@@ -55,6 +55,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         YakAppGroupID: $(YAK_APP_GROUP_ID)
         YakKeychainAccessGroup: $(YAK_KEYCHAIN_ACCESS_GROUP)
+        YakTermsURL: $(YAK_TERMS_URL)
+        YakPrivacyURL: $(YAK_PRIVACY_URL)
     entitlements:
       path: App/Yakmeogeotgae.entitlements
       properties:
