@@ -10,14 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -163,7 +160,7 @@ fun FamilyContent(
         modifier
             .fillMaxSize()
             .background(YakTheme.colors.page)
-            .windowInsetsPadding(WindowInsets.statusBars)
+            // 상태 바 여백은 탭 화면의 Scaffold가 준다.
             .testTag("FamilyScreen"),
     ) {
         FamilyHeader(name = state.familyName, onFamilyTap = onFamilyTap)
