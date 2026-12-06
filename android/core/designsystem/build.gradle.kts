@@ -46,14 +46,21 @@ ktlint {
 }
 
 dependencies {
+    // 덮개 창의 상태 바 아이콘 색(WindowCompat)
+    implementation(libs.androidx.core.ktx)
     api(platform(libs.compose.bom))
     api(libs.compose.ui)
     api(libs.compose.foundation)
     api(libs.compose.material3)
     api(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
+    // 부품 갤러리(src/debug)의 시스템 뒤로 가기
+    debugImplementation(libs.androidx.activity.compose)
+    debugImplementation(libs.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

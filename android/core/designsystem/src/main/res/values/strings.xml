@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 부품 안의 고정 문구. 키 이름은 iOS YakDesign Localizable.xcstrings와 같다(architecture.md). -->
+<resources>
+    <string name="dose_give">먹였어요</string>
+    <string name="dose_nudge">잔소리</string>
+    <string name="dose_wait_from">%1$s부터</string>
+    <string name="dose_wait_record">기록할 수 있어요</string>
+    <string name="dose_missed">놓침</string>
+    <string name="badge_done">먹임</string>
+    <string name="badge_skip">건너뜀</string>
+    <string name="badge_miss">놓침</string>
+    <string name="fold_expand">펼치기</string>
+    <string name="fold_collapse">접기</string>
+    <string name="common_back">뒤로</string>
+    <string name="common_close">닫기</string>
+</resources>

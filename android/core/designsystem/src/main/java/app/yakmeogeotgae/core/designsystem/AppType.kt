@@ -9,6 +9,8 @@
 package app.yakmeogeotgae.core.designsystem
 
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -23,13 +25,20 @@ val Pretendard = FontFamily(
     Font(R.font.pretendard_extrabold, FontWeight.ExtraBold), // 800 (900은 쓰지 않아요)
 )
 
-/** 자간: 기본 -1%, 800 제목 -3%, 큰 제목 -4% */
+/**
+ * 자간: 기본 -1%, 800 제목 -3%, 큰 제목 -4%
+ * 한글은 띄어쓰기에서 줄을 바꾼다(iOS와 시안처럼). 구 단위 줄바꿈은 Android 13 이상에서 동작하고, 그 아래는 글자 단위다.
+ * (#14에서 앱 사본에 더함. dev-kit 원본에는 없어 모음 티켓에 적었다)
+ */
 private fun style(size: TextUnit, weight: FontWeight, tracking: Float = -0.01f) = TextStyle(
     fontFamily = Pretendard,
     fontWeight = weight,
     fontSize = size,
     letterSpacing = tracking.em,
     fontFeatureSettings = "tnum",
+    lineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase),
+    // 구 단위 줄바꿈은 글자의 언어가 한국어일 때만 듣는다. 앱 글자는 모두 한국어라 기기 언어와 상관없이 정한다.
+    localeList = LocaleList("ko-KR"),
 )
 
 object AppType {
