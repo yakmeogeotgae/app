@@ -44,3 +44,49 @@ public enum ApiError: Error, Sendable, Equatable {
     /// 5xx
     case server
 }
+
+/// 투약 기록, 건너뛴 사유, 회원 ID를 로그에 남기지 않는다(architecture.md 보안의 기본). Android `toString`과 같다.
+extension ApiConflict: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    public var description: String {
+        switch self {
+        case .alreadyRecorded: "alreadyRecorded"
+        case .stale: "stale"
+        }
+    }
+
+    public var debugDescription: String {
+        description
+    }
+
+    /// `dump`와 `Mirror`도 연관 값을 펼치지 않는다.
+    public var customMirror: Mirror {
+        Mirror(self, children: [:])
+    }
+}
+
+extension ApiError: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    public var description: String {
+        switch self {
+        case .badRequest: "ApiError.badRequest"
+        case .unauthorized: "ApiError.unauthorized"
+        case .forbidden: "ApiError.forbidden"
+        case .notFound: "ApiError.notFound"
+        case let .conflict(conflict): "ApiError.conflict(\(conflict))"
+        case .alreadySignedUp: "ApiError.alreadySignedUp"
+        case .familyBanned: "ApiError.familyBanned"
+        case .inviteLimited: "ApiError.inviteLimited"
+        case .petNameDuplicated: "ApiError.petNameDuplicated"
+        case let .nudgeCooldown(waits): "ApiError.nudgeCooldown(\(waits.count))"
+        case .server: "ApiError.server"
+        }
+    }
+
+    public var debugDescription: String {
+        description
+    }
+
+    /// `dump`와 `Mirror`도 연관 값을 펼치지 않는다.
+    public var customMirror: Mirror {
+        Mirror(self, children: [:])
+    }
+}

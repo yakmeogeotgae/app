@@ -44,17 +44,35 @@ struct ToastCenterTests {
     }
 
     @Test("행동 글자를 누르면 그 행동을 부르고 토스트를 닫는다")
-    func actionRunsAndDismisses() {
+    func actionRunsAndDismisses() throws {
         var undone = 0
         let center = ToastCenter(sleep: { _ in throw CancellationError() })
         center.show(AppToastItem(icon: .check, message: "콩이 처방을 끝냈어요", action: .init(title: "되돌리기", isUndo: true) {
             undone += 1
         }))
 
-        center.performAction()
+        let item = try #require(center.current)
+        center.performAction(id: item.id)
 
         #expect(undone == 1)
         #expect(center.current == nil)
+    }
+
+    @Test("새 토스트로 바뀌어 내려가는 앞 토스트의 행동을 누르면 무시하고 새 토스트를 남긴다 [#46]")
+    func staleActionIgnored() {
+        var undone = 0
+        let center = ToastCenter(sleep: { _ in throw CancellationError() })
+        let old = AppToastItem(icon: .check, message: "콩이 심장약을 먹였어요", action: .init(title: "되돌리기", isUndo: true) {
+            undone += 1
+        })
+        let new = AppToastItem(icon: .copy, message: "초대 코드를 복사했어요")
+
+        center.show(old)
+        center.show(new)
+        center.performAction(id: old.id)
+
+        #expect(undone == 0)
+        #expect(center.current?.id == new.id)
     }
 }
 

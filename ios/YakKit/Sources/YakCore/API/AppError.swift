@@ -41,3 +41,27 @@ public enum AppError: Error, Sendable, Equatable {
         .cannotFindHost, .dnsLookupFailed, .dataNotAllowed, .internationalRoamingOff,
     ]
 }
+
+/// 투약 기록과 회원 ID를 로그에 남기지 않는다(architecture.md 보안의 기본). Android `toString`과 같다.
+extension AppError: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    public var description: String {
+        switch self {
+        case let .conflict(conflict): "AppError.conflict(\(conflict))"
+        case let .cooldown(waits): "AppError.cooldown(\(waits.count))"
+        case .forbidden: "AppError.forbidden"
+        case .notFound: "AppError.notFound"
+        case .unauthorized: "AppError.unauthorized"
+        case .offline: "AppError.offline"
+        case .server: "AppError.server"
+        }
+    }
+
+    public var debugDescription: String {
+        description
+    }
+
+    /// `dump`와 `Mirror`도 연관 값을 펼치지 않는다.
+    public var customMirror: Mirror {
+        Mirror(self, children: [:])
+    }
+}

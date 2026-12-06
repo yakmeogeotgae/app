@@ -25,10 +25,10 @@ class InputRulesTest {
 
     @Test
     fun `글자 수는 최대를 넘을 때만 빨강이고 다른 입력 오류는 색을 바꾸지 않는다 #19 AC-18`() {
-        assertFalse(FieldCounter(count = 2, limit = 30).isWarning(hasError = true))
-        assertFalse(FieldCounter(count = 30, limit = 30).isWarning(hasError = false))
-        assertTrue(FieldCounter(count = 31, limit = 30).isWarning(hasError = false))
-        assertTrue(FieldCounter(count = 31, limit = 30).isWarning(hasError = true))
+        assertFalse(FieldCounter(count = 2, limit = 30).isOver)
+        assertFalse(FieldCounter(count = 29, limit = 30).isOver)
+        assertFalse(FieldCounter(count = 30, limit = 30).isOver)
+        assertTrue(FieldCounter(count = 31, limit = 30).isOver)
     }
 
     @Test
@@ -82,5 +82,11 @@ class InputRulesTest {
         }
         assertEquals(11, TimeWheelIndex.hour(LocalTime.of(0, 0)))
         assertEquals(1, TimeWheelIndex.period(LocalTime.of(12, 0)))
+    }
+
+    @Test
+    fun `꺼진 칩을 누르면 selection 햅틱이 울리고 켜진 칩을 다시 누르면 울리지 않는다 #46 12-motion 1절`() {
+        assertTrue(ChoiceChipRules.playsHaptic(isSelected = false))
+        assertFalse(ChoiceChipRules.playsHaptic(isSelected = true))
     }
 }

@@ -8,7 +8,10 @@ sealed interface ApiConflict {
     /** 이미 기록됨. 먼저 기록한 사람, 시각, 먹임인지 건너뜀인지를 담는다(DOSE-3, DOSE-4) */
     data class AlreadyRecorded(
         val record: DoseRecord,
-    ) : ApiConflict
+    ) : ApiConflict {
+        /** 투약 기록과 회원 ID를 로그에 남기지 않는다(architecture.md 보안의 기본). iOS `ApiConflict.description`과 같다. */
+        override fun toString(): String = "AlreadyRecorded"
+    }
 
     /** 그사이 바뀜. 화면은 새로 불러온다 */
     data object Stale : ApiConflict

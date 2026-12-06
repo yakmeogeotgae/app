@@ -94,10 +94,16 @@ struct InputRulesTests {
 
     @Test("글자 수는 최대를 넘었을 때만 빨강이고, 문자 오류나 빈 값에서는 빨강이 아니다 [#17 AC-17·18·19, 10-exceptions 1절]")
     func counterWarning() {
-        #expect(FieldCounter(count: 31, limit: 30).isWarning(hasError: false))
-        #expect(FieldCounter(count: 31, limit: 30).isWarning(hasError: true))
-        #expect(!FieldCounter(count: 30, limit: 30).isWarning(hasError: false))
-        #expect(!FieldCounter(count: 3, limit: 30).isWarning(hasError: true))
-        #expect(!FieldCounter(count: 0, limit: 30).isWarning(hasError: true))
+        #expect(FieldCounter(count: 31, limit: 30).isOver)
+        #expect(!FieldCounter(count: 30, limit: 30).isOver)
+        #expect(!FieldCounter(count: 29, limit: 30).isOver)
+        #expect(!FieldCounter(count: 3, limit: 30).isOver)
+        #expect(!FieldCounter(count: 0, limit: 30).isOver)
+    }
+
+    @Test("꺼진 칩을 누르면 selection 햅틱이 울리고 켜진 칩을 다시 누르면 울리지 않는다 [#46, 12-motion 1절]")
+    func chipHaptic() {
+        #expect(ChoiceChipRules.playsHaptic(isSelected: false))
+        #expect(!ChoiceChipRules.playsHaptic(isSelected: true))
     }
 }

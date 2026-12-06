@@ -13,7 +13,12 @@ public struct ChoiceChip: View {
     }
 
     public var body: some View {
-        Button(action: action) {
+        Button {
+            if ChoiceChipRules.playsHaptic(isSelected: isSelected) {
+                Haptic.selection.play()
+            }
+            action()
+        } label: {
             Text(title)
                 .appFont(AppFont.banner)
                 .foregroundStyle(isSelected ? AppColor.accent : AppColor.text)
@@ -29,6 +34,14 @@ public struct ChoiceChip: View {
         }
         .buttonStyle(PressScaleStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// 칩의 햅틱 규칙. Android `ChoiceChipRules`와 같다.
+enum ChoiceChipRules {
+    /// 다른 칩으로 바꾸면 selection 햅틱 (12-motion 1절 "피커·칩 바꾸기"). 켜진 칩을 다시 누르면 울리지 않는다.
+    static func playsHaptic(isSelected: Bool) -> Bool {
+        !isSelected
     }
 }
 

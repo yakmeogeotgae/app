@@ -30,6 +30,12 @@ import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.pressScale
 import app.yakmeogeotgae.core.designsystem.rememberHaptic
 
+/** 칩의 햅틱 규칙. iOS `ChoiceChipRules`와 같다. */
+internal object ChoiceChipRules {
+    /** 다른 칩으로 바꾸면 selection 햅틱 (12-motion 1절 "피커·칩 바꾸기"). 켜진 칩을 다시 누르면 울리지 않는다. */
+    fun playsHaptic(isSelected: Boolean): Boolean = !isSelected
+}
+
 /**
  * 고르는 칩 (14-components.md 5절). Material `FilterChip` 대신 직접 그린다.
  * 꺼짐 soft/text, 켜짐 tint/accent + accent 1.5 테두리. 누를 곳은 44 높이다.
@@ -55,7 +61,7 @@ fun ChoiceChip(
                     indication = null,
                     role = Role.RadioButton,
                     onClick = {
-                        if (!isSelected) haptic(Haptic.Selection)
+                        if (ChoiceChipRules.playsHaptic(isSelected)) haptic(Haptic.Selection)
                         onClick()
                     },
                 ),

@@ -48,11 +48,9 @@ data class FieldCounter(
     val limit: Int,
 ) {
     val text: String get() = "$count/$limit"
-    val isOver: Boolean get() = count > limit
 
-    /** 글자 수를 빨강으로 보일지. 최대를 넘었을 때만이다. 다른 입력 오류(빈 값, 문자)는 글자 수 색을 바꾸지 않는다(10-exceptions 1절). */
-    @Suppress("UNUSED_PARAMETER")
-    fun isWarning(hasError: Boolean): Boolean = isOver
+    /** 최대를 넘었는지. 넘었을 때만 글자 수가 빨강이다. 다른 입력 오류(빈 값, 문자)는 글자 수 색을 바꾸지 않는다(10-exceptions 1절). */
+    val isOver: Boolean get() = count > limit
 
     companion object {
         /**
@@ -186,7 +184,7 @@ private fun Footer(
             Text(
                 text = counter.text,
                 style = AppType.badge,
-                color = if (counter.isWarning(hasError = error != null)) colors.miss else colors.hint,
+                color = if (counter.isOver) colors.miss else colors.hint,
                 textAlign = TextAlign.End,
                 modifier = Modifier.padding(start = Space.s4),
             )
