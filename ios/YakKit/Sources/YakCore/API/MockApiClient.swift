@@ -16,8 +16,6 @@ public actor MockApiClient: ApiClient {
     private var seed: MockData.Seed
     /// 받는 사람마다 마지막으로 잔소리를 받은 시각(NOTI-16). 목은 가족이 하나다.
     private var lastNudgeReceivedAt: [String: Date] = [:]
-    /// 가족 ID별 차단된 회원(FAM-14)
-    private var bannedMembers: [String: Set<String>] = [:]
     /// 회원별 확인하지 않은 내보내짐 안내(NOTI-6)
     private var notices: [String: [RemovalNotice]] = [:]
     /// 회원별 최근 틀린 코드 입력 시각과 풀리는 시각(FAM-21, 백엔드 spec 63)
@@ -97,14 +95,16 @@ public actor MockApiClient: ApiClient {
         return seed.pets.filter { $0.familyId == familyId }
     }
 
+    /// 약과 처방은 콩이네에만 있다. 다른 가족은 빈 목록이다.
     public func medications(familyId: String) throws -> [Medication] {
-        try requireFamily(familyId)
-        return seed.medications
+        try requireMember(of: familyId)
+        return seed.medications.filter { $0.familyId == familyId }
     }
 
     public func prescriptions(familyId: String) throws -> [Prescription] {
-        try requireFamily(familyId)
-        return seed.prescriptions
+        try requireMember(of: familyId)
+        let petIds = Set(seed.pets.filter { $0.familyId == familyId }.map(\.id))
+        return seed.prescriptions.filter { petIds.contains($0.petId) }
     }
 
     public func doses(familyId: String, date: LocalDate) throws -> [Dose] {
@@ -116,9 +116,26 @@ public actor MockApiClient: ApiClient {
             .map { withCurrentStatus($0, now: now) }
     }
 
+    /// 가족장만 본다. 만료된 코드는 nil이다(FAM-9, 백엔드 spec 89 AC-2).
     public func invite(familyId: String) throws -> Invite? {
+        try failIfSimulated()
+        try requireLeader(of: familyId)
+        return usableCode(of: familyId).flatMap { _ in seed.invites[familyId] }
+    }
+
+    public func members(familyId: String) throws -> [FamilyMember] {
+        try failIfSimulated()
         try requireMember(of: familyId)
-        return seed.invites[familyId]
+        guard let family = seed.families.first(where: { $0.id == familyId }) else { throw ApiError.notFound }
+        return family.members.map { member in
+            FamilyMember(
+                id: member.id,
+                nickname: member.nickname,
+                icon: member.icon,
+                leader: member.id == family.leaderId,
+                joinedAt: seed.joinedAt[familyId]?[member.id]
+            )
+        }
     }
 
     // MARK: - 기록
@@ -292,20 +309,83 @@ public actor MockApiClient: ApiClient {
         notices[currentMemberId]?.remove(at: index)
     }
 
+    // MARK: - 가족 관리 (가족장)
+
+    /// 영문 대문자와 숫자 6자리, 24시간 동안 쓴다. 이전 코드는 바로 쓸 수 없다(FAM-5, FAM-11, FAM-12).
+    public func createInvite(familyId: String) throws -> Invite {
+        try failIfSimulated()
+        try requireLeader(of: familyId)
+        let used = Set(seed.invites.values.map(\.code))
+        var code: String
+        repeat {
+            code = String((0 ..< 6).compactMap { _ in Self.codeCharacters.randomElement() })
+        } while used.contains(code)
+        let invite = Invite(code: code, expiresAt: clock.now.addingTimeInterval(Self.inviteLifetime))
+        seed.invites[familyId] = invite
+        return invite
+    }
+
+    /// 내보내면 차단하고 안내를 남긴다. 가족장 자신은 409다(FAM-14, 백엔드 spec 62 AC-1~AC-3).
+    public func removeMember(familyId: String, memberId: String) throws {
+        try failIfSimulated()
+        try requireLeader(of: familyId)
+        guard memberId != currentMemberId else { throw ApiError.conflict(.stale) }
+        guard let family = seed.families.first(where: { $0.id == familyId }),
+              family.members.contains(where: { $0.id == memberId })
+        else { throw ApiError.notFound }
+        remove(memberId, from: familyId)
+    }
+
+    public func bans(familyId: String) throws -> [BannedMember] {
+        try failIfSimulated()
+        try requireLeader(of: familyId)
+        return (seed.bans[familyId] ?? []).compactMap { ban in
+            seed.members.first { $0.id == ban.memberId }.map {
+                BannedMember(id: $0.id, nickname: $0.nickname, icon: $0.icon, bannedAt: ban.bannedAt)
+            }
+        }
+    }
+
+    /// 풀어도 구성원이 되지 않는다. 차단되지 않은 회원은 404다(FAM-15, 백엔드 spec 62 AC-9·AC-10).
+    public func unban(familyId: String, memberId: String) throws {
+        try failIfSimulated()
+        try requireLeader(of: familyId)
+        guard let index = seed.bans[familyId]?.firstIndex(where: { $0.memberId == memberId }) else {
+            throw ApiError.notFound
+        }
+        seed.bans[familyId]?.remove(at: index)
+    }
+
     // MARK: - 테스트와 디버그
 
     /// 지금 회원을 그 가족에서 내보낸 것처럼 만든다. 차단하고 안내를 남긴다(FAM-14, NOTI-6).
     public func simulateRemoval(familyId: String) {
-        guard let index = seed.families.firstIndex(where: { $0.id == familyId }) else { return }
+        remove(currentMemberId, from: familyId)
+    }
+
+    /// 로그인한 회원을 바꾼다. 내보내진 회원의 안내나 다시 참여를 확인하려고 쓴다.
+    public func switchMember(to memberId: String) {
+        currentMemberId = memberId
+    }
+
+    /// 콩이네를 태풍 혼자, 반려동물 없음, 초대 코드 없음으로 만든다(App-5-FamilyNew).
+    public func simulateFreshFamily() {
+        guard let index = seed.families.firstIndex(where: { $0.id == MockData.ID.family }) else { return }
         let family = seed.families[index]
         seed.families[index] = Family(
             id: family.id,
             name: family.name,
             leaderId: family.leaderId,
-            members: family.members.filter { $0.id != currentMemberId }
+            members: family.members.filter { $0.id == family.leaderId }
         )
-        bannedMembers[familyId, default: []].insert(currentMemberId)
-        notices[currentMemberId, default: []].append(RemovalNotice(familyId: familyId, familyName: family.name))
+        seed.pets.removeAll { $0.familyId == family.id }
+        seed.invites[family.id] = nil
+        seed.bans[family.id] = nil
+    }
+
+    /// 그 가족의 초대 코드를 정한다. 시안의 코드와 남은 시간을 재현한다(App-5-Family).
+    public func simulateInvite(familyId: String, code: String, expiresAt: Date) {
+        seed.invites[familyId] = Invite(code: code, expiresAt: expiresAt)
     }
 
     /// 로그인, 가입, 가족 읽기가 던질 오류. nil이면 정상으로 돌아간다.
@@ -374,7 +454,29 @@ public actor MockApiClient: ApiClient {
     }
 
     private func isBanned(from familyId: String) -> Bool {
-        bannedMembers[familyId]?.contains(currentMemberId) == true
+        seed.bans[familyId]?.contains { $0.memberId == currentMemberId } == true
+    }
+
+    /// 가족장이 아니면 403, 구성원이 아니면 404다(FAM-9, 백엔드 spec 62 AC-4·AC-5).
+    private func requireLeader(of familyId: String) throws {
+        try requireMember(of: familyId)
+        guard seed.families.first(where: { $0.id == familyId })?.leaderId == currentMemberId else {
+            throw ApiError.forbidden
+        }
+    }
+
+    /// 구성원에서 빼고 차단하고 안내를 남긴다(FAM-14, NOTI-6).
+    private func remove(_ memberId: String, from familyId: String) {
+        guard let index = seed.families.firstIndex(where: { $0.id == familyId }) else { return }
+        let family = seed.families[index]
+        seed.families[index] = Family(
+            id: family.id,
+            name: family.name,
+            leaderId: family.leaderId,
+            members: family.members.filter { $0.id != memberId }
+        )
+        seed.bans[familyId, default: []].append(MockData.Ban(memberId: memberId, bannedAt: clock.now))
+        notices[memberId, default: []].append(RemovalNotice(familyId: familyId, familyName: family.name))
     }
 
     /// 지금 쓸 수 있는 그 가족의 코드. 만료됐으면 nil이다(FAM-5).
@@ -406,6 +508,10 @@ public actor MockApiClient: ApiClient {
         inviteBlockedUntil[currentMemberId] = until
         return .inviteLimited(until: until)
     }
+
+    /// FAM-5: 24시간
+    private static let inviteLifetime: TimeInterval = 24 * 3600
+    private static let codeCharacters = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
 
     /// FAM-21: 10분 동안 5번
     private static let inviteWindow: TimeInterval = 10 * 60

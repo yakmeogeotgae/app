@@ -14,6 +14,8 @@ public enum MockData {
         public static let sister = "member-sister"
         public static let mom = "member-mom"
         public static let dad = "member-dad"
+        /// 콩이네에서 내보내진 회원(G8-Blocked)
+        public static let minsu = "member-minsu"
         /// 목에서 가입으로 생기는 회원
         public static let newMember = "m-new"
 
@@ -64,6 +66,15 @@ public enum MockData {
         var doses: [Dose]
         /// 가족 ID별 초대 코드
         var invites: [String: Invite]
+        /// 가족 ID별, 회원 ID별 참여 시각
+        var joinedAt: [String: [String: Date]]
+        /// 가족 ID별 차단된 회원. 내보낸 순서다(FAM-14)
+        var bans: [String: [Ban]]
+    }
+
+    struct Ban: Equatable {
+        let memberId: String
+        let bannedAt: Date
     }
 
     static func seed(now: Date) -> Seed {
@@ -72,12 +83,17 @@ public enum MockData {
             today.at(LocalTime(hour: hour, minute: minute))
         }
 
+        // 아이콘은 App-5-Family 시안의 것이다.
         let members = [
-            Member(id: ID.taepung, nickname: "태풍", icon: "sun"),
-            Member(id: ID.sister, nickname: "누나", icon: "flower"),
-            Member(id: ID.mom, nickname: "엄마", icon: "heart"),
+            Member(id: ID.taepung, nickname: "태풍", icon: "cloud"),
+            Member(id: ID.sister, nickname: "누나", icon: "sun"),
+            Member(id: ID.mom, nickname: "엄마", icon: "flower"),
             Member(id: ID.dad, nickname: "아빠", icon: "leaf"),
         ]
+        let minsu = Member(id: ID.minsu, nickname: "민수", icon: "star")
+        func daysAgo(_ days: Int) -> Date {
+            today.adding(days: -days).at(LocalTime(hour: 10, minute: 0))
+        }
         let family = Family(id: ID.family, name: "콩이네", leaderId: ID.taepung, members: members)
         let studio = Family(id: ID.studio, name: "자취방", leaderId: ID.mom, members: [members[2], members[0]])
         let parents = Family(id: ID.parents, name: "본가", leaderId: ID.dad, members: [members[3]])
@@ -196,7 +212,7 @@ public enum MockData {
         ]
 
         return Seed(
-            members: members,
+            members: members + [minsu],
             families: [family, studio, parents],
             pets: pets,
             medications: medications,
@@ -206,7 +222,15 @@ public enum MockData {
                 ID.family: Invite(code: Code.kongine, expiresAt: now.addingTimeInterval(18 * 3600)),
                 ID.studio: Invite(code: Code.studioExpired, expiresAt: now.addingTimeInterval(-3600)),
                 ID.parents: Invite(code: Code.parents, expiresAt: now.addingTimeInterval(20 * 3600)),
-            ]
+            ],
+            // 아빠의 콩이네 참여는 G9-MemberMenu 시안의 11월 20일(시안 시각의 14일 전)이다.
+            joinedAt: [
+                ID.family: [ID.taepung: daysAgo(60), ID.sister: daysAgo(45), ID.mom: daysAgo(30), ID.dad: daysAgo(14)],
+                ID.studio: [ID.mom: daysAgo(90), ID.taepung: daysAgo(80)],
+                ID.parents: [ID.dad: daysAgo(100)],
+            ],
+            // 민수는 G8-Blocked 시안의 12월 1일(시안 시각의 3일 전)에 내보내졌다.
+            bans: [ID.family: [Ban(memberId: ID.minsu, bannedAt: daysAgo(3))]]
         )
     }
 }
