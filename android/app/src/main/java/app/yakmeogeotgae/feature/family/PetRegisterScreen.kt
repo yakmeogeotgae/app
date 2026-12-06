@@ -1,5 +1,6 @@
 package app.yakmeogeotgae.feature.family
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -99,7 +100,8 @@ fun PetRegisterContent(
             .testTag("PetRegisterScreen"),
     ) {
         if (state.showsBack) {
-            // 가족 탭에서 열었다(#35 AC-19). 등록하는 중에는 돌아가지 않는다.
+            // 가족 탭에서 열었다(#35 AC-19). 등록하는 중에는 앱 바와 시스템 뒤로 가기 모두 돌아가지 않는다.
+            BackHandler(enabled = state.isSubmitting) {}
             AppTopBar(
                 title = "",
                 onLeading = { if (!state.isSubmitting) onBack() },

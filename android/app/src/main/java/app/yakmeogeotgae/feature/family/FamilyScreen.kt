@@ -100,9 +100,11 @@ fun FamilyScreen(
         onPetRegister = onPetRegister,
         modifier = modifier,
     )
-    val menu = state.menu
-    AppSheet(isPresented = menu != null, onDismiss = { viewModel.onAction(FamilyAction.CloseMenu) }) {
-        if (menu != null) {
+    // 시트가 닫히며 내려가는 동안에도 마지막 내용을 그린다. 상태가 아닌 보관함이라 써도 다시 그리지 않는다.
+    val lastMenu = remember { MenuHolder() }
+    state.menu?.let { lastMenu.item = it }
+    AppSheet(isPresented = state.menu != null, onDismiss = { viewModel.onAction(FamilyAction.CloseMenu) }) {
+        lastMenu.item?.let { menu ->
             MemberMenuSheet(
                 item = menu,
                 familyName = state.familyName,
@@ -112,6 +114,10 @@ fun FamilyScreen(
         }
     }
     FamilyDialogHost(dialog = state.dialog, onAction = viewModel::onAction)
+}
+
+private class MenuHolder {
+    var item: MemberMenuItem? = null
 }
 
 /** 뷰모델이 정한 토스트를 띄우고 띄웠다고 알린다. */
@@ -138,7 +144,8 @@ internal fun FamilyTabToast.toItem(
     when (val message = message) {
         FamilyTabToastMessage.Copied -> AppToastItem(AppIcons.check, resources.getString(R.string.family_tab_invite_copied))
         is FamilyTabToastMessage.Kicked -> AppToastItem(AppIcons.check, resources.getString(R.string.kick_done_toast, message.nameObject))
-        FamilyTabToastMessage.Forbidden -> AppToastItem(AppIcons.info, resources.getString(R.string.error_forbidden_toast))
+        // 다시 시도가 없는 토스트는 iOS처럼 check다(#35 리뷰).
+        FamilyTabToastMessage.Forbidden -> AppToastItem(AppIcons.check, resources.getString(R.string.error_forbidden_toast))
         FamilyTabToastMessage.Offline ->
             AppToastItem(
                 AppIcons.cloudOff,
