@@ -2,14 +2,24 @@ import Foundation
 import YakCore
 
 /// 화면이 쓰는 의존성을 한곳에서 만든다(ADR-0009 생성자 주입).
-struct AppDependencies {
+struct AppDependencies: Sendable {
     let api: any ApiClient
     let tokenStore: any TokenStore
     let socialLogin: any SocialLoginClient
     let launch: LaunchOptions
+    let legalLinks: LegalLinks
 
     var auth: AuthRepository {
         AuthRepository(api: api, tokenStore: tokenStore)
+    }
+
+    /// 디버그 빌드의 `-YakSession`을 따른다. Keychain을 쓰지 못하면 그대로 둔다.
+    func applyLaunchSession() async {
+        switch launch.session {
+        case nil: return
+        case .none: try? await tokenStore.clear()
+        case .member: try? await tokenStore.save(AuthTokens(accessToken: "mock-access", refreshToken: "mock-refresh"))
+        }
     }
 
     /// 앱이 쓰는 의존성. 백엔드가 준비되기 전에는 목 API와 목 소셜 로그인이다.
@@ -23,13 +33,14 @@ struct AppDependencies {
             api: MockApiClient(socialAccountSignedUp: launch.socialAccountSignedUp),
             tokenStore: KeychainStore(accessGroup: container?.keychainAccessGroup),
             socialLogin: MockSocialLoginClient(),
-            launch: launch
+            launch: launch,
+            legalLinks: LegalLinks(infoDictionary: infoDictionary)
         )
     }
 }
 
 /// 디버그 빌드의 시작 상태(spec #17 "AI가 정한 것"). 릴리스 빌드는 인자를 읽지 않고 기본값을 쓴다.
-struct LaunchOptions: Equatable {
+struct LaunchOptions: Equatable, Sendable {
     enum Session: String {
         /// 저장된 토큰을 지운다
         case none
@@ -68,5 +79,29 @@ struct LaunchOptions: Equatable {
     private static func value(after flag: String, in arguments: [String]) -> String? {
         guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
         return arguments[index + 1]
+    }
+}
+
+/// 약관 `보기`가 여는 주소(A1-Terms). Info.plist의 `YakTermsURL`, `YakPrivacyURL`이다.
+/// 비었거나 임시 값(`PLACEHOLDER_`)이거나 https가 아니면 nil이고, `보기`를 눌러도 아무것도 열지 않는다.
+struct LegalLinks: Equatable, Sendable {
+    let terms: URL?
+    let privacy: URL?
+
+    init(terms: URL?, privacy: URL?) {
+        self.terms = terms
+        self.privacy = privacy
+    }
+
+    init(infoDictionary: [String: Any]) {
+        terms = Self.url(infoDictionary["YakTermsURL"])
+        privacy = Self.url(infoDictionary["YakPrivacyURL"])
+    }
+
+    private static func url(_ value: Any?) -> URL? {
+        guard let text = value as? String, !text.hasPrefix("PLACEHOLDER_"),
+              let url = URL(string: text), url.scheme == "https"
+        else { return nil }
+        return url
     }
 }

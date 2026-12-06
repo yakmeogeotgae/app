@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import Yakmeogeotgae
 
@@ -23,5 +24,28 @@ struct LaunchOptionsTests {
         let options = LaunchOptions(arguments: ["app", "-YakSession", "admin", "-YakScreen"])
 
         #expect(options == LaunchOptions())
+    }
+}
+
+struct LegalLinksTests {
+    @Test("임시 값이거나 https가 아니면 약관 주소가 없다 [#17, docs/credentials.md]")
+    func placeholder() {
+        let links = LegalLinks(infoDictionary: [
+            "YakTermsURL": "PLACEHOLDER_TERMS_URL",
+            "YakPrivacyURL": "http://example.com/privacy",
+        ])
+
+        #expect(links == LegalLinks(terms: nil, privacy: nil))
+    }
+
+    @Test("https 주소면 그 주소를 연다 [#17]")
+    func real() {
+        let links = LegalLinks(infoDictionary: [
+            "YakTermsURL": "https://example.com/terms",
+            "YakPrivacyURL": "https://example.com/privacy",
+        ])
+
+        #expect(links.terms?.absoluteString == "https://example.com/terms")
+        #expect(links.privacy?.absoluteString == "https://example.com/privacy")
     }
 }

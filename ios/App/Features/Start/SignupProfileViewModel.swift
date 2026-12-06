@@ -114,3 +114,15 @@ final class SignupProfileViewModel {
         }
     }
 }
+
+extension SignupProfileViewModel {
+    /// 칸 아래의 빨간 오류 문구(10-exceptions 1절)
+    var errorMessage: String? {
+        switch visibleError {
+        case .empty: String(localized: "signup_error_empty")
+        case .tooLong: String(localized: "signup_error_too_long")
+        case .invalidCharacters: String(localized: "signup_error_invalid")
+        case nil: nil
+        }
+    }
+}

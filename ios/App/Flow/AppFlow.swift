@@ -15,6 +15,17 @@ final class AppFlow {
         self.signupDraft = signupDraft
     }
 
+    /// 디버그 시작 화면(`-YakScreen`)으로 연다. 없으면 스플래시다.
+    convenience init(start screen: LaunchOptions.Screen?) {
+        let draft = SignupDraft(provider: .kakao, providerToken: "PLACEHOLDER_KAKAO_TOKEN")
+        switch screen {
+        case nil, .splash: self.init()
+        case .login: self.init(phase: .onboarding)
+        case .terms: self.init(phase: .onboarding, onboardingPath: [.terms], signupDraft: draft)
+        case .signupProfile: self.init(phase: .onboarding, onboardingPath: [.terms, .signupProfile], signupDraft: draft)
+        }
+    }
+
     /// 로그인 상태 확인, 로그인, 가입이 정한 곳으로 간다. 가입 초안은 지운다.
     func go(to destination: LaunchDestination) {
         signupDraft = nil
