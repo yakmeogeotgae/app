@@ -73,11 +73,12 @@ public final class ToastCenter {
         current = nil
     }
 
-    /// 행동 글자를 눌렀을 때: 행동을 부르고 닫는다.
-    public func performAction() {
-        let action = current?.action
+    /// 행동 글자를 눌렀을 때: 닫고 행동을 부른다.
+    /// 새 토스트로 바뀌어 내려가는 중인 토스트(`id`가 지금 것이 아님)의 누름은 버린다. Android `performAction(id)`와 같다.
+    public func performAction(id: UUID?) {
+        guard let item = current, item.id == id else { return }
         dismiss()
-        action?.handler()
+        item.action?.handler()
     }
 
     /// 그 토스트의 시간이 다 됐을 때. 이미 바뀐 토스트는 닫지 않는다.
@@ -106,7 +107,7 @@ private struct ToastHostModifier: ViewModifier {
             .overlay(alignment: .bottom) {
                 ZStack {
                     if let item = center.current {
-                        AppToast(item: item) { center.performAction() }
+                        AppToast(item: item) { center.performAction(id: item.id) }
                             .id(item.id)
                             .accessibilityIdentifier("AppToast")
                             .transition(AppEntrance.toast(reduceMotion: reduceMotion).transition)
