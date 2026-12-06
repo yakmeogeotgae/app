@@ -41,6 +41,7 @@ description: "사람 없이 티켓을 병렬로 진행하는 지휘. 병합된 �
 다시 시작:
 - `claude --bg --resume`은 쓰지 않는다. 백그라운드에서 세션을 찾지 못하면 선택 화면에 멈춘다.
 - 끝난 세션을 `claude rm ticket-<번호>`로 지운 뒤, 아래 5의 5번 명령으로 같은 이름(`--name ticket-<번호>`)의 새 세션을 시작한다. `work`가 워크트리의 `.review/`와 브랜치에서 단계를 알아 이어서 한다.
+- 다시 시작할 때마다 일지에 `ticket-<번호> 다시 시작 (n번째, 이유)`를 한 줄 적는다. `claude rm`은 앞 세션의 기록을 지우므로, 멈춘 횟수는 일지의 이 줄로 센다.
 
 ### 4. 티켓 고르기
 1. `gh issue list --label ticket --state open --json number,title,labels,body --limit 100`
