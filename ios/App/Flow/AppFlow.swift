@@ -35,6 +35,10 @@ final class AppFlow {
     private(set) var pendingToast: String?
     /// 가족 바꾸기 시트(B7)
     var showsFamilySwitch = false
+    /// 가족 탭에서 쌓은 화면(#33). 지금 가족이 바뀌면 비운다
+    var familyTabPath: [FamilyTabRoute] = []
+    /// 디버그 시작 화면이 가족에 들어가며 가족 탭에 쌓을 화면
+    @ObservationIgnored private var launchFamilyTabRoute: FamilyTabRoute?
 
     init(phase: AppPhase = .splash, onboardingPath: [OnboardingRoute] = [], signupDraft: SignupDraft? = nil) {
         self.phase = phase
@@ -69,6 +73,12 @@ final class AppFlow {
         case .familySwitch:
             self.init(phase: .main)
             showsFamilySwitch = true
+        case .family, .familyNew, .memberMenu:
+            // 목을 준비(스플래시)한 뒤 가족 탭으로 간다.
+            self.init()
+        case .blocked:
+            self.init()
+            launchFamilyTabRoute = .blocked
         }
     }
 
@@ -167,6 +177,10 @@ final class AppFlow {
     /// 그 가족의 오늘 화면으로 간다. 가족 흐름은 모두 닫는다.
     func enterFamily(_ family: Family, toast: String? = nil) {
         resetFamilyFlow()
+        if currentFamily?.id != family.id {
+            familyTabPath = launchFamilyTabRoute.map { [$0] } ?? []
+            launchFamilyTabRoute = nil
+        }
         currentFamily = family
         pendingToast = toast
         phase = .main
@@ -181,6 +195,21 @@ final class AppFlow {
     func popFamilyRoute() {
         guard !familyPath.isEmpty else { return }
         familyPath.removeLast()
+    }
+
+    // MARK: - 가족 탭 (#33)
+
+    func showBlocked() {
+        familyTabPath.append(.blocked)
+    }
+
+    func showPetRegister() {
+        familyTabPath.append(.petRegister)
+    }
+
+    func popFamilyTab() {
+        guard !familyTabPath.isEmpty else { return }
+        familyTabPath.removeLast()
     }
 
     func consumeToast() -> String? {

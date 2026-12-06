@@ -23,6 +23,18 @@ struct AppDependencies: Sendable {
         PetRepository(api: api)
     }
 
+    /// 디버그 빌드의 `-YakCodeOnBackground`. 앱이 뒤로 가면 다른 기기가 새 코드를 만든 것처럼 바꾼다.
+    func applyBackgroundSample() async {
+        guard launch.changesCodeOnBackground, let mock = api as? MockApiClient else { return }
+        await mock.simulateInvite(
+            familyId: MockData.ID.family,
+            code: Self.backgroundSampleCode,
+            expiresAt: clock.now.addingTimeInterval(3 * 3600)
+        )
+    }
+
+    static let backgroundSampleCode = "N3WC0D"
+
     /// 디버그 빌드의 `-YakSession`을 따른다. Keychain을 쓰지 못하면 그대로 둔다.
     func applyLaunchSession() async {
         switch launch.session {
@@ -30,9 +42,27 @@ struct AppDependencies: Sendable {
         case .signedOut: try? await tokenStore.clear()
         case .member: try? await tokenStore.save(AuthTokens(accessToken: "mock-access", refreshToken: "mock-refresh"))
         }
-        // 내보내짐 화면(B6)을 찍으려고 지금 회원을 콩이네에서 내보낸다.
-        if launch.screen == .kicked, let mock = api as? MockApiClient {
+        // 가족 탭 화면은 늘 콩이네에서 연다. 앞 실행이 다른 가족으로 바꿨어도 같다.
+        if launch.screen?.opensFamilyTab == true {
+            await lastFamilyStore.save(MockData.ID.family)
+        }
+        guard let mock = api as? MockApiClient else { return }
+        switch launch.screen {
+        case .kicked:
+            // 내보내짐 화면(B6)을 찍으려고 지금 회원을 콩이네에서 내보낸다.
             await mock.simulateRemoval(familyId: MockData.ID.family)
+        case .familyNew:
+            await mock.simulateFreshFamily()
+        default:
+            break
+        }
+        // 가족 탭 시안의 코드 KG4A2P와 남은 시간 23시간 12분(App-5-Family).
+        if launch.screen?.opensFamilyTab == true, launch.fillsDesignSample, launch.screen != .familyNew {
+            await mock.simulateInvite(
+                familyId: MockData.ID.family,
+                code: MockData.Code.parents,
+                expiresAt: clock.now.addingTimeInterval(23 * 3600 + 12 * 60)
+            )
         }
     }
 
@@ -89,6 +119,27 @@ struct LaunchOptions: Equatable, Sendable {
         case kicked
         /// 탭 화면에서 가족 바꾸기 시트를 연 채로 시작한다
         case familySwitch
+        // 가족 탭 (#33)
+        /// 가족 탭(App-5-Family). `-YakMember mom`이면 App-5-FamilyMember다
+        case family
+        /// 태풍 혼자, 반려동물과 코드가 없는 콩이네(App-5-FamilyNew)
+        case familyNew
+        /// 가족 탭에서 아빠의 구성원 메뉴(G9)를 연다
+        case memberMenu
+        /// 내보낸 사람(G8)
+        case blocked
+
+        /// 가족 탭에서 시작하는 화면
+        var opensFamilyTab: Bool {
+            [.family, .familyNew, .memberMenu, .blocked].contains(self)
+        }
+    }
+
+    /// 화면을 연 뒤 띄울 다이얼로그(Z3)
+    enum Dialog: String {
+        case kick
+        case unban
+        case newCode
     }
 
     var session: Session?
@@ -102,6 +153,10 @@ struct LaunchOptions: Equatable, Sendable {
     var member: String?
     /// 목의 요청이 모두 5xx로 실패한다. 저장 실패 다이얼로그를 스크린샷으로 보려고 쓴다
     var failsRequests = false
+    /// 화면을 연 뒤 띄울 다이얼로그
+    var dialog: Dialog?
+    /// 앱이 뒤로 가면 목의 콩이네 초대 코드를 `N3WC0D`로 바꾼다. 앞으로 올 때 다시 불러오는지 UI 테스트가 본다(#33 AC-24)
+    var changesCodeOnBackground = false
 
     init(
         session: Session? = nil,
@@ -128,6 +183,8 @@ struct LaunchOptions: Equatable, Sendable {
             sampleNickname = Self.value(after: "-YakNickname", in: arguments)
             member = Self.value(after: "-YakMember", in: arguments)
             failsRequests = Self.value(after: "-YakFail", in: arguments) == "YES"
+            dialog = Self.value(after: "-YakDialog", in: arguments).flatMap(Dialog.init(rawValue:))
+            changesCodeOnBackground = Self.value(after: "-YakCodeOnBackground", in: arguments) == "YES"
         #else
             self.init()
         #endif

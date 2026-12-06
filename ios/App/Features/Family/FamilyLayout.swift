@@ -13,4 +13,6 @@ enum FamilyLayout {
     static let familyIcon: CGFloat = 56
     /// 가족 바꾸기 줄의 그림 칸 (B7, 88px). 목록 줄 아바타와 같다
     static let switchIcon: CGFloat = Size.petAvatarRow
+    /// 구성원 메뉴의 회원 아이콘 (G9, 96px). 14-components 9절의 회원 아바타 최대 48이다
+    static let menuAvatar: CGFloat = 48
 }

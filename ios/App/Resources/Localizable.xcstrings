@@ -12,6 +12,61 @@
         }
       }
     },
+    "blocked_date %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld월 %2$lld일에 내보냈어요"
+          }
+        }
+      }
+    },
+    "blocked_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내보낸 사람은 초대 코드로 다시 참여할 수 없어요. 차단을 풀면 코드로 다시 참여할 수 있어요. 바로 가족이 되지는 않아요."
+          }
+        }
+      }
+    },
+    "blocked_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내보낸 사람"
+          }
+        }
+      }
+    },
+    "blocked_unban" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "차단 풀기"
+          }
+        }
+      }
+    },
+    "common_cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그만두기"
+          }
+        }
+      }
+    },
     "common_close" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -41,6 +96,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "다시 시도"
+          }
+        }
+      }
+    },
+    "error_forbidden_toast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가족장만 할 수 있어요"
+          }
+        }
+      }
+    },
+    "error_offline_toast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "인터넷 연결을 확인해 주세요"
           }
         }
       }
@@ -221,6 +298,358 @@
         }
       }
     },
+    "family_tab_blocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내보낸 사람"
+          }
+        }
+      }
+    },
+    "family_tab_blocked_count %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld명 · 가족장에게만 보여요"
+          }
+        }
+      }
+    },
+    "family_tab_delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가족 삭제"
+          }
+        }
+      }
+    },
+    "family_tab_delete_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 구성원이 없을 때만 할 수 있어요"
+          }
+        }
+      }
+    },
+    "family_tab_invite_copied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초대 코드를 복사했어요"
+          }
+        }
+      }
+    },
+    "family_tab_invite_copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복사"
+          }
+        }
+      }
+    },
+    "family_tab_invite_create" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초대 코드 만들기"
+          }
+        }
+      }
+    },
+    "family_tab_invite_empty_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드를 만들면 24시간 동안 여러 명이 같은 코드로 참여할 수 있어요."
+          }
+        }
+      }
+    },
+    "family_tab_invite_empty_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가족을 초대해요"
+          }
+        }
+      }
+    },
+    "family_tab_invite_expired_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "코드 기간이 지났어요. 새 코드를 만들어 주세요"
+          }
+        }
+      }
+    },
+    "family_tab_invite_hours %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld시간 %2$lld분 남았어요"
+          }
+        }
+      }
+    },
+    "family_tab_invite_kakao" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카카오톡으로 보내기"
+          }
+        }
+      }
+    },
+    "family_tab_invite_member_note %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초대 코드는 가족장 %@ 만들고 보내 줘요."
+          }
+        }
+      }
+    },
+    "family_tab_invite_minutes %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld분 남았어요"
+          }
+        }
+      }
+    },
+    "family_tab_invite_new" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 코드 만들기"
+          }
+        }
+      }
+    },
+    "family_tab_invite_share %@ %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 약먹었개 %2$@에 초대했어요. 초대 코드 %3$@ · 24시간 동안 쓸 수 있어요"
+          }
+        }
+      }
+    },
+    "family_tab_invite_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초대 코드"
+          }
+        }
+      }
+    },
+    "family_tab_leader" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가족장"
+          }
+        }
+      }
+    },
+    "family_tab_me_suffix %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (나)"
+          }
+        }
+      }
+    },
+    "family_tab_member_menu %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 메뉴"
+          }
+        }
+      }
+    },
+    "family_tab_members_title %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구성원 %lld명"
+          }
+        }
+      }
+    },
+    "family_tab_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 보기"
+          }
+        }
+      }
+    },
+    "family_tab_new_code_message %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 코드 %@는 바로 쓸 수 없게 돼요."
+          }
+        }
+      }
+    },
+    "family_tab_new_code_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 코드를 만들까요?"
+          }
+        }
+      }
+    },
+    "family_tab_pet_add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "등록"
+          }
+        }
+      }
+    },
+    "family_tab_pet_subtitle %@ %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · 약 %2$lld개"
+          }
+        }
+      }
+    },
+    "family_tab_pets_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 등록한 반려동물이 없어요"
+          }
+        }
+      }
+    },
+    "family_tab_pets_empty_action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반려동물 등록하기"
+          }
+        }
+      }
+    },
+    "family_tab_pets_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반려동물"
+          }
+        }
+      }
+    },
+    "family_tab_rename" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가족 이름 바꾸기"
+          }
+        }
+      }
+    },
+    "family_tab_star" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "별이 된 아이들"
+          }
+        }
+      }
+    },
+    "family_tab_star_count %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld마리"
+          }
+        }
+      }
+    },
     "join_already_message %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -397,6 +826,50 @@
         }
       }
     },
+    "kick_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내보내기"
+          }
+        }
+      }
+    },
+    "kick_done_toast %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 내보냈어요"
+          }
+        }
+      }
+    },
+    "kick_message %@ %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@ 더 볼 수 없고, 초대 코드로도 다시 참여할 수 없어요. %3$@ 남긴 기록은 남아요."
+          }
+        }
+      }
+    },
+    "kick_title %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 내보낼까요?"
+          }
+        }
+      }
+    },
     "kicked_message %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -415,6 +888,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "가족에서 내보내졌어요"
+          }
+        }
+      }
+    },
+    "load_failed_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "잠시 뒤에 다시 시도해 주세요."
+          }
+        }
+      }
+    },
+    "load_failed_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "잠시 문제가 생겼어요"
           }
         }
       }
@@ -580,6 +1075,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "해"
+          }
+        }
+      }
+    },
+    "member_menu_joined %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld월 %2$lld일에 참여했어요"
+          }
+        }
+      }
+    },
+    "member_menu_kick %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 내보내기"
+          }
+        }
+      }
+    },
+    "member_menu_kick_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내보내면 같은 코드로 다시 참여할 수 없어요"
           }
         }
       }
@@ -1009,6 +1537,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "보기"
+          }
+        }
+      }
+    },
+    "unban_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "풀면 초대 코드로 다시 참여할 수 있어요. 바로 가족이 되지는 않아요."
+          }
+        }
+      }
+    },
+    "unban_title %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 차단을 풀까요?"
           }
         }
       }
