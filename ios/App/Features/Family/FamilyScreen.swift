@@ -8,14 +8,17 @@ struct FamilyScreen: View {
     #endif
 
     var body: some View {
-        AppColor.page
-            .ignoresSafeArea()
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("FamilyScreen")
-        #if DEBUG
-            .overlay(alignment: .topTrailing) {
+        // 갤러리 진입은 화면 요소 안에 둔다. 밖의 overlay로 두면 iOS 26.4에서 FamilyScreen 요소가 사라졌다(CI).
+        ZStack(alignment: .topTrailing) {
+            AppColor.page
+                .ignoresSafeArea()
+            #if DEBUG
                 GalleryEntry { isGalleryPresented = true }
-            }
+            #endif
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("FamilyScreen")
+        #if DEBUG
             .fullScreenCover(isPresented: $isGalleryPresented) {
                 ComponentGallery { isGalleryPresented = false }
             }
