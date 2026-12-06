@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.os.PersistableBundle
 import app.yakmeogeotgae.R
 
 /**
@@ -26,7 +27,10 @@ class SystemInviteSender(
 ) : InviteSender {
     override fun copy(code: String) {
         val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
-        clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.family_tab_invite_title), code))
+        val clip = ClipData.newPlainText(context.getString(R.string.family_tab_invite_title), code)
+        // 초대 코드는 참여 자격이라 클립보드 미리보기에서 가린다(Android 13부터 읽는 표시).
+        clip.description.extras = PersistableBundle().apply { putBoolean(EXTRA_IS_SENSITIVE, true) }
+        clipboard.setPrimaryClip(clip)
     }
 
     override fun share(
@@ -44,3 +48,6 @@ class SystemInviteSender(
         context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
+
+/** `ClipDescription.EXTRA_IS_SENSITIVE`(API 33)의 값. minSdk 26에서도 같은 키를 쓴다 */
+private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
