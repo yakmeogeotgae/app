@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
@@ -17,6 +18,10 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+
+        // 약관 `보기`의 주소(A1-Terms). 값은 gradle.properties의 yak.* 이고, 임시 값이면 화면이 열지 않는다(spec #19).
+        buildConfigField("String", "TERMS_URL", "\"${yakProperty("yak.termsUrl")}\"")
+        buildConfigField("String", "PRIVACY_URL", "\"${yakProperty("yak.privacyUrl")}\"")
     }
 
     buildTypes {
@@ -34,6 +39,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     testOptions {
@@ -47,6 +53,30 @@ kotlin {
     }
 }
 
+fun yakProperty(name: String): String = providers.gradleProperty(name).getOrElse("")
+
+/**
+ * 릴리스 꾸러미를 만들기 전에 임시 값(`PLACEHOLDER_`)이 남았는지 본다(docs/credentials.md).
+ * 목 API를 쓰는 동안 `yak.apiBaseUrl`이 임시 값이라 릴리스 꾸러미는 만들어지지 않는다(#44에서 실제 값을 넣는다).
+ * `:app:compileReleaseKotlin`(scripts/check.sh)은 이 작업에 기대지 않는다.
+ */
+val verifyReleaseConfig by tasks.registering {
+    group = "verification"
+    description = "릴리스 설정에 임시 값(PLACEHOLDER_)이 없는지 확인한다"
+    val names = listOf("yak.apiBaseUrl", "yak.termsUrl", "yak.privacyUrl")
+    val values = names.associateWith { providers.gradleProperty(it).orElse("") }
+    doLast {
+        val placeholders = values.filter { (_, value) -> value.get().isBlank() || value.get().startsWith("PLACEHOLDER_") }.keys
+        if (placeholders.isNotEmpty()) {
+            throw GradleException("릴리스 설정에 임시 값이 남아 있어요: ${placeholders.joinToString()}. docs/credentials.md를 보세요.")
+        }
+    }
+}
+
+tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
+    dependsOn(verifyReleaseConfig)
+}
+
 dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:domain"))
@@ -55,6 +85,10 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.datastore.preferences)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     debugImplementation(libs.compose.ui.tooling)
@@ -63,6 +97,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
 }
