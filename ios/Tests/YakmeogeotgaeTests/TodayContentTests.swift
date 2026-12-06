@@ -171,9 +171,9 @@ struct TodayContentListTests {
 
         let heart = content.groups.first { $0.id == at(20, 0) }
         #expect(heart?.title == "오후 8:00")
-        #expect(heart?.rows.first?.state == .done(memberIcon: .sun, memberName: "태풍 (나)", timeText: "오후 8:10"))
+        #expect(heart?.rows.first?.state == .done(memberIcon: .cloud, memberName: "태풍 (나)", timeText: "오후 8:10"))
         #expect(content.fold?.groups.first?.rows.first?.state == .done(
-            memberIcon: .heart,
+            memberIcon: .flower,
             memberName: "엄마",
             timeText: "오전 8:03"
         ))

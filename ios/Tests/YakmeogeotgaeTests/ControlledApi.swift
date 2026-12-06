@@ -162,4 +162,24 @@ final class ControlledApi: ApiClient {
     func confirmRemovalNotice(familyId: String) async throws {
         try await mock.confirmRemovalNotice(familyId: familyId)
     }
+
+    func members(familyId: String) async throws -> [FamilyMember] {
+        try await mock.members(familyId: familyId)
+    }
+
+    func createInvite(familyId: String) async throws -> Invite {
+        try await mock.createInvite(familyId: familyId)
+    }
+
+    func removeMember(familyId: String, memberId: String) async throws {
+        try await mock.removeMember(familyId: familyId, memberId: memberId)
+    }
+
+    func bans(familyId: String) async throws -> [BannedMember] {
+        try await mock.bans(familyId: familyId)
+    }
+
+    func unban(familyId: String, memberId: String) async throws {
+        try await mock.unban(familyId: familyId, memberId: memberId)
+    }
 }

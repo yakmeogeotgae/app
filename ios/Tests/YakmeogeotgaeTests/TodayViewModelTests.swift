@@ -166,7 +166,7 @@ struct TodayViewModelGiveTests {
         harness.viewModel.give(ID.doseHeartPM)
 
         #expect(harness.row(ID.doseHeartPM)?.state == .done(
-            memberIcon: .sun,
+            memberIcon: .cloud,
             memberName: "태풍 (나)",
             timeText: "오후 8:10"
         ))
@@ -181,7 +181,7 @@ struct TodayViewModelGiveTests {
         await settle()
         #expect(harness.api.giveCount == 1)
         #expect(harness.row(ID.doseHeartPM)?.state == .done(
-            memberIcon: .sun,
+            memberIcon: .cloud,
             memberName: "태풍 (나)",
             timeText: "오후 8:10"
         ))
@@ -262,7 +262,7 @@ struct TodayViewModelGiveTests {
         harness.viewModel.give(ID.doseHeartPM)
         await settle()
 
-        #expect(harness.row(ID.doseHeartPM)?.state == .done(memberIcon: .flower, memberName: "누나", timeText: "오후 8:10"))
+        #expect(harness.row(ID.doseHeartPM)?.state == .done(memberIcon: .sun, memberName: "누나", timeText: "오후 8:10"))
         #expect(harness.viewModel.toast?.toast == .dismiss)
         #expect(harness.viewModel.content?.header.mood != .cheer)
     }
@@ -374,7 +374,7 @@ struct TodayViewModelUndoTests {
         await harness.viewModel.undo(ID.doseHeartPM)
 
         #expect(harness.row(ID.doseHeartPM)?.state == .done(
-            memberIcon: .sun,
+            memberIcon: .cloud,
             memberName: "태풍 (나)",
             timeText: "오후 8:10"
         ))
@@ -425,7 +425,7 @@ struct TodayViewModelRejectTests {
         await harness.viewModel.undo(ID.doseHeartPM)
 
         #expect(harness.row(ID.doseHeartPM)?.state == .done(
-            memberIcon: .sun,
+            memberIcon: .cloud,
             memberName: "태풍 (나)",
             timeText: "오후 8:10"
         ))
@@ -448,7 +448,7 @@ struct TodayViewModelRejectTests {
 
         #expect(harness.viewModel.content?.header.countText == "오늘 4/6")
         #expect(harness.row(ID.doseHeartPM)?.state == .done(
-            memberIcon: .sun,
+            memberIcon: .cloud,
             memberName: "태풍 (나)",
             timeText: "오후 8:10"
         ))
@@ -472,7 +472,7 @@ struct TodayViewModelMergeTests {
         await reload.value
 
         #expect(harness.viewModel.content?.header.countText == "오늘 5/6")
-        #expect(harness.row(ID.doseEarDrop)?.state == .done(memberIcon: .flower, memberName: "누나", timeText: "오후 8:10"))
+        #expect(harness.row(ID.doseEarDrop)?.state == .done(memberIcon: .sun, memberName: "누나", timeText: "오후 8:10"))
     }
 
     @Test("첫 불러오기가 취소되면 오류 화면으로 바꾸지 않는다 [#21 AC-27, 리뷰]")
