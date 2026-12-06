@@ -9,6 +9,8 @@ public actor MockApiClient: ApiClient {
     private var socialAccountSignedUp: Bool
     /// 가입으로 생긴 회원. 속한 가족이 없다
     private var signedUpMember: Member?
+    /// 정하면 로그인, 가입, 가족 읽기가 이 오류를 던진다. 오프라인과 5xx를 재현한다
+    private var simulatedFailure: (any Error)?
     private var seed: MockData.Seed
     /// 받는 사람마다 마지막으로 잔소리를 받은 시각(NOTI-16). 목은 가족이 하나다.
     private var lastNudgeReceivedAt: [String: Date] = [:]
@@ -31,11 +33,13 @@ public actor MockApiClient: ApiClient {
     // MARK: - 로그인과 가입
 
     public func login(provider _: SocialProvider, providerToken _: String) throws -> LoginResult {
-        socialAccountSignedUp ? .signedIn(Self.mockTokens(for: currentMemberId)) : .needsSignup
+        if let simulatedFailure { throw simulatedFailure }
+        return socialAccountSignedUp ? .signedIn(Self.mockTokens(for: currentMemberId)) : .needsSignup
     }
 
     /// 서버와 같은 규칙으로 검사한다(MEM-7, MEM-8, MEM-11, MEM-13, 백엔드 spec 15).
     public func signup(_ request: SignupRequest) throws -> SignupResult {
+        if let simulatedFailure { throw simulatedFailure }
         guard request.termsAgreed, request.privacyAgreed, request.ageConfirmed,
               NicknameRules.validate(request.nickname) == nil,
               ProfileIcons.all.contains(request.profileIcon)
@@ -60,9 +64,12 @@ public actor MockApiClient: ApiClient {
         return me
     }
 
-    /// 지금 회원이 속한 가족. 가입으로 생긴 회원은 없다.
+    /// 지금 회원이 속한 가족. 가입으로 생긴 회원은 없다. 모르는 회원이면 401이다.
     public func families() throws -> [Family] {
-        seed.family.members.contains { $0.id == currentMemberId } ? [seed.family] : []
+        if let simulatedFailure { throw simulatedFailure }
+        if seed.family.members.contains(where: { $0.id == currentMemberId }) { return [seed.family] }
+        guard signedUpMember?.id == currentMemberId else { throw ApiError.unauthorized }
+        return []
     }
 
     public func pets(familyId: String) throws -> [Pet] {
@@ -190,6 +197,11 @@ public actor MockApiClient: ApiClient {
     }
 
     // MARK: - 테스트와 디버그
+
+    /// 로그인, 가입, 가족 읽기가 던질 오류. nil이면 정상으로 돌아간다.
+    public func simulateFailure(_ error: (any Error)?) {
+        simulatedFailure = error
+    }
 
     /// 다른 구성원이 지금 이 복용을 먼저 기록한 것처럼 만든다. 동시 기록(DOSE-3)을 재현한다.
     /// 이미 기록이 있으면 409 이미 기록됨이다. 기록은 많아야 하나다(R-MED-11).
