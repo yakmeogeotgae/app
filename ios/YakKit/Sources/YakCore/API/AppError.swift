@@ -27,11 +27,12 @@ public enum AppError: Error, Sendable, Equatable {
         switch error {
         case let .conflict(conflict): self = .conflict(conflict)
         case let .nudgeCooldown(waits): self = .cooldown(waits)
-        case .forbidden: self = .forbidden
+        case .forbidden, .familyBanned: self = .forbidden
         case .notFound: self = .notFound
         case .unauthorized: self = .unauthorized
         // 앱이 입력을 먼저 검사하므로 400과 가입 충돌은 서버의 문제로 본다.
-        case .badRequest, .alreadySignedUp, .server: self = .server
+        // 가입 충돌, 입력 제한, 같은 이름은 Repository가 먼저 결과로 바꾼다. 여기 오면 서버의 문제로 본다.
+        case .badRequest, .alreadySignedUp, .inviteLimited, .petNameDuplicated, .server: self = .server
         }
     }
 

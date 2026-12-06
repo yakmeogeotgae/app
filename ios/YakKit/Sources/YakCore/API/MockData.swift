@@ -1,9 +1,14 @@
 import Foundation
 
-/// 목 API의 시드: 시안의 가족 콩이네(App-2-Home, D1-MedList). 날짜는 목 시계의 오늘에 맞춘다.
+/// 목 API의 시드: 시안의 가족 콩이네(App-2-Home, D1-MedList)와 가족 바꾸기(B7)의 자취방, 참여해 볼 본가.
+/// 날짜는 목 시계의 오늘에 맞춘다.
 public enum MockData {
     public enum ID {
         public static let family = "family-kongine"
+        /// 태풍과 엄마. 가족장 엄마(B7-FamilySwitch)
+        public static let studio = "family-studio"
+        /// 아빠 혼자. 태풍이 참여해 볼 가족
+        public static let parents = "family-parents"
 
         public static let taepung = "member-taepung"
         public static let sister = "member-sister"
@@ -15,6 +20,7 @@ public enum MockData {
         public static let kongi = "pet-kongi"
         public static let bori = "pet-bori"
         public static let choco = "pet-choco"
+        public static let nabi = "pet-nabi"
 
         public static let heart = "med-heart"
         public static let joint = "med-joint"
@@ -41,14 +47,23 @@ public enum MockData {
     /// 시안을 찍은 시각: 2026-12-04 오후 8:10 (서울)
     public static let designTime: Date = LocalDate(year: 2026, month: 12, day: 4).at(LocalTime(hour: 20, minute: 10))
 
+    /// 초대 코드. 콩이네는 쓸 수 있고, 자취방은 만료됐고, 본가는 쓸 수 있다(FAM-5)
+    public enum Code {
+        public static let kongine = "K7Q2MX"
+        public static let studioExpired = "OLD123"
+        public static let parents = "KG4A2P"
+    }
+
     struct Seed {
         var members: [Member]
-        var family: Family
+        /// 첫 가족이 콩이네다. 약, 처방, 복용은 콩이네에만 있다
+        var families: [Family]
         var pets: [Pet]
         var medications: [Medication]
         var prescriptions: [Prescription]
         var doses: [Dose]
-        var invite: Invite?
+        /// 가족 ID별 초대 코드
+        var invites: [String: Invite]
     }
 
     static func seed(now: Date) -> Seed {
@@ -64,6 +79,8 @@ public enum MockData {
             Member(id: ID.dad, nickname: "아빠", icon: "leaf"),
         ]
         let family = Family(id: ID.family, name: "콩이네", leaderId: ID.taepung, members: members)
+        let studio = Family(id: ID.studio, name: "자취방", leaderId: ID.mom, members: [members[2], members[0]])
+        let parents = Family(id: ID.parents, name: "본가", leaderId: ID.dad, members: [members[3]])
         let pets = [
             Pet(id: ID.kongi, familyId: ID.family, species: .dog, name: "콩이", icon: "dog1", starredAt: nil),
             Pet(id: ID.bori, familyId: ID.family, species: .cat, name: "보리", icon: "cat1", starredAt: nil),
@@ -75,6 +92,7 @@ public enum MockData {
                 icon: "dog2",
                 starredAt: today.adding(days: -60).at(LocalTime(hour: 10, minute: 0))
             ),
+            Pet(id: ID.nabi, familyId: ID.studio, species: .cat, name: "나비", icon: "cat2", starredAt: nil),
         ]
         let medications = [
             Medication(id: ID.heart, familyId: ID.family, name: "심장약", unit: .tablet, memo: nil),
@@ -179,12 +197,16 @@ public enum MockData {
 
         return Seed(
             members: members,
-            family: family,
+            families: [family, studio, parents],
             pets: pets,
             medications: medications,
             prescriptions: prescriptions,
             doses: doses,
-            invite: Invite(code: "K7Q2MX", expiresAt: now.addingTimeInterval(18 * 3600))
+            invites: [
+                ID.family: Invite(code: Code.kongine, expiresAt: now.addingTimeInterval(18 * 3600)),
+                ID.studio: Invite(code: Code.studioExpired, expiresAt: now.addingTimeInterval(-3600)),
+                ID.parents: Invite(code: Code.parents, expiresAt: now.addingTimeInterval(20 * 3600)),
+            ]
         )
     }
 }
