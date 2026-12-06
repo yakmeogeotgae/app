@@ -19,13 +19,9 @@ struct FieldCounter: Equatable {
         "\(count)/\(limit)"
     }
 
+    /// 최대를 넘었는지. 넘었을 때만 글자 수가 빨강이다. 다른 입력 오류(빈 값, 문자)는 글자 수 색을 바꾸지 않는다(10-exceptions 1절).
     var isOver: Bool {
         count > limit
-    }
-
-    /// 글자 수를 빨강으로 보일지. 최대를 넘었을 때만이다. 다른 입력 오류(빈 값, 문자)는 글자 수 색을 바꾸지 않는다(10-exceptions 1절).
-    func isWarning(hasError _: Bool) -> Bool {
-        isOver
     }
 }
 
@@ -142,7 +138,7 @@ public struct AppTextField: View {
                 if let counter {
                     Text(counter.text)
                         .appFont(AppFont.badge)
-                        .foregroundStyle(counter.isWarning(hasError: error != nil) ? AppColor.miss : AppColor.hint)
+                        .foregroundStyle(counter.isOver ? AppColor.miss : AppColor.hint)
                 }
             }
             .accessibilityElement(children: .combine)

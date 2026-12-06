@@ -25,10 +25,10 @@ class InputRulesTest {
 
     @Test
     fun `글자 수는 최대를 넘을 때만 빨강이고 다른 입력 오류는 색을 바꾸지 않는다 #19 AC-18`() {
-        assertFalse(FieldCounter(count = 2, limit = 30).isWarning(hasError = true))
-        assertFalse(FieldCounter(count = 30, limit = 30).isWarning(hasError = false))
-        assertTrue(FieldCounter(count = 31, limit = 30).isWarning(hasError = false))
-        assertTrue(FieldCounter(count = 31, limit = 30).isWarning(hasError = true))
+        assertFalse(FieldCounter(count = 2, limit = 30).isOver)
+        assertFalse(FieldCounter(count = 29, limit = 30).isOver)
+        assertFalse(FieldCounter(count = 30, limit = 30).isOver)
+        assertTrue(FieldCounter(count = 31, limit = 30).isOver)
     }
 
     @Test
