@@ -40,7 +40,7 @@ paths:
 - 작업하는 사람은 `try!`, 강제 언래핑(`!`), `fatalError`를 앱 코드에 **절대** 써서는 안 된다. 테스트와 프리뷰는 예외다.
 - 작업하는 사람은 `catch`에서 오류를 **절대** 버려서는 안 된다. `AppError`로 바꿔 화면 상태에 반영한다.
 - 모델은 `struct`, `Sendable`, `Codable`, `Equatable`이고 필드 이름은 Android와 **반드시** 같아야 한다.
-- 날짜는 `Date`와 가족 시간대(`Asia/Seoul`)의 `Calendar`로 다루고, 현재 시각은 주입한 `Clock`에서 **반드시** 읽어야 한다. `Date()`를 앱 코드에서 직접 부르지 않는다.
+- 날짜는 `Date`와 가족 시간대(`Asia/Seoul`)의 `Calendar`로 다루고, 현재 시각은 주입한 `AppClock`(YakCore)에서 **반드시** 읽어야 한다. `Date()`를 앱 코드에서 직접 부르지 않는다.
 
 ## 보안
 - 토큰은 `KeychainStore`만 **반드시** 읽고 써야 한다. `UserDefaults`, 파일, 로그에 **절대** 남겨서는 안 된다.

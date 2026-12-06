@@ -42,7 +42,7 @@ Android  :app ──▶ :core:designsystem
 | ApiClient | HTTP 요청 하나. 구현은 Live와 Mock | 재시도 정책 밖의 업무 규칙 |
 | TimeRules, Josa | 시간 판정, 조사 처리. 순수 함수 | 현재 시각을 직접 읽기 |
 
-- 시간 판정(기록 가능, 놓침, 마감, 취소, 잔소리)은 `TimeRules`만 **반드시** 해야 한다. 현재 시각은 `Clock`으로 주입받는다.
+- 시간 판정(기록 가능, 놓침, 마감, 취소, 잔소리)은 `TimeRules`만 **반드시** 해야 한다. 현재 시각은 시계(iOS `AppClock`, Android `java.time.Clock`)로 주입받는다.
 - 문구는 `10-exceptions-and-copy.md`를 그대로 쓰고, iOS `Localizable.xcstrings`와 Android `strings.xml`의 키 이름을 **반드시** 같게 둬야 한다.
 
 ## 상태와 데이터 흐름

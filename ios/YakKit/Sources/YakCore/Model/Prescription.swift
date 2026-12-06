@@ -1,0 +1,44 @@
+import Foundation
+
+/// 처방의 하루 중 복용 시각과 그 시각의 양(RX-11, RX-15).
+public struct DoseTime: Sendable, Codable, Equatable, Hashable {
+    public let time: LocalTime
+    public let amount: Double
+
+    public init(time: LocalTime, amount: Double) {
+        self.time = time
+        self.amount = amount
+    }
+}
+
+/// 반려동물에게 건 약. 종료한 처방은 `endedAt`이 있다.
+public struct Prescription: Sendable, Codable, Equatable, Hashable, Identifiable {
+    public let id: String
+    public let petId: String
+    public let medicationId: String
+    public let `repeat`: RepeatRule
+    public let times: [DoseTime]
+    public let startDate: LocalDate
+    public let endDate: LocalDate?
+    public let endedAt: Date?
+
+    public init(
+        id: String,
+        petId: String,
+        medicationId: String,
+        repeat: RepeatRule,
+        times: [DoseTime],
+        startDate: LocalDate,
+        endDate: LocalDate?,
+        endedAt: Date?
+    ) {
+        self.id = id
+        self.petId = petId
+        self.medicationId = medicationId
+        self.repeat = `repeat`
+        self.times = times
+        self.startDate = startDate
+        self.endDate = endDate
+        self.endedAt = endedAt
+    }
+}
