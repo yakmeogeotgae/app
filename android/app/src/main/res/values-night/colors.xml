@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 다크도 스플래시(H1)는 accent 바탕이다. 값은 AppColors.accent와 같다(spec #19). -->
 <resources>
-    <color name="window_background">#17181D</color>
+    <color name="window_background">#FF6B57</color>
 </resources>

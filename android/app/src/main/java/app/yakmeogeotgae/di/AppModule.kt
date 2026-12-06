@@ -45,7 +45,7 @@ object AppModule {
 
     @Provides
     @IoDispatcher
-    fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
+    fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO // lint-ui: allow 주입할 디스패처를 만드는 곳
 
     @Provides
     @Singleton

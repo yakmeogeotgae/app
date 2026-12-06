@@ -61,6 +61,9 @@ class AppFlow
         var initialPath: List<OnboardingRoute> = emptyList()
             private set
 
+        /** [initialPath]를 한 번만 꺼낸다. 화면이 다시 만들어져도 다시 쌓지 않는다. */
+        fun consumeInitialPath(): List<OnboardingRoute> = initialPath.also { initialPath = emptyList() }
+
         /** 디버그 시작 화면(`yakScreen`)으로 연다. 없으면 스플래시다. */
         fun start(screen: LaunchScreen?) {
             val draft = SignupDraft(SocialProvider.KAKAO, "PLACEHOLDER_KAKAO_TOKEN")
