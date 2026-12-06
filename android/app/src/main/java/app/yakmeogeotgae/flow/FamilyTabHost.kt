@@ -1,8 +1,10 @@
 package app.yakmeogeotgae.flow
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -32,6 +34,16 @@ fun FamilyTabHost(
     navController: NavHostController = rememberNavController(),
 ) {
     val reduceMotion = rememberReduceMotion()
+    val activity = LocalActivity.current
+    DisposableEffect(navController) {
+        onDispose {
+            // 가족이 바뀌어 이 호스트가 사라지면 쌓은 화면을 모두 꺼내 앞 가족의 뷰모델을 지운다.
+            // 화면 회전처럼 액티비티를 다시 만들 때는 그대로 둔다.
+            if (activity?.isChangingConfigurations != true && navController.currentBackStackEntry != null) {
+                navController.popBackStack(navController.graph.id, inclusive = true)
+            }
+        }
+    }
     val initialTab = remember { if (flow.consumeOpensFamilyTab()) AppTab.Family else AppTab.Today }
     LaunchedEffect(navController) {
         // 디버그 시작 화면(yakScreen blocked)의 경로를 쌓는다. 한 번만 쓴다.
