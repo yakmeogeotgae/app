@@ -2,7 +2,7 @@
 # 로컬과 CI가 함께 쓰는 검사.
 # 사용: scripts/check.sh [all|lint|ios|android]   (기본 all)
 # - lint: 앱 규칙 검사(scripts/lint_ui.py)
-# - ios: SwiftFormat 검사, XcodeGen, xcodebuild test (ios/project.yml이 없으면 건너뜀)
+# - ios: SwiftFormat 검사, Release Team ID 검사의 테스트, XcodeGen, xcodebuild test (ios/project.yml이 없으면 건너뜀)
 # - android: ktlint, 단위 테스트, 디버그 빌드 (android/settings.gradle.kts가 없으면 건너뜀)
 # 출력은 단계마다 한 줄이고, 실패한 단계만 로그의 끝 60줄을 보인다. 전체 로그는 .review/logs/에 있다.
 set -uo pipefail
@@ -91,6 +91,7 @@ if [ "$target" = all ] || [ "$target" = ios ]; then
       echo "swiftformat이 없습니다. brew install swiftformat" >&2
       failed=1
     fi
+    step "ios-release-team" sh ios/Scripts/check-release-team-tests.sh
     step "ios-build-test" ios_test
   else
     skip "ios" "ios/project.yml 없음"

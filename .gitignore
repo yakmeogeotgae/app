@@ -4,6 +4,8 @@
 ios/*.xcodeproj/
 ios/build/
 ios/DerivedData/
+ios/YakKit/.build/
+ios/YakKit/.swiftpm/
 xcuserdata/
 # Android
 android/.gradle/

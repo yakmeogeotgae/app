@@ -1,0 +1,10 @@
+// 두 빌드 구성이 함께 쓰는 설정. 비밀 값은 Git 밖의 Secrets.xcconfig에 둔다(docs/credentials.md).
+// Secrets.xcconfig 예: DEVELOPMENT_TEAM = ABCDE12345
+
+DEVELOPMENT_TEAM =
+
+// 위젯과 워치가 같은 이름으로 토큰과 설정을 나눠 쓴다(docs/04-native-spec.md 11절).
+YAK_APP_GROUP_ID = group.app.yakmeogeotgae
+YAK_KEYCHAIN_ACCESS_GROUP = $(AppIdentifierPrefix)app.yakmeogeotgae.shared
+
+#include? "Secrets.xcconfig"
