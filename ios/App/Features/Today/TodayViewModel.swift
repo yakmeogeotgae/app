@@ -1,0 +1,342 @@
+import Foundation
+import Observation
+import YakCore
+import YakDesign
+
+/// 오늘 화면의 상태(#21). 서버 값을 불러오고, 먹였어요와 되돌리기를 누른 즉시 반영한 뒤 서버 결과로 맞춘다.
+/// 실패하면 누르기 전으로 되돌린다(architecture.md 상태와 데이터 흐름). 오프라인의 기록은 쌓아 두지 않는다(DOSE-3).
+@MainActor
+@Observable
+final class TodayViewModel {
+    enum Phase: Equatable {
+        case loading
+        /// 처음 불러오기가 실패함. 전체 화면 오류(AC-27)
+        case failed
+        case loaded
+    }
+
+    /// 기록 실패 토스트의 `다시 시도`가 다시 할 일
+    enum Retry: Equatable {
+        case give(String)
+        case undo(String)
+    }
+
+    enum Toast: Equatable {
+        /// 먹였어요·늦은 기록. `되돌리기`가 그 복용의 기록을 취소한다
+        case given(message: String, doseId: String)
+        case canceled
+        case failed(Retry)
+        /// 앞의 토스트를 닫는다(409 등으로 다시 불러올 때)
+        case dismiss
+    }
+
+    struct ToastRequest: Equatable {
+        let id: Int
+        let toast: Toast
+    }
+
+    /// 먹였어요의 완료 효과: 평소 발도장(M3b), 그날 마지막 약이면 마스코트(M3c)
+    enum CelebrationKind: Equatable {
+        case paw
+        case mascot
+    }
+
+    struct Celebration: Equatable {
+        let id: Int
+        let doseId: String
+        let kind: CelebrationKind
+    }
+
+    /// 지금 가족. 같은 가족의 값(이름, 구성원)이 바뀌면 화면이 갱신한다
+    var family: Family
+    private(set) var phase: Phase = .loading
+    private(set) var content: TodayContent?
+    private(set) var toast: ToastRequest?
+    private(set) var celebration: Celebration?
+
+    @ObservationIgnored private let repository: TodayRepository
+    @ObservationIgnored private let clock: AppClock
+    @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
+    @ObservationIgnored private var snapshot: TodaySnapshot?
+    /// 누른 즉시 보인 복용. 요청이 끝나면 지운다
+    @ObservationIgnored private var overrides: [String: Dose] = [:]
+    @ObservationIgnored private var display = TodayContent.Display()
+    @ObservationIgnored private var gives: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private var undoing: Set<String> = []
+    @ObservationIgnored private var recentTask: Task<Void, Never>?
+    /// 버튼과 토스트가 시작한 작업(다시 불러오기, 되돌리기, 다시 시도). 뷰모델은 MainView가 가족마다 들어,
+    /// 탭을 바꿔도 기록 결과를 끝까지 받는다. 작업은 `self`를 약하게 잡고 끝나면 지운다
+    @ObservationIgnored private var actionTasks: [Int: Task<Void, Never>] = [:]
+    @ObservationIgnored private var actionId = 0
+    @ObservationIgnored private var loadToken = 0
+    /// 서버가 돌려준 기록·취소 결과와 그 순번. 늦게 온 불러오기가 기록 전의 값을 읽었어도 이 값으로 덮는다
+    @ObservationIgnored private var saved: [String: (dose: Dose, order: Int)] = [:]
+    @ObservationIgnored private var saveOrder = 0
+    @ObservationIgnored private var eventId = 0
+
+    init(
+        family: Family,
+        repository: TodayRepository,
+        clock: AppClock,
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    ) {
+        self.family = family
+        self.repository = repository
+        self.clock = clock
+        self.sleep = sleep
+    }
+
+    // MARK: - 화면의 시작
+
+    /// 화면이 앞에 있으면 불러오고 경계 시각마다 다시 불러온다. 뒤로 가면 아무것도 하지 않는다(AC-22, AC-23).
+    /// 화면의 `.task(id:)`가 앱 상태가 바뀔 때마다 다시 부르고, 앞의 것은 취소된다.
+    func run(isActive: Bool) async {
+        guard isActive else { return }
+        await load()
+        await refreshAtBoundaries()
+    }
+
+    /// 오류 화면의 `다시 시도`(AC-27)
+    func retryLoad() {
+        start { await $0.load() }
+    }
+
+    /// 토스트의 `되돌리기`(AC-14)
+    func undoTapped(_ doseId: String) {
+        start { await $0.undo(doseId) }
+    }
+
+    /// 기록 실패 토스트의 `다시 시도`(AC-15, AC-17)
+    func retryTapped(_ retry: Retry) {
+        start { await $0.retry(retry) }
+    }
+
+    private func start(_ work: @escaping @MainActor (TodayViewModel) async -> Void) {
+        actionId += 1
+        let id = actionId
+        actionTasks[id] = Task { [weak self] in
+            guard let self else { return }
+            await work(self)
+            actionTasks[id] = nil
+        }
+    }
+
+    // MARK: - 불러오기
+
+    /// 서버 값으로 다시 그린다. 실패하면 처음이면 오류 화면, 아니면 보던 목록을 둔다(AC-27).
+    func load() async {
+        loadToken += 1
+        let token = loadToken
+        let startOrder = saveOrder
+        do {
+            var loaded = try await repository.load(family: family, now: clock.now)
+            guard token == loadToken else { return }
+            // 불러오는 사이에 받은 기록 결과는 읽은 값보다 새것이다. 그 전의 결과는 읽은 값에 들어 있다(리뷰 #21).
+            for entry in saved.values where entry.order > startOrder {
+                loaded = loaded.replacing(entry.dose)
+            }
+            saved = saved.filter { $0.value.order > startOrder }
+            snapshot = loaded
+            phase = .loaded
+            rebuild()
+        } catch {
+            // 화면이 작업을 취소한 것은 실패가 아니다. 다음에 다시 불러온다
+            guard token == loadToken, !Task.isCancelled else { return }
+            if snapshot == nil {
+                phase = .failed
+            }
+        }
+    }
+
+    /// 다음 경계 시각(복용의 경계, 밤 11시, 자정)마다 다시 불러온다(AC-22). 화면의 `.task`가 부르고, 사라지면 취소된다.
+    func refreshAtBoundaries() async {
+        while !Task.isCancelled {
+            do {
+                try await sleep(nextRefreshDelay())
+            } catch {
+                return
+            }
+            await load()
+        }
+    }
+
+    /// 다음 경계 시각까지 남은 시간
+    func nextRefreshDelay() -> Duration {
+        let now = clock.now
+        let scheduled = (snapshot?.doses ?? []) + (snapshot?.tomorrowDoses ?? [])
+        let next = TimeRules.nextRefresh(scheduledAts: scheduled.map(\.scheduledAt), now: now)
+        return .milliseconds(Int64((next.timeIntervalSince(now) * 1000).rounded(.up)))
+    }
+
+    // MARK: - 먹였어요
+
+    /// 확인 없이 바로 기록한다(AC-11). 요청이 진행 중이거나 기록이 있거나 기록할 수 없는 때면 무시한다(AC-13).
+    func give(_ doseId: String) {
+        guard gives[doseId] == nil, !undoing.contains(doseId), let snapshot,
+              let dose = current(doseId), dose.activeRecord == nil
+        else { return }
+        let now = clock.now
+        guard TimeRules.canRecord(scheduledAt: dose.scheduledAt, now: now) else { return }
+        let isLate = TimeRules.rowTiming(scheduledAt: dose.scheduledAt, now: now) == .miss
+        let isToday = snapshot.doses.contains { $0.id == doseId }
+        let isLast = isToday && snapshot.doses.allSatisfy { $0.id == doseId || current($0.id)?.activeRecord != nil }
+
+        overrides[doseId] = dose.given(by: snapshot.meId, at: now)
+        showRecent(doseId, isLast: isLast)
+        eventId += 1
+        celebration = Celebration(id: eventId, doseId: doseId, kind: isLast ? .mascot : .paw)
+        show(.given(message: givenMessage(dose, isLate: isLate, snapshot: snapshot), doseId: doseId))
+        rebuild()
+
+        gives[doseId] = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let saved = try await repository.give(doseId: doseId)
+                apply(saved)
+            } catch {
+                overrides[doseId] = nil
+                endRecent(doseId)
+                await fail(error, retry: .give(doseId))
+            }
+            gives[doseId] = nil
+        }
+    }
+
+    /// 토스트의 `되돌리기`: 확인 없이 내 기록을 취소한다(AC-14). 기록 요청이 진행 중이면 끝난 뒤에 한다.
+    func undo(_ doseId: String) async {
+        await gives[doseId]?.value
+        guard !undoing.contains(doseId), let snapshot,
+              let dose = current(doseId), let record = dose.activeRecord, record.memberId == snapshot.meId
+        else { return }
+        let now = clock.now
+        undoing.insert(doseId)
+        endRecent(doseId)
+        overrides[doseId] = dose.canceled(at: now)
+        show(.canceled)
+        rebuild()
+        do {
+            let saved = try await repository.cancel(doseId: doseId)
+            apply(saved)
+        } catch {
+            overrides[doseId] = nil
+            rebuild()
+            await fail(error, retry: .undo(doseId))
+        }
+        undoing.remove(doseId)
+    }
+
+    /// 기록 실패 토스트의 `다시 시도`(AC-15, AC-17)
+    func retry(_ retry: Retry) async {
+        switch retry {
+        case let .give(doseId): give(doseId)
+        case let .undo(doseId): await undo(doseId)
+        }
+    }
+
+    // MARK: - 내부
+
+    private func current(_ doseId: String) -> Dose? {
+        overrides[doseId] ?? snapshot.flatMap { snapshot in
+            (snapshot.doses + snapshot.tomorrowDoses).first { $0.id == doseId }
+        }
+    }
+
+    private func apply(_ saved: Dose) {
+        saveOrder += 1
+        self.saved[saved.id] = (saved, saveOrder)
+        snapshot = snapshot?.replacing(saved)
+        overrides[saved.id] = nil
+        rebuild()
+    }
+
+    /// 오프라인과 5xx는 기록 실패 토스트, 그 밖의 거절은 서버 값으로 다시 불러온다(AC-15~AC-17).
+    private func fail(_ error: any Error, retry: Retry) async {
+        switch AppError(error) {
+        case .offline, .server:
+            show(.failed(retry))
+            rebuild()
+        default:
+            show(.dismiss)
+            rebuild()
+            await load()
+        }
+    }
+
+    /// 먹였어요 뒤: cheer와 그 묶음을 펼친 채로 둔다. 마지막 약이면 마스코트(M3c) 동안 다 챙김(M7)을 미룬다.
+    private func showRecent(_ doseId: String, isLast: Bool) {
+        recentTask?.cancel()
+        display = TodayContent.Display(cheer: true, heldDoseIds: [doseId], holdsAllDone: isLast)
+        let wait: Duration = isLast ? .seconds(ComponentMotion.donePop) : .seconds(Motion.undoWindow)
+        let sleep = sleep
+        recentTask = Task { [weak self] in
+            do {
+                try await sleep(wait)
+            } catch {
+                return
+            }
+            self?.endRecent(doseId)
+        }
+    }
+
+    private func endRecent(_ doseId: String) {
+        guard display.heldDoseIds.contains(doseId) else { return }
+        recentTask?.cancel()
+        recentTask = nil
+        display = TodayContent.Display()
+        rebuild()
+    }
+
+    private func show(_ toast: Toast) {
+        eventId += 1
+        self.toast = ToastRequest(id: eventId, toast: toast)
+    }
+
+    private func givenMessage(_ dose: Dose, isLate: Bool, snapshot: TodaySnapshot) -> String {
+        if isLate {
+            return TodayText.lateToast(time: KoreanTime.time(dose.scheduledAt))
+        }
+        let pet = snapshot.pets.first { $0.id == dose.petId }?.name ?? ""
+        let medication = snapshot.medications.first { $0.id == dose.medicationId }?.name ?? ""
+        return TodayText.givenToast(pet: pet, medication: medication)
+    }
+
+    private func rebuild() {
+        guard var shown = snapshot else { return }
+        for dose in overrides.values {
+            shown = shown.replacing(dose)
+        }
+        content = TodayContent(snapshot: shown, now: clock.now, display: display)
+    }
+}
+
+private extension Dose {
+    /// 누른 즉시 보일 먹임. 서버 값이 오면 바뀐다.
+    func given(by memberId: String, at now: Date) -> Dose {
+        let record = DoseRecord(
+            kind: .given, memberId: memberId, recordedAt: now, givenAt: nil, skipReason: nil, canceledAt: nil
+        )
+        return Dose(
+            id: id, prescriptionId: prescriptionId, petId: petId, medicationId: medicationId,
+            scheduledAt: scheduledAt, amount: amount, status: .given,
+            recordedBy: memberId, recordedAt: now, givenAt: nil, skipReason: nil,
+            history: history + [record]
+        )
+    }
+
+    /// 누른 즉시 보일 취소. 상태는 취소한 시각으로 정한다(DOSE-8).
+    func canceled(at now: Date) -> Dose {
+        let history = history.map { record in
+            guard record.canceledAt == nil else { return record }
+            return DoseRecord(
+                kind: record.kind, memberId: record.memberId, recordedAt: record.recordedAt,
+                givenAt: record.givenAt, skipReason: record.skipReason, canceledAt: now
+            )
+        }
+        return Dose(
+            id: id, prescriptionId: prescriptionId, petId: petId, medicationId: medicationId,
+            scheduledAt: scheduledAt, amount: amount,
+            status: TimeRules.statusAfterCancel(scheduledAt: scheduledAt, canceledAt: now),
+            recordedBy: nil, recordedAt: nil, givenAt: nil, skipReason: nil, history: history
+        )
+    }
+}

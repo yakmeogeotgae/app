@@ -1,9 +1,10 @@
 import SwiftUI
+import YakCore
 import YakDesign
 
 /// 로그인한 뒤의 뿌리 화면. 켜진 탭의 화면 하나만 그린다.
 struct RootView<FamilyTab: View>: View {
-    let familyName: String
+    let today: TodayViewModel
     let onFamilyTap: () -> Void
     /// 가족 탭의 화면. 지금 가족과 흐름을 아는 쪽이 만든다
     let familyTab: FamilyTab
@@ -12,13 +13,13 @@ struct RootView<FamilyTab: View>: View {
     @State private var selectedTab: AppTab
 
     init(
-        familyName: String,
+        today: TodayViewModel,
         initialTab: AppTab = .today,
         isFamilyTabPushed: Bool = false,
         onFamilyTap: @escaping () -> Void,
         @ViewBuilder familyTab: () -> FamilyTab
     ) {
-        self.familyName = familyName
+        self.today = today
         self.onFamilyTap = onFamilyTap
         self.familyTab = familyTab()
         self.isFamilyTabPushed = isFamilyTabPushed
@@ -32,7 +33,7 @@ struct RootView<FamilyTab: View>: View {
 
     var body: some View {
         GeometryReader { proxy in
-            TabScreen(tab: selectedTab, familyName: familyName, onFamilyTap: onFamilyTap, familyTab: familyTab)
+            TabScreen(tab: selectedTab, today: today, onFamilyTap: onFamilyTap, familyTab: familyTab)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if !(selectedTab == .family && isFamilyTabPushed) {
                         AppTabBar(
@@ -55,13 +56,13 @@ struct RootView<FamilyTab: View>: View {
 
 private struct TabScreen<FamilyTab: View>: View {
     let tab: AppTab
-    let familyName: String
+    let today: TodayViewModel
     let onFamilyTap: () -> Void
     let familyTab: FamilyTab
 
     var body: some View {
         switch tab {
-        case .today: TodayScreen(familyName: familyName, onFamilyTap: onFamilyTap)
+        case .today: TodayScreen(viewModel: today, onFamilyTap: onFamilyTap)
         case .medication: MedicationListScreen()
         case .history: HistoryScreen()
         case .family: familyTab
@@ -70,11 +71,26 @@ private struct TabScreen<FamilyTab: View>: View {
 }
 
 #Preview("화이트") {
-    RootView(familyName: "콩이네", onFamilyTap: {}) { Color.clear }
+    RootView(today: .preview, onFamilyTap: {}) { Color.clear }
+        .toastHost(ToastCenter())
         .preferredColorScheme(.light)
 }
 
 #Preview("다크") {
-    RootView(familyName: "콩이네", onFamilyTap: {}) { Color.clear }
+    RootView(today: .preview, onFamilyTap: {}) { Color.clear }
+        .toastHost(ToastCenter())
         .preferredColorScheme(.dark)
+}
+
+private extension TodayViewModel {
+    /// 프리뷰: 시안 시각의 콩이네
+    static var preview: TodayViewModel {
+        let clock = FixedClock(MockData.designTime)
+        let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: [])
+        return TodayViewModel(
+            family: family,
+            repository: TodayRepository(api: MockApiClient(clock: clock)),
+            clock: clock
+        )
+    }
 }
