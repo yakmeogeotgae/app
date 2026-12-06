@@ -88,6 +88,26 @@ public enum TimeRules {
         return max(0, Int(remaining.rounded(.up)))
     }
 
+    // MARK: - 오늘 화면
+
+    /// 그날 밤 11시. 이때부터 다음 날 0시~1시 전의 복용을 미리 기록할 수 있어 오늘 화면에 보인다(DOSE-12).
+    public static func lateNightFrom(_ now: Date) -> Date {
+        dayStart(of: now).addingTimeInterval(23 * hour)
+    }
+
+    /// 지금이 밤 11시 이후이고, 예정이 다음 날 0시 ≤ 예정 < 1시인지 (DOSE-12, 10-exceptions 5절 `내일 새벽`).
+    public static func isTomorrowDawn(scheduledAt: Date, now: Date) -> Bool {
+        let tomorrow = deadline(of: now)
+        return now >= lateNightFrom(now) && scheduledAt >= tomorrow && scheduledAt < tomorrow.addingTimeInterval(hour)
+    }
+
+    /// 화면을 다시 불러올 때: 복용마다 기록 가능·예정·놓침·마감과, 지금 날의 밤 11시·자정 중 지금 뒤의 가장 이른 시각(04 7절).
+    public static func nextRefresh(scheduledAts: [Date], now: Date) -> Date {
+        let day = [lateNightFrom(now), deadline(of: now)]
+        let doses = scheduledAts.flatMap { [recordableFrom($0), $0, missedFrom($0), deadline(of: $0)] }
+        return (day + doses).filter { $0 > now }.min() ?? deadline(of: now)
+    }
+
     // MARK: - 경계 시각
 
     /// 예정한 날의 0시

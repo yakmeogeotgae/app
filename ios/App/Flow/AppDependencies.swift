@@ -35,6 +35,10 @@ struct AppDependencies: Sendable {
 
     static let backgroundSampleCode = "N3WC0D"
 
+    var today: TodayRepository {
+        TodayRepository(api: api)
+    }
+
     /// 디버그 빌드의 `-YakSession`을 따른다. Keychain을 쓰지 못하면 그대로 둔다.
     func applyLaunchSession() async {
         switch launch.session {
@@ -78,18 +82,21 @@ struct AppDependencies: Sendable {
             #error("실제 ApiClient와 소셜 로그인(#41, #42, #44)을 붙이기 전에는 Release를 만들 수 없다")
         #endif
         let member = launch.member.map { "member-\($0)" } ?? MockData.ID.taepung
+        let clock = launch.clock()
         return AppDependencies(
             api: MockApiClient(
+                clock: clock,
                 currentMemberId: member,
                 socialAccountSignedUp: launch.socialAccountSignedUp,
-                failure: launch.failsRequests ? ApiError.server : nil
+                failure: launch.failsRequests ? ApiError.server : nil,
+                scenario: launch.scenario ?? .design
             ),
             tokenStore: KeychainStore(accessGroup: container?.keychainAccessGroup),
             socialLogin: MockSocialLoginClient(),
             launch: launch,
             legalLinks: LegalLinks(infoDictionary: infoDictionary),
-            lastFamilyStore: UserDefaultsLastFamilyStore(suiteName: container?.appGroupID),
-            clock: SystemClock()
+            lastFamilyStore: launch.lastFamilyStore(appGroup: container?.appGroupID),
+            clock: clock
         )
     }
 }
@@ -157,6 +164,10 @@ struct LaunchOptions: Equatable, Sendable {
     var dialog: Dialog?
     /// 앱이 뒤로 가면 목의 콩이네 초대 코드를 `N3WC0D`로 바꾼다. 앞으로 올 때 다시 불러오는지 UI 테스트가 본다(#33 AC-24)
     var changesCodeOnBackground = false
+    /// 목의 오늘 복용의 시작 상태(#21). 정하면 그 시나리오의 시각에서 흘러가는 시계로 연다
+    var scenario: MockScenario?
+    /// 오늘의 이 시각(`HH:mm`, 서울)에서 흘러가는 시계로 연다. 경계 시각의 다시 불러오기를 보려고 쓴다
+    var startTime: LocalTime?
 
     init(
         session: Session? = nil,
@@ -185,9 +196,32 @@ struct LaunchOptions: Equatable, Sendable {
             failsRequests = Self.value(after: "-YakFail", in: arguments) == "YES"
             dialog = Self.value(after: "-YakDialog", in: arguments).flatMap(Dialog.init(rawValue:))
             changesCodeOnBackground = Self.value(after: "-YakCodeOnBackground", in: arguments) == "YES"
+            scenario = Self.value(after: "-YakScenario", in: arguments).flatMap(MockScenario.init(rawValue:))
+            startTime = Self.value(after: "-YakNow", in: arguments).flatMap(Self.time)
         #else
             self.init()
         #endif
+    }
+
+    /// 앱의 시계. 시나리오나 시작 시각이 있으면 오늘(서울) 그 시각에서 흘러가는 시계다.
+    func clock(base: AppClock = SystemClock()) -> AppClock {
+        guard let time = startTime ?? scenario?.startTime else { return base }
+        return ShiftedClock(startingAt: LocalDate(base.now).at(time), base: base)
+    }
+
+    /// 시나리오로 열면 그 시나리오의 가족(콩이네)에서 시작하고, 기기에 남은 마지막 가족을 쓰지도 바꾸지도 않는다.
+    func lastFamilyStore(appGroup: String?) -> any LastFamilyStore {
+        if scenario != nil {
+            return InMemoryLastFamilyStore(familyId: MockData.ID.family)
+        }
+        return UserDefaultsLastFamilyStore(suiteName: appGroup)
+    }
+
+    /// `HH:mm`
+    private static func time(_ text: String) -> LocalTime? {
+        let parts = text.split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2, (0 ..< 24).contains(parts[0]), (0 ..< 60).contains(parts[1]) else { return nil }
+        return LocalTime(hour: parts[0], minute: parts[1])
     }
 
     private static func value(after flag: String, in arguments: [String]) -> String? {

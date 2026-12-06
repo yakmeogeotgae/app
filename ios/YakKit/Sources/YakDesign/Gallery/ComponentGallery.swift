@@ -80,6 +80,7 @@
                     GalleryPageView(page: page)
                 }
             }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("ComponentGallery")
         }
     }

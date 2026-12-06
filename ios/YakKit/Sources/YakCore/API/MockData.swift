@@ -30,12 +30,16 @@ public enum MockData {
         public static let eyeDrop = "med-eye-drop"
         public static let earDrop = "med-ear-drop"
         public static let apoquel = "med-apoquel"
+        /// 내일 새벽 시나리오(H5-LateNight)에만 있다
+        public static let thyroid = "med-thyroid"
 
         public static let rxHeart = "rx-heart-kongi"
         public static let rxJoint = "rx-joint-kongi"
         public static let rxKidney = "rx-kidney-kongi"
         public static let rxEyeDrop = "rx-eye-drop-bori"
         public static let rxEarDrop = "rx-ear-drop-bori"
+        /// 내일 새벽 시나리오에만 있다. 내일부터 오전 0:30
+        public static let rxThyroid = "rx-thyroid-bori"
 
         /// 오늘 복용
         public static let doseHeartAM = "dose-heart-0800"
@@ -44,6 +48,13 @@ public enum MockData {
         public static let doseEarDrop = "dose-ear-drop-1900"
         public static let doseHeartPM = "dose-heart-2000"
         public static let doseKidney = "dose-kidney-2200"
+        /// 내일 새벽 시나리오의 내일 오전 0:30 복용
+        public static let doseThyroid = "dose-thyroid-d1-0030"
+
+        /// 내일 복용. 매일 처방만 있고 귀약(2일마다)은 없다
+        public static func tomorrow(_ todayId: String) -> String {
+            "\(todayId)-d1"
+        }
     }
 
     /// 시안을 찍은 시각: 2026-12-04 오후 8:10 (서울)
@@ -77,8 +88,9 @@ public enum MockData {
         let bannedAt: Date
     }
 
-    static func seed(now: Date) -> Seed {
+    static func seed(now: Date, scenario: MockScenario = .design) -> Seed {
         let today = LocalDate(now)
+        let tomorrow = today.adding(days: 1)
         func at(_ hour: Int, _ minute: Int) -> Date {
             today.at(LocalTime(hour: hour, minute: minute))
         }
@@ -110,7 +122,7 @@ public enum MockData {
             ),
             Pet(id: ID.nabi, familyId: ID.studio, species: .cat, name: "나비", icon: "cat2", starredAt: nil),
         ]
-        let medications = [
+        var medications = [
             Medication(id: ID.heart, familyId: ID.family, name: "심장약", unit: .tablet, memo: nil),
             Medication(id: ID.joint, familyId: ID.family, name: "관절 영양제", unit: .piece, memo: nil),
             Medication(id: ID.kidney, familyId: ID.family, name: "신장 영양제", unit: .ml, memo: nil),
@@ -122,7 +134,7 @@ public enum MockData {
         func time(_ hour: Int, _ amount: Double) -> DoseTime {
             DoseTime(time: LocalTime(hour: hour, minute: 0), amount: amount)
         }
-        let prescriptions = [
+        var prescriptions = [
             Prescription(
                 id: ID.rxHeart,
                 petId: ID.kongi,
@@ -179,10 +191,12 @@ public enum MockData {
             _ id: String,
             _ rx: Prescription,
             _ hour: Int,
+            minute: Int = 0,
+            on day: LocalDate? = nil,
             givenBy: String? = nil,
             at recorded: Date? = nil
         ) -> Dose {
-            let amount = rx.times.first { $0.time.hour == hour }?.amount ?? 0
+            let amount = rx.times.first { $0.time.hour == hour && $0.time.minute == minute }?.amount ?? 0
             let record = givenBy.flatMap { member in
                 recorded.map {
                     DoseRecord(
@@ -197,19 +211,51 @@ public enum MockData {
             }
             return Dose(
                 id: id, prescriptionId: rx.id, petId: rx.petId, medicationId: rx.medicationId,
-                scheduledAt: at(hour, 0), amount: amount, status: record == nil ? .pending : .given,
+                scheduledAt: (day ?? today).at(LocalTime(hour: hour, minute: minute)), amount: amount,
+                status: record == nil ? .pending : .given,
                 recordedBy: record?.memberId, recordedAt: record?.recordedAt, givenAt: nil, skipReason: nil,
                 history: record.map { [$0] } ?? []
             )
         }
-        let doses = [
-            dose(ID.doseHeartAM, prescriptions[0], 8, givenBy: ID.mom, at: at(8, 3)),
-            dose(ID.doseEyeDrop, prescriptions[3], 8, givenBy: ID.mom, at: at(8, 4)),
-            dose(ID.doseJoint, prescriptions[1], 13, givenBy: ID.sister, at: at(13, 10)),
-            dose(ID.doseEarDrop, prescriptions[4], 19),
-            dose(ID.doseHeartPM, prescriptions[0], 20),
-            dose(ID.doseKidney, prescriptions[2], 22),
+        // 시나리오가 정한 오늘의 기록. 없으면 기록 전이다
+        func given(_ member: String, _ hour: Int, _ minute: Int) -> (String, Date)? {
+            switch scenario {
+            case .missed: nil
+            case .design: hour < 19 ? (member, at(hour, minute)) : nil
+            case .allDone, .lateNight: (member, at(hour, minute))
+            }
+        }
+        let records = [
+            given(ID.mom, 8, 3), given(ID.mom, 8, 4), given(ID.sister, 13, 10),
+            given(ID.sister, 19, 20), given(ID.taepung, 20, 5), given(ID.dad, 21, 50),
         ]
+        let todayPlan = [
+            (ID.doseHeartAM, prescriptions[0], 8), (ID.doseEyeDrop, prescriptions[3], 8),
+            (ID.doseJoint, prescriptions[1], 13), (ID.doseEarDrop, prescriptions[4], 19),
+            (ID.doseHeartPM, prescriptions[0], 20), (ID.doseKidney, prescriptions[2], 22),
+        ]
+        var doses = zip(todayPlan, records).map { plan, record in
+            dose(plan.0, plan.1, plan.2, givenBy: record?.0, at: record?.1)
+        }
+        // 내일: 매일 처방만 있다. 귀약은 2일마다라 내일은 없다.
+        doses += todayPlan.filter { $0.1.repeat == .daily }.map { plan in
+            dose(ID.tomorrow(plan.0), plan.1, plan.2, on: tomorrow)
+        }
+        if scenario == .lateNight {
+            medications.append(Medication(id: ID.thyroid, familyId: ID.family, name: "갑상선약", unit: .tablet, memo: nil))
+            let thyroid = Prescription(
+                id: ID.rxThyroid,
+                petId: ID.bori,
+                medicationId: ID.thyroid,
+                repeat: .daily,
+                times: [DoseTime(time: LocalTime(hour: 0, minute: 30), amount: 1)],
+                startDate: tomorrow,
+                endDate: nil,
+                endedAt: nil
+            )
+            prescriptions.append(thyroid)
+            doses.append(dose(ID.doseThyroid, thyroid, 0, minute: 30, on: tomorrow))
+        }
 
         return Seed(
             members: members + [minsu],

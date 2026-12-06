@@ -44,6 +44,8 @@ final class FamilyFlowUITests: XCTestCase {
         register.tap()
 
         XCTAssertTrue(screen("TodayScreen").waitForExistence(timeout: 5), "등록하면 오늘 화면이다 [AC-14]")
+        // 오늘 화면은 불러온 뒤 머리 영역을 그린다 [#21]
+        XCTAssertTrue(app.buttons["TodayFamilyName"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["TodayFamilyName"].label.contains("우리 가족"), "만든 가족을 본다")
     }
 
@@ -64,6 +66,8 @@ final class FamilyFlowUITests: XCTestCase {
         app.buttons["JoinConfirmSubmit"].tap()
 
         XCTAssertTrue(screen("TodayScreen").waitForExistence(timeout: 5), "참여하면 오늘 화면이다 [AC-28]")
+        // 오늘 화면은 불러온 뒤 머리 영역을 그린다 [#21]
+        XCTAssertTrue(app.buttons["TodayFamilyName"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["TodayFamilyName"].label.contains("본가"))
     }
 

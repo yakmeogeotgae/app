@@ -18,6 +18,25 @@ public enum DoseRowState: Equatable, Sendable {
     case closed
 }
 
+/// 먹였어요 완료 효과의 종류 (12-motion 3절)
+public enum DoseRowEffectKind: Equatable, Sendable {
+    /// 평소: 배지 양옆의 발도장(M3b)
+    case paw
+    /// 그날 마지막 약: 배지 위로 튀어나오는 마스코트(M3c)
+    case mascot
+}
+
+/// 먹였어요 완료 효과 한 번. `id`가 새 값이 될 때마다 효과를 한 번 그린다.
+public struct DoseRowEffect: Equatable, Sendable {
+    public let id: Int
+    public let kind: DoseRowEffectKind
+
+    public init(id: Int, kind: DoseRowEffectKind) {
+        self.id = id
+        self.kind = kind
+    }
+}
+
 /// 복용 줄에 그릴 값. 모델이 아니라 화면이 만든 값이다(architecture.md 의존 방향).
 public struct DoseRowItem: Identifiable, Equatable, Sendable {
     public let id: String
@@ -66,6 +85,30 @@ struct DoseRowLayout: Equatable {
     /// 배지 아래 줄: `누나 · 오후 8:09` 또는 건너뛴 사유
     let detailText: String?
     let accessibilityText: String
+
+    /// 크로스페이드를 고르는 오른쪽 영역의 종류
+    enum TrailingKind: Equatable {
+        case waitNote, actions, badge
+    }
+
+    var trailingKind: TrailingKind {
+        switch trailing {
+        case .waitNote: .waitNote
+        case .actions: .actions
+        case .badge: .badge
+        }
+    }
+
+    /// 오른쪽 영역이 이 상태로 바뀔 때의 크로스페이드 시간. 먹임이 되면 0.12초(M1 ③),
+    /// 되돌리기로 버튼이 돌아오거나 놓침이 되면 0.25초(M2, M8)다.
+    var swapDuration: Double {
+        trailingKind == .badge ? Motion.swap : ComponentMotion.rowSwap
+    }
+
+    /// 동작 줄이기면 반짝이지 않는다(12-motion 3절).
+    static func flashes(reduceMotion: Bool) -> Bool {
+        !reduceMotion
+    }
 
     var hasActions: Bool {
         if case .actions = trailing {
@@ -118,22 +161,31 @@ struct DoseRowLayout: Equatable {
 
 /// 복용 줄 (14-components.md 2절). 줄을 누르면 `onTap`(R0 시트), 먹였어요는 `onGive`, 종은 `onNudge`.
 /// 큰 글자에서는 오른쪽 영역이 줄 아래로 내려가고 버튼이 꽉 찬 너비가 된다.
+/// 오른쪽 영역은 0.12초 크로스페이드로 바뀐다(M1). `effect`가 새 값이면 줄이 초록으로 한 번 옅게 반짝이고
+/// 발도장(M3b)이나 마스코트(M3c)를 그린다. 동작 줄이기면 반짝임과 효과 없이 0.15초 페이드다.
 public struct DoseRow: View {
     private let dose: DoseRowItem
     private let layout: DoseRowLayout
+    private let effect: DoseRowEffect?
     private let onTap: () -> Void
     private let onGive: () -> Void
     private let onNudge: () -> Void
+    @State private var pawCount = 0
+    @State private var mascotCount = 0
+    @State private var flashCount = 0
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(
         dose: DoseRowItem,
+        effect: DoseRowEffect? = nil,
         onTap: @escaping () -> Void,
         onGive: @escaping () -> Void,
         onNudge: @escaping () -> Void
     ) {
         self.dose = dose
         layout = DoseRowLayout(item: dose)
+        self.effect = effect
         self.onTap = onTap
         self.onGive = onGive
         self.onNudge = onNudge
@@ -144,17 +196,58 @@ public struct DoseRow: View {
             if dynamicTypeSize >= .xxLarge {
                 VStack(alignment: .leading, spacing: Space.s10) {
                     summary
-                    trailing(stacked: true)
+                    effectTrailing(stacked: true)
                         .padding(.leading, layout.hasActions ? 0 : Size.petAvatarRow + Space.s12)
                 }
             } else {
                 HStack(spacing: Space.s12) {
                     summary
-                    trailing(stacked: false)
+                    effectTrailing(stacked: false)
                 }
             }
         }
         .padding(.vertical, Space.rowVertical)
+        .background { flash }
+        .onChange(of: effect) { _, new in
+            guard let new else { return }
+            flashCount += 1
+            switch new.kind {
+            case .paw: pawCount += 1
+            case .mascot: mascotCount += 1
+            }
+        }
+    }
+
+    /// 오른쪽 영역과 그 위에 얹는 완료 효과. 영역이 바뀌어도 효과의 자리는 그대로다.
+    private func effectTrailing(stacked: Bool) -> some View {
+        ZStack {
+            trailing(stacked: stacked)
+                .transition(.opacity)
+                .id(layout.trailingKind)
+        }
+        .animation(
+            Motion.resolve(Motion.swapCurve(layout.swapDuration), reduceMotion: reduceMotion),
+            value: layout.trailing
+        )
+        .overlay { PawBurst(trigger: pawCount) }
+        .overlay(alignment: .top) { DoneMascotPop(trigger: mascotCount) }
+    }
+
+    /// M1 ② 줄이 초록으로 한 번 옅게 반짝인다.
+    @ViewBuilder
+    private var flash: some View {
+        if DoseRowLayout.flashes(reduceMotion: reduceMotion) {
+            RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
+                .fill(AppColor.doneBg)
+                .keyframeAnimator(initialValue: 0.0, trigger: flashCount) { content, value in
+                    content.opacity(value)
+                } keyframes: { _ in
+                    LinearKeyframe(ComponentMotion.rowFlashOpacity, duration: Motion.swap)
+                    LinearKeyframe(0, duration: Motion.normal)
+                }
+                .padding(.horizontal, -Space.s8)
+                .accessibilityHidden(true)
+        }
     }
 
     /// 아바타와 약 이름, 보조 줄. 누르면 줄 메뉴를 연다.

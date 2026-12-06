@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import YakCore
 @testable import Yakmeogeotgae
 
 struct LaunchOptionsTests {
@@ -70,5 +71,44 @@ struct LegalLinksTests {
 
         #expect(links.terms?.absoluteString == "https://example.com/terms")
         #expect(links.privacy?.absoluteString == "https://example.com/privacy")
+    }
+}
+
+struct TodayLaunchOptionsTests {
+    private let base = FixedClock(LocalDate(year: 2026, month: 12, day: 4).at(LocalTime(hour: 13, minute: 0)))
+
+    @Test("시나리오를 고르면 오늘 그 시나리오의 시각에서 시작한다 [#21 spec 디버그 시작]")
+    func scenario() {
+        let options = LaunchOptions(arguments: ["app", "-YakScenario", "lateNight"])
+
+        #expect(options.scenario == .lateNight)
+        #expect(options.clock(base: base).now == LocalDate(year: 2026, month: 12, day: 4).at(LocalTime(
+            hour: 23,
+            minute: 40
+        )))
+    }
+
+    @Test("-YakNow가 시나리오의 시각보다 먼저다 [#21 spec 디버그 시작]")
+    func startTime() {
+        let options = LaunchOptions(arguments: ["app", "-YakScenario", "design", "-YakNow", "20:59"])
+
+        #expect(options.clock(base: base).now == LocalDate(year: 2026, month: 12, day: 4).at(LocalTime(
+            hour: 20,
+            minute: 59
+        )))
+    }
+
+    @Test("시나리오로 열면 기기에 남은 마지막 가족과 상관없이 콩이네에서 시작한다 [#21 spec 디버그 시작]")
+    func scenarioFamily() async {
+        let store = LaunchOptions(arguments: ["app", "-YakScenario", "design"]).lastFamilyStore(appGroup: nil)
+
+        #expect(await store.load() == MockData.ID.family)
+    }
+
+    @Test("시나리오와 시각이 없거나 틀리면 기기 시계다 [#21 spec 디버그 시작]")
+    func noScenario() {
+        #expect(LaunchOptions(arguments: ["app"]).clock(base: base).now == base.now)
+        #expect(LaunchOptions(arguments: ["app", "-YakNow", "25:00"]).clock(base: base).now == base.now)
+        #expect(LaunchOptions(arguments: ["app", "-YakScenario", "nope"]).scenario == nil)
     }
 }

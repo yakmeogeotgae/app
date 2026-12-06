@@ -28,17 +28,19 @@ public actor MockApiClient: ApiClient {
     ///   - clock: 기본은 기기 시계. 시안을 재현하려면 `FixedClock(MockData.designTime)`
     ///   - currentMemberId: 로그인한 회원. 기본은 가족장 태풍
     ///   - socialAccountSignedUp: 로그인하는 소셜 계정이 이미 회원인지. `false`면 로그인이 가입을 요구한다
+    ///   - scenario: 오늘 복용의 시작 상태(#21)
     public init(
         clock: AppClock = SystemClock(),
         currentMemberId: String = MockData.ID.taepung,
         socialAccountSignedUp: Bool = true,
-        failure: (any Error)? = nil
+        failure: (any Error)? = nil,
+        scenario: MockScenario = .design
     ) {
         self.clock = clock
         self.currentMemberId = currentMemberId
         self.socialAccountSignedUp = socialAccountSignedUp
         simulatedFailure = failure
-        seed = MockData.seed(now: clock.now)
+        seed = MockData.seed(now: clock.now, scenario: scenario)
     }
 
     // MARK: - 로그인과 가입
@@ -108,7 +110,7 @@ public actor MockApiClient: ApiClient {
     }
 
     public func doses(familyId: String, date: LocalDate) throws -> [Dose] {
-        try requireFamily(familyId)
+        guard try hasSeed(familyId) else { return [] }
         let now = clock.now
         return seed.doses
             .filter { LocalDate($0.scheduledAt) == date }
@@ -423,8 +425,13 @@ public actor MockApiClient: ApiClient {
     }
 
     /// 약, 처방, 복용은 콩이네에만 있다.
-    private func requireFamily(_ familyId: String) throws {
-        guard familyId == MockData.ID.family else { throw ApiError.notFound }
+    /// 약과 복용의 목 데이터는 콩이네에만 있다. 내가 속한 다른 가족은 비어 있고, 모르는 가족은 404다(#21).
+    private func hasSeed(_ familyId: String) throws -> Bool {
+        if familyId == MockData.ID.family {
+            return true
+        }
+        try requireMember(of: familyId)
+        return false
     }
 
     private var kongine: Family {

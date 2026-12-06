@@ -55,5 +55,27 @@
     { "lastReceivedAt": "08:05:00", "now": "08:14:59", "waitSeconds": 1,   "note": "NOTI-16 10분 직전" },
     { "lastReceivedAt": "08:05:00", "now": "08:15:00", "waitSeconds": 0,   "note": "NOTI-16 10분" },
     { "lastReceivedAt": "08:05:00", "now": "08:15:01", "waitSeconds": 0,   "note": "NOTI-16 10분 직후" }
+  ],
+  "tomorrowDawn": [
+    { "scheduled": "00:30", "now": "-1d 22:59:59", "inTomorrowDawn": false, "note": "DOSE-12 밤 11시 직전에는 내일 새벽 구역이 없다" },
+    { "scheduled": "00:30", "now": "-1d 23:00:00", "inTomorrowDawn": true,  "note": "DOSE-12 밤 11시부터" },
+    { "scheduled": "00:30", "now": "-1d 23:00:01", "inTomorrowDawn": true,  "note": "DOSE-12 밤 11시 직후" },
+    { "scheduled": "00:00", "now": "-1d 23:30:00", "inTomorrowDawn": true,  "note": "DOSE-12 다음 날 0시" },
+    { "scheduled": "00:59", "now": "-1d 23:30:00", "inTomorrowDawn": true,  "note": "DOSE-12 1시 직전" },
+    { "scheduled": "01:00", "now": "-1d 23:30:00", "inTomorrowDawn": false, "note": "DOSE-12 1시는 밤 12시부터 기록하므로 오늘 목록에 온다" },
+    { "scheduled": "00:30", "now": "00:10:00",     "inTomorrowDawn": false, "note": "예정한 날이 되면 오늘의 복용이다" }
+  ],
+  "nextRefresh": [
+    { "scheduled": "08:00", "now": "06:59:59",     "next": "07:00:00",     "note": "DOSE-12 기록할 수 있게 되는 때" },
+    { "scheduled": "08:00", "now": "07:00:00",     "next": "08:00:00",     "note": "DOSE-12 경계 시각에는 다음 경계" },
+    { "scheduled": "08:00", "now": "07:00:01",     "next": "08:00:00",     "note": "예정 시각(지금 묶음)" },
+    { "scheduled": "08:00", "now": "08:30:00",     "next": "09:01:00",     "note": "DOSE-5 놓침이 되는 분" },
+    { "scheduled": "08:00", "now": "09:01:00",     "next": "23:00:00",     "note": "DOSE-12 밤 11시의 내일 새벽 구역" },
+    { "scheduled": "08:00", "now": "23:00:00",     "next": "+1d 00:00:00", "note": "DOSE-14 자정" },
+    { "scheduled": "23:30", "now": "22:00:00",     "next": "22:30:00",     "note": "DOSE-12" },
+    { "scheduled": "23:30", "now": "22:45:00",     "next": "23:00:00",     "note": "DOSE-12 밤 11시" },
+    { "scheduled": "23:30", "now": "23:10:00",     "next": "23:30:00",     "note": "예정 시각" },
+    { "scheduled": "23:30", "now": "23:40:00",     "next": "+1d 00:00:00", "note": "DOSE-14 밤 11시 뒤 복용은 놓침 전에 마감" },
+    { "scheduled": "00:30", "now": "-1d 23:00:00", "next": "-1d 23:30:00", "note": "DOSE-12 내일 새벽 복용을 기록할 수 있게 되는 때" }
   ]
 }
