@@ -33,9 +33,13 @@ fun OnboardingHost(
         flow.consumeInitialPath().forEach { navController.navigate(it) }
     }
     LaunchedEffect(entry) {
-        val destination = entry?.destination ?: return@LaunchedEffect
-        val inSignup = destination.hasRoute<OnboardingRoute.Terms>() || destination.hasRoute<OnboardingRoute.SignupProfile>()
-        if (inSignup && flow.signupDraft == null) navController.popBackStack(OnboardingRoute.Login, inclusive = false)
+        // 경로가 바뀐 순간의 맨 위 화면으로 본다. 처음 쌓는 경로(위)가 이미 바꿨을 수 있다.
+        val destination = navController.currentBackStackEntry?.destination ?: return@LaunchedEffect
+        when {
+            // 로그인 화면으로 돌아왔다. 가입 초안의 소셜 토큰을 지운다(iOS의 빈 경로와 같다, MEM-3).
+            destination.hasRoute<OnboardingRoute.Login>() -> flow.clearDraft()
+            flow.signupDraft == null -> navController.popBackStack(OnboardingRoute.Login, inclusive = false)
+        }
     }
     NavHost(navController = navController, startDestination = OnboardingRoute.Login) {
         composable<OnboardingRoute.Login> {
@@ -49,7 +53,8 @@ fun OnboardingHost(
                     dropUnlessResumed {
                         if (flow.signupDraft != null) navController.navigate(OnboardingRoute.SignupProfile) { launchSingleTop = true }
                     },
-                onOpenLink = { uriHandler.openUri(it) },
+                // 열 브라우저가 없으면 아무 일도 하지 않는다(iOS openURL과 같다).
+                onOpenLink = { runCatching { uriHandler.openUri(it) } },
             )
         }
         composable<OnboardingRoute.SignupProfile> {

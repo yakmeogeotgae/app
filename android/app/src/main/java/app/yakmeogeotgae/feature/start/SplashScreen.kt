@@ -68,7 +68,7 @@ fun SplashContent(modifier: Modifier = Modifier) {
                         .graphicsLayer {
                             scaleX = pop.value
                             scaleY = pop.value
-                        },
+                        }.testTag("SplashMascot"),
             )
             val fadeUp = StartLayout.fadeUpOffset
             Column(

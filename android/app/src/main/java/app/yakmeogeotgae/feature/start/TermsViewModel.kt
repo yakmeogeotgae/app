@@ -1,7 +1,6 @@
 package app.yakmeogeotgae.feature.start
 
 import androidx.lifecycle.ViewModel
-import app.yakmeogeotgae.flow.AppFlow
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,23 +56,15 @@ sealed interface TermsAction {
     data object Continue : TermsAction
 }
 
-/**
- * A1-Terms. 필수 3개에 모두 동의해야 계속한다(MEM-13).
- * 약관 화면이 경로에서 빠지면(로그인으로 돌아감) 가입 초안의 소셜 토큰을 지운다. 가입 프로필로 가는 동안에는 경로에 남는다.
- */
+/** A1-Terms. 필수 3개에 모두 동의해야 계속한다(MEM-13). */
 @HiltViewModel
 class TermsViewModel
     @Inject
     constructor(
         launch: LaunchOptionsStore,
-        flow: AppFlow,
     ) : ViewModel() {
         private val _state = MutableStateFlow(TermsUiState.all(launch.options.fillsDesignSample))
         val state: StateFlow<TermsUiState> = _state.asStateFlow()
-
-        init {
-            addCloseable { flow.clearDraft() }
-        }
 
         fun onAction(action: TermsAction) {
             when (action) {

@@ -1,29 +1,13 @@
 package app.yakmeogeotgae.feature.start
 
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import app.yakmeogeotgae.core.domain.auth.SocialProvider
-import app.yakmeogeotgae.flow.AppFlow
 import app.yakmeogeotgae.launch.LaunchOptions
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TermsViewModelTest {
-    private val flow = AppFlow().apply { startSignup(SocialProvider.KAKAO, "social-token") }
-
-    private fun viewModel(options: LaunchOptions = LaunchOptions()) =
-        TermsViewModel(
-            LaunchOptionsStore().apply {
-                this.options = options
-            },
-            flow,
-        )
+    private fun viewModel(options: LaunchOptions = LaunchOptions()) = TermsViewModel(LaunchOptionsStore().apply { this.options = options })
 
     @Test
     fun `처음에는 아무것도 체크하지 않았고 계속하기가 꺼져 있다 (#19 AC-11)`() {
@@ -90,17 +74,5 @@ class TermsViewModelTest {
     @Test
     fun `시안 채움 인자로 열면 모두 체크한 채로 연다`() {
         assertTrue(viewModel(LaunchOptions(fillsDesignSample = true)).state.value.allAgreed)
-    }
-
-    @Test
-    fun `약관 화면이 경로에서 빠지면 가입 초안을 지운다 (#19 MEM-3)`() {
-        val store = ViewModelStore()
-        val factory = viewModelFactory { initializer { viewModel() } }
-        ViewModelProvider.create(store, factory)[TermsViewModel::class]
-        assertNotNull(flow.signupDraft)
-
-        store.clear()
-
-        assertNull(flow.signupDraft)
     }
 }
