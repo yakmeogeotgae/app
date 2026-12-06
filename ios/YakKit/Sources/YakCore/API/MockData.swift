@@ -9,6 +9,8 @@ public enum MockData {
         public static let sister = "member-sister"
         public static let mom = "member-mom"
         public static let dad = "member-dad"
+        /// 목에서 가입으로 생기는 회원
+        public static let newMember = "m-new"
 
         public static let kongi = "pet-kongi"
         public static let bori = "pet-bori"

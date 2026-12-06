@@ -29,6 +29,8 @@ public enum ApiError: Error, Sendable, Equatable {
     case notFound
     /// 409
     case conflict(ApiConflict)
+    /// 409 그 소셜 계정으로 이미 가입함(백엔드 spec 15 `MEMBER_ALREADY_SIGNED_UP`)
+    case alreadySignedUp
     /// 429 받는 사람이 모두 잔소리 대기 중
     case nudgeCooldown([NudgeWait])
     /// 5xx
