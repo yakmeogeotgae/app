@@ -29,6 +29,9 @@ object MockData {
         const val MOM = "member-mom"
         const val DAD = "member-dad"
 
+        /** 목에서 가입으로 생기는 회원 */
+        const val NEW_MEMBER = "m-new"
+
         const val KONGI = "pet-kongi"
         const val BORI = "pet-bori"
         const val CHOCO = "pet-choco"
