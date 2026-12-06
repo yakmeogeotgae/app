@@ -89,7 +89,7 @@ public final class ToastCenter {
 }
 
 public extension View {
-    /// 토스트를 띄울 자리 (14-components.md 7절). 화면 아래에서 `bottomOffset`(탭 바 위 104) 위에 띄운다.
+    /// 토스트를 띄울 자리 (14-components.md 7절). 화면 아래 끝에서 `bottomOffset`(104, 탭 바 위) 위에 띄운다.
     /// `center`를 환경에도 넣어 아래 화면이 `@Environment(ToastCenter.self)`로 쓴다.
     func toastHost(_ center: ToastCenter, bottomOffset: CGFloat = Size.toastAboveTabBar) -> some View {
         modifier(ToastHostModifier(center: center, bottomOffset: bottomOffset))
@@ -115,6 +115,8 @@ private struct ToastHostModifier: ViewModifier {
                 }
                 .padding(.horizontal, Space.s16)
                 .padding(.bottom, bottomOffset)
+                // 104는 화면 아래 끝에서 잰다(시안 H2-DoseDone). 홈 인디케이터의 안전 영역을 더하지 않는다.
+                .ignoresSafeArea(.container, edges: .bottom)
                 .animation(Motion.resolve(Motion.spring, reduceMotion: reduceMotion), value: center.current?.id)
             }
             .onChange(of: center.current?.id) { _, id in
