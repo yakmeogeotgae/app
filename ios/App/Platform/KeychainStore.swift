@@ -55,8 +55,8 @@ struct KeychainStore: TokenStore {
         guard status == errSecSuccess || status == errSecItemNotFound else { throw KeychainError(status: status) }
     }
 
-    /// 저장한 항목의 접근 속성. 테스트가 확인한다.
-    func accessibility() throws -> String? {
+    /// 저장한 항목의 Keychain 속성(접근 속성, 접근 그룹). 테스트가 확인한다.
+    func savedAttributes() throws -> [String: Any]? {
         var query = baseQuery()
         query[kSecReturnAttributes as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -68,7 +68,7 @@ struct KeychainStore: TokenStore {
         guard status == errSecSuccess, let attributes = item as? [String: Any] else {
             throw KeychainError(status: status)
         }
-        return attributes[kSecAttrAccessible as String] as? String
+        return attributes
     }
 
     private func baseQuery() -> [String: Any] {
@@ -76,7 +76,6 @@ struct KeychainStore: TokenStore {
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: Self.account,
-            kSecUseDataProtectionKeychain as String: true,
         ]
         if let accessGroup {
             query[kSecAttrAccessGroup as String] = accessGroup

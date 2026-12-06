@@ -45,6 +45,13 @@ struct LegalLinksTests {
         #expect(links == LegalLinks(terms: nil, privacy: nil))
     }
 
+    @Test("xcconfig가 `//` 뒤를 잘라 호스트가 없는 주소는 없는 것으로 본다 [#17]")
+    func cutByComment() {
+        let links = LegalLinks(infoDictionary: ["YakTermsURL": "https:", "YakPrivacyURL": "https:"])
+
+        #expect(links == LegalLinks(terms: nil, privacy: nil))
+    }
+
     @Test("https 주소면 그 주소를 연다 [#17]")
     func real() {
         let links = LegalLinks(infoDictionary: [

@@ -15,8 +15,8 @@
 | Firebase iOS 설정 (`GoogleService-Info.plist`) | iOS 푸시 | Firebase 콘솔 | `ios/App/Resources/` (Git 밖) | 무료 | 아직 없음 |
 | Firebase Android 설정 (`google-services.json`) | Android 푸시 | Firebase 콘솔 | `android/app/` (Git 밖) | 무료 | 아직 없음 |
 | APNs 인증 키 (`.p8`) | FCM이 iOS로 보내는 푸시 | Apple Developer | Firebase 콘솔에 올림 | Apple Developer에 포함 | 아직 없음 |
-| 이용약관·개인정보 처리방침 주소 | iOS 약관 화면의 `보기`(A1-Terms) | 약관 문서를 올린 곳 (출시 전, 기획이 정하지 않음) | `ios/Config/Base.xcconfig` `YAK_TERMS_URL`, `YAK_PRIVACY_URL` | 무료 | 아직 없음 |
-| 백엔드 주소 | 실제 API | 백엔드 배포 | 빌드 설정 `API_BASE_URL` | | 아직 없음 |
+| 이용약관·개인정보 처리방침 주소 | iOS 약관 화면의 `보기`(A1-Terms) | 약관 문서를 올린 곳 (출시 전, 기획이 정하지 않음) | `ios/Config/Base.xcconfig` `YAK_TERMS_URL`, `YAK_PRIVACY_URL` (`https:/$()/호스트/경로`로 적는다. `//`는 xcconfig의 주석이다) | 무료 | 아직 없음 |
+| 백엔드 주소 | 실제 API. 임시 값이면 Release 빌드가 실패한다(목 API로 내보내지 않음) | 백엔드 배포 | `ios/Config/Base.xcconfig` `API_BASE_URL` | | 아직 없음 |
 | Android 업로드 키스토어 | Play 업로드 서명 | 직접 만듦 (`keytool`) | Git 밖, CI는 Secrets | 무료 | 아직 없음 |
 | Google Play Console 계정 | Android 배포 | Google Play Console (1회 25달러) | | 유료 | 아직 없음 |
 

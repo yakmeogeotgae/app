@@ -54,6 +54,17 @@ struct KeychainStoreTests {
 
         try store.save(tokens)
 
-        #expect(try store.accessibility() == kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String)
+        let attributes = try #require(try store.savedAttributes())
+        #expect(attributes[kSecAttrAccessible as String] as? String ==
+            kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String)
+    }
+
+    @Test("앱은 Info.plist의 공유 접근 그룹으로 토큰 저장소를 만든다 [#17 AC-26]")
+    func liveUsesSharedGroup() throws {
+        let container = try #require(SharedContainer(infoDictionary: Bundle.main.infoDictionary ?? [:]))
+
+        let store = try #require(AppDependencies.live().tokenStore as? KeychainStore)
+
+        #expect(store.accessGroup == container.keychainAccessGroup)
     }
 }

@@ -7,9 +7,10 @@ failed=0
 
 TERMS=https://example.com/terms
 PRIVACY=https://example.com/privacy
+API=https://api.example.com
 
-expect() { # 기대(pass|fail) 구성 팀 설명 [약관 주소] [개인정보 주소]
-  if CONFIGURATION=$2 DEVELOPMENT_TEAM=$3 YAK_TERMS_URL=${5-$TERMS} YAK_PRIVACY_URL=${6-$PRIVACY} \
+expect() { # 기대(pass|fail) 구성 팀 설명 [약관 주소] [개인정보 주소] [API 주소]
+  if CONFIGURATION=$2 DEVELOPMENT_TEAM=$3 YAK_TERMS_URL=${5-$TERMS} YAK_PRIVACY_URL=${6-$PRIVACY} API_BASE_URL=${7-$API} \
     sh "$script" >/dev/null 2>&1; then got=pass; else got=fail; fi
   if [ "$got" != "$1" ]; then
     echo "실패: $4 (기대 $1, 결과 $got)"
@@ -26,6 +27,9 @@ expect fail Release ABCDE12345 "Release에 임시 약관 주소가 있으면 빌
 expect fail Release ABCDE12345 "Release에 임시 개인정보 주소가 있으면 빌드가 실패한다" "$TERMS" PLACEHOLDER_PRIVACY_URL
 expect fail Release ABCDE12345 "Release에 약관 주소가 비었으면 빌드가 실패한다" ""
 expect pass Debug "" "Debug는 임시 약관 주소로도 빌드가 통과한다" PLACEHOLDER_TERMS_URL PLACEHOLDER_PRIVACY_URL
+expect fail Release ABCDE12345 "Release에 임시 API 주소(목 API)가 있으면 빌드가 실패한다" "$TERMS" "$PRIVACY" PLACEHOLDER_API_BASE_URL
+expect fail Release ABCDE12345 "xcconfig 주석으로 잘린 약관 주소(https:)면 빌드가 실패한다" "https:" "$PRIVACY"
+expect pass Debug "" "Debug는 목 API로 빌드가 통과한다" "$TERMS" "$PRIVACY" PLACEHOLDER_API_BASE_URL
 
 # 앱 타깃의 빌드 단계에 검사가 붙어 있어야 한다.
 # inputFiles 줄이 아니라 실행하는 줄을 찾는다.

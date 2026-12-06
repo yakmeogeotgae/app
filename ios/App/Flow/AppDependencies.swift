@@ -23,6 +23,7 @@ struct AppDependencies: Sendable {
     }
 
     /// 앱이 쓰는 의존성. 백엔드가 준비되기 전에는 목 API와 목 소셜 로그인이다.
+    /// 실제 연결은 #41, #42, #44에서 여기서 바꾼다. 그 전까지 Release 빌드는 `API_BASE_URL`의 임시 값 검사로 실패한다.
     static func live(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         infoDictionary: [String: Any] = Bundle.main.infoDictionary ?? [:]
@@ -109,7 +110,7 @@ struct LegalLinks: Equatable, Sendable {
 
     private static func url(_ value: Any?) -> URL? {
         guard let text = value as? String, !text.hasPrefix("PLACEHOLDER_"),
-              let url = URL(string: text), url.scheme == "https"
+              let url = URL(string: text), url.scheme == "https", url.host()?.isEmpty == false
         else { return nil }
         return url
     }
