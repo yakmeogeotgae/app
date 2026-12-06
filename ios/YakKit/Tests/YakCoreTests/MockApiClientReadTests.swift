@@ -93,11 +93,14 @@ struct MockApiClientReadTests {
         #expect(doses[2].recordedBy == ID.sister)
     }
 
-    @Test("다른 날의 복용은 없다")
-    func otherDayHasNoDoses() async throws {
-        let doses = try await api.doses(familyId: ID.family, date: DesignTime.day.adding(days: 1))
+    @Test("내일은 매일 처방의 복용만 있고 모레부터는 없다 [#21 AC-25]")
+    func otherDayDoses() async throws {
+        let tomorrow = try await api.doses(familyId: ID.family, date: DesignTime.day.adding(days: 1))
+        let later = try await api.doses(familyId: ID.family, date: DesignTime.day.adding(days: 2))
 
-        #expect(doses.isEmpty)
+        #expect(tomorrow.map(\.medicationId) == [ID.heart, ID.eyeDrop, ID.joint, ID.heart, ID.kidney])
+        #expect(tomorrow.allSatisfy { $0.status == .pending })
+        #expect(later.isEmpty)
     }
 
     @Test("초대 코드는 K7Q2MX이고 18시간 뒤에 만료된다 [#15 AC-11, FAM-5]")
@@ -125,5 +128,23 @@ struct MockApiClientReadTests {
             try await api.nudge(doseId: "dose-none", recipientIds: [ID.dad], message: "약 주세요")
         }
         await #expect(throws: ApiError.notFound) { try await api.deleteMedication(medicationId: "med-none") }
+    }
+}
+
+struct MockApiClientOtherFamilyTests {
+    private typealias ID = MockData.ID
+    private let api = MockApiClient(clock: FixedClock(DesignTime.now))
+
+    @Test("내가 속한 다른 가족(자취방)은 약과 복용이 비어 있다 [#21 AC-28]")
+    func otherFamilyIsEmpty() async throws {
+        #expect(try await api.medications(familyId: ID.studio).isEmpty)
+        #expect(try await api.prescriptions(familyId: ID.studio).isEmpty)
+        #expect(try await api.doses(familyId: ID.studio, date: DesignTime.day).isEmpty)
+    }
+
+    @Test("내가 속하지 않은 가족의 약과 복용은 404다 [#21 AC-28]")
+    func unknownFamilyIsNotFound() async throws {
+        await #expect(throws: ApiError.notFound) { try await api.medications(familyId: "family-none") }
+        await #expect(throws: ApiError.notFound) { try await api.doses(familyId: "family-none", date: DesignTime.day) }
     }
 }
