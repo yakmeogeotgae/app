@@ -16,7 +16,8 @@ struct FamilyTabStack: View {
                 viewModel: session.family,
                 onFamilyTap: { flow.showsFamilySwitch = true },
                 onBlocked: flow.showBlocked,
-                onPetRegister: flow.showPetRegister
+                onPetRegister: flow.showPetRegister,
+                onSettings: flow.openSettings
             )
             .navigationDestination(for: FamilyTabRoute.self) { route in
                 switch route {
@@ -34,6 +35,8 @@ struct FamilyTabStack: View {
                         ),
                         onBack: flow.popFamilyTab
                     )
+                case let .settings(route):
+                    SettingsDestination(route: route, flow: flow, dependencies: dependencies)
                 }
             }
         }

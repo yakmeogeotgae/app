@@ -991,6 +991,39 @@
         }
       }
     },
+    "logout_dialog_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그아웃"
+          }
+        }
+      }
+    },
+    "logout_dialog_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에서는 알림을 받지 않아요. 다른 기기는 그대로예요."
+          }
+        }
+      }
+    },
+    "logout_dialog_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그아웃할까요?"
+          }
+        }
+      }
+    },
     "member_icon_cloud" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1112,6 +1145,61 @@
         }
       }
     },
+    "my_profile_icon_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아이콘"
+          }
+        }
+      }
+    },
+    "my_profile_nickname_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "바꾸면 지난 기록에도 새 닉네임이 보여요"
+          }
+        }
+      }
+    },
+    "my_profile_nickname_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "닉네임"
+          }
+        }
+      }
+    },
+    "my_profile_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장"
+          }
+        }
+      }
+    },
+    "my_profile_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 프로필"
+          }
+        }
+      }
+    },
     "name_error_invalid" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1141,6 +1229,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "한글, 영문, 숫자, 띄어쓰기만 쓸 수 있어요"
+          }
+        }
+      }
+    },
+    "next_leader_continue %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에게 맡기고 계속하기"
+          }
+        }
+      }
+    },
+    "next_leader_message %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 가족장이 없으면 초대와 관리를 할 수 없어요."
+          }
+        }
+      }
+    },
+    "next_leader_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가족장은 초대 코드, 구성원 내보내기, 가족 이름과 삭제, 반려동물 별로 보내기, 약 삭제를 맡아요. 가족장인 가족이 여럿이면 가족마다 골라요. 혼자인 가족은 탈퇴할 때 함께 삭제돼요."
+          }
+        }
+      }
+    },
+    "next_leader_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탈퇴하기 전에\n다음 가족장을 골라 주세요"
           }
         }
       }
@@ -1295,6 +1427,171 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "저장하지 못했어요"
+          }
+        }
+      }
+    },
+    "settings_logout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그아웃"
+          }
+        }
+      }
+    },
+    "settings_notification_open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 열기"
+          }
+        }
+      }
+    },
+    "settings_notification_subtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰 설정에서 바꿀 수 있어요"
+          }
+        }
+      }
+    },
+    "settings_notification_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림 켜고 끄기"
+          }
+        }
+      }
+    },
+    "settings_privacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인정보 처리방침"
+          }
+        }
+      }
+    },
+    "settings_profile_subtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 프로필 · 닉네임과 아이콘 바꾸기"
+          }
+        }
+      }
+    },
+    "settings_provider_apple" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple로 로그인했어요"
+          }
+        }
+      }
+    },
+    "settings_provider_kakao" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카카오로 로그인했어요"
+          }
+        }
+      }
+    },
+    "settings_section_account" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정"
+          }
+        }
+      }
+    },
+    "settings_section_app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "약먹었개"
+          }
+        }
+      }
+    },
+    "settings_section_notification" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림"
+          }
+        }
+      }
+    },
+    "settings_terms" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이용약관"
+          }
+        }
+      }
+    },
+    "settings_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정"
+          }
+        }
+      }
+    },
+    "settings_version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 버전"
+          }
+        }
+      }
+    },
+    "settings_withdraw" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탈퇴하기"
           }
         }
       }
@@ -1559,6 +1856,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@의 차단을 풀까요?"
+          }
+        }
+      }
+    },
+    "withdraw_button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탈퇴하기"
+          }
+        }
+      }
+    },
+    "withdraw_check" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위 내용을 확인했어요"
+          }
+        }
+      }
+    },
+    "withdraw_done_toast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탈퇴했어요. 그동안 함께해 줘서 고마워요"
+          }
+        }
+      }
+    },
+    "withdraw_item_delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "닉네임, 아이콘, 로그인 정보를 바로 지워요."
+          }
+        }
+      }
+    },
+    "withdraw_item_final" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탈퇴는 되돌릴 수 없어요. 다시 가입하면 새 회원이라 이전 가족과 기록이 이어지지 않아요."
+          }
+        }
+      }
+    },
+    "withdraw_item_records" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "남긴 복용 기록은 가족에게 **탈퇴한 회원**으로 남아요."
+          }
+        }
+      }
+    },
+    "withdraw_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정말 탈퇴할까요?"
           }
         }
       }

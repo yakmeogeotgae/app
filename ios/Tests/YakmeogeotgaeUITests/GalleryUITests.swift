@@ -29,8 +29,8 @@ final class GalleryUITests: XCTestCase {
         // [#12 AC-1]
         launch()
         app.buttons["가족"].tap()
-        let entry = app.otherElements["GalleryEntry"].exists ? app.otherElements["GalleryEntry"] : app
-            .buttons["GalleryEntry"]
+        let entry = app.otherElements["FamilySettings"].exists ? app.otherElements["FamilySettings"] : app
+            .buttons["FamilySettings"]
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
 
         entry.press(forDuration: 1)

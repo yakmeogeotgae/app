@@ -38,47 +38,65 @@ final class AppFlow {
     /// 가족 탭에서 쌓은 화면(#33). 지금 가족이 바뀌면 비운다
     var familyTabPath: [FamilyTabRoute] = []
     /// 디버그 시작 화면이 가족에 들어가며 가족 탭에 쌓을 화면
-    @ObservationIgnored private var launchFamilyTabRoute: FamilyTabRoute?
+    @ObservationIgnored private var launchFamilyTabRoute: [FamilyTabRoute] = []
+    /// 로그인 세션의 세대 값. 로그아웃과 탈퇴에서 올린다(#34 AC-15)
+    @ObservationIgnored let session: SessionCounter
 
-    init(phase: AppPhase = .splash, onboardingPath: [OnboardingRoute] = [], signupDraft: SignupDraft? = nil) {
+    init(
+        phase: AppPhase = .splash,
+        onboardingPath: [OnboardingRoute] = [],
+        signupDraft: SignupDraft? = nil,
+        session: SessionCounter = SessionCounter()
+    ) {
         self.phase = phase
         self.onboardingPath = onboardingPath
         self.signupDraft = signupDraft
+        self.session = session
     }
 
     /// 디버그 시작 화면(`-YakScreen`)으로 연다. 없으면 스플래시다.
-    convenience init(start screen: LaunchOptions.Screen?) {
+    convenience init(start screen: LaunchOptions.Screen?, session: SessionCounter = SessionCounter()) {
         let draft = SignupDraft(provider: .kakao, providerToken: "PLACEHOLDER_KAKAO_TOKEN")
         switch screen {
-        case nil, .splash: self.init()
-        case .login: self.init(phase: .onboarding)
-        case .terms: self.init(phase: .onboarding, onboardingPath: [.terms], signupDraft: draft)
-        case .signupProfile: self.init(phase: .onboarding, onboardingPath: [.terms, .signupProfile], signupDraft: draft)
-        case .familyStart: self.init(phase: .familyStart)
+        case nil, .splash: self.init(session: session)
+        case .login: self.init(phase: .onboarding, session: session)
+        case .terms: self.init(phase: .onboarding, onboardingPath: [.terms], signupDraft: draft, session: session)
+        case .signupProfile:
+            self.init(
+                phase: .onboarding,
+                onboardingPath: [.terms, .signupProfile],
+                signupDraft: draft,
+                session: session
+            )
+        case .familyStart: self.init(phase: .familyStart, session: session)
         case .familyName:
-            self.init(phase: .familyStart)
+            self.init(phase: .familyStart, session: session)
             familyPath = [.familyName]
         case .petRegister:
-            self.init(phase: .familyStart)
+            self.init(phase: .familyStart, session: session)
             petSetupFamily = Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: [])
         case .joinCode:
-            self.init(phase: .familyStart)
+            self.init(phase: .familyStart, session: session)
             familyPath = [.joinCode]
         case .joinConfirm:
             // B5 시안의 값(콩이네, KG4A2P). 참여하면 목의 본가에 참여한다.
-            self.init(phase: .familyStart)
+            self.init(phase: .familyStart, session: session)
             let check = InviteCheck(familyId: MockData.ID.parents, familyName: "콩이네", joined: false)
             familyPath = [.joinCode, .joinConfirm(check, code: MockData.Code.parents)]
-        case .kicked: self.init()
+        case .kicked: self.init(session: session)
         case .familySwitch:
-            self.init(phase: .main)
+            self.init(phase: .main, session: session)
             showsFamilySwitch = true
         case .family, .familyNew, .memberMenu:
             // 목을 준비(스플래시)한 뒤 가족 탭으로 간다.
-            self.init()
+            self.init(session: session)
         case .blocked:
-            self.init()
-            launchFamilyTabRoute = .blocked
+            self.init(session: session)
+            launchFamilyTabRoute = [.blocked]
+        case .settings, .myProfile, .nextLeader, .withdraw:
+            // 목을 준비한 뒤 가족 탭에 설정을 쌓는다. 화면의 값은 `MainView`가 목에서 불러와 넣는다.
+            self.init(session: session)
+            launchFamilyTabRoute = [.settings(.settings)]
         }
     }
 
@@ -178,8 +196,8 @@ final class AppFlow {
     func enterFamily(_ family: Family, toast: String? = nil) {
         resetFamilyFlow()
         if currentFamily?.id != family.id {
-            familyTabPath = launchFamilyTabRoute.map { [$0] } ?? []
-            launchFamilyTabRoute = nil
+            familyTabPath = launchFamilyTabRoute
+            launchFamilyTabRoute = []
         }
         currentFamily = family
         pendingToast = toast
@@ -212,6 +230,109 @@ final class AppFlow {
         familyTabPath.removeLast()
     }
 
+    // MARK: - 설정 (#34)
+
+    /// 가족 탭이나 가족 시작(B1)의 톱니바퀴(AC-1).
+    func openSettings() {
+        settingsPath = [.settings]
+    }
+
+    /// 설정 위에만 연다. 설정을 떠난 뒤 늦게 온 요청은 무시한다.
+    func showMyProfile(_ member: Member) {
+        guard settingsPath.last == .settings else { return }
+        settingsPath.append(.myProfile(member))
+    }
+
+    /// 내 프로필을 저장했다. 그새 뒤로 갔으면 그대로 둔다(AC-11).
+    func finishMyProfile() {
+        guard case .myProfile = settingsPath.last else { return }
+        settingsPath.removeLast()
+    }
+
+    /// 고를 가족이 있으면 첫 G5, 없으면 G6(AC-16, AC-17). 설정을 떠난 뒤 늦게 온 계획은 무시한다.
+    func startWithdraw(_ plan: WithdrawalPlan) {
+        guard settingsPath.last == .settings else { return }
+        settingsPath.append(Self.withdrawRoute(WithdrawDraft(plan: plan)))
+    }
+
+    /// G5에서 고른 뒤 다음 가족의 G5나 G6(AC-21).
+    /// 맨 위가 그 draft를 만든 G5일 때만 쌓는다. 두 번 누르면 한 번만 쌓인다.
+    func continueWithdraw(_ draft: WithdrawDraft) {
+        guard case let .nextLeader(current)? = settingsPath.last,
+              current.nextLeaders.count + 1 == draft.nextLeaders.count else { return }
+        settingsPath.append(Self.withdrawRoute(draft))
+    }
+
+    /// 그사이 구성원이 바뀌었다(409). 설정 위의 탈퇴 화면을 지우고 처음부터 쌓는다(AC-26).
+    func restartWithdraw(_ plan: WithdrawalPlan) {
+        closeWithdraw()
+        startWithdraw(plan)
+    }
+
+    /// 탈퇴 확인의 `그만두기`. 설정으로 돌아간다(AC-24).
+    func closeWithdraw() {
+        guard let index = settingsPath.firstIndex(of: .settings) else { return }
+        settingsPath = Array(settingsPath.prefix(through: index))
+    }
+
+    func popSettings() {
+        guard !settingsPath.isEmpty else { return }
+        settingsPath.removeLast()
+    }
+
+    /// 로그아웃하거나 탈퇴했다. 세션 세대 값을 올려 그 전 요청의 결과를 버리고 로그인 화면으로 간다(AC-14, AC-15, AC-25).
+    func signOut(toast: String?) {
+        session.advance()
+        familyTabPath = []
+        launchFamilyTabRoute = []
+        removalNotices = []
+        go(to: .login)
+        pendingToast = toast
+    }
+
+    /// 만들 때의 세션에서만 실행하는 콜백. 로그아웃 뒤에 늦게 온 가족 요청의 결과를 버린다(AC-15).
+    func scoped<Value>(_ action: @escaping @MainActor (Value) -> Void) -> @MainActor (Value) -> Void {
+        let generation = session.value
+        return { [weak self] value in
+            guard let self, session.value == generation else { return }
+            action(value)
+        }
+    }
+
+    func scoped(_ action: @escaping @MainActor () -> Void) -> @MainActor () -> Void {
+        let run = scoped { (_: Void) in action() }
+        return { run(()) }
+    }
+
+    func scoped<First, Second>(
+        _ action: @escaping @MainActor (First, Second) -> Void
+    ) -> @MainActor (First, Second) -> Void {
+        let run = scoped { (pair: (First, Second)) in action(pair.0, pair.1) }
+        return { run(($0, $1)) }
+    }
+
+    /// 설정 경로는 지금 단계의 스택에 쌓는다. 탭 화면은 가족 탭, 가족 시작은 가족 흐름이다.
+    private var settingsPath: [SettingsRoute] {
+        get {
+            switch phase {
+            case .main: familyTabPath.compactMap(\.settingsRoute)
+            default: familyPath.compactMap(\.settingsRoute)
+            }
+        }
+        set {
+            switch phase {
+            case .main:
+                familyTabPath = familyTabPath.filter { $0.settingsRoute == nil } + newValue.map(FamilyTabRoute.settings)
+            default:
+                familyPath = familyPath.filter { $0.settingsRoute == nil } + newValue.map(FamilyRoute.settings)
+            }
+        }
+    }
+
+    private static func withdrawRoute(_ draft: WithdrawDraft) -> SettingsRoute {
+        draft.pendingChoice == nil ? .withdraw(draft) : .nextLeader(draft)
+    }
+
     func consumeToast() -> String? {
         defer { pendingToast = nil }
         return pendingToast
@@ -223,5 +344,25 @@ final class AppFlow {
         petSetupFamily = nil
         pendingJoinRejection = nil
         showsFamilySwitch = false
+    }
+}
+
+private extension FamilyTabRoute {
+    var settingsRoute: SettingsRoute? {
+        if case let .settings(route) = self {
+            route
+        } else {
+            nil
+        }
+    }
+}
+
+private extension FamilyRoute {
+    var settingsRoute: SettingsRoute? {
+        if case let .settings(route) = self {
+            route
+        } else {
+            nil
+        }
     }
 }

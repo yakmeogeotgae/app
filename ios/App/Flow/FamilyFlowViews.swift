@@ -6,16 +6,19 @@ import YakDesign
 struct FamilyStartStack: View {
     @Bindable var flow: AppFlow
     let dependencies: AppDependencies
+    /// 설정의 관리 실패 토스트(#34). 탭 바가 없어 아래에 가깝게 띄운다
+    @State private var toast = ToastCenter()
 
     var body: some View {
         NavigationStack(path: $flow.familyPath) {
             FamilyStartScreen(
                 onCreate: { flow.startFamily(.create) },
                 onJoin: { flow.startFamily(.join) },
-                onSettings: {}
+                onSettings: flow.openSettings
             )
             .familyDestinations(flow: flow, dependencies: dependencies)
         }
+        .toastHost(toast, bottomOffset: Space.s24)
     }
 }
 
@@ -57,7 +60,7 @@ struct PetSetup: View {
             family: family,
             pets: dependencies.pets,
             errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
-            onFinished: { [flow, family] in flow.enterFamily(family) }
+            onFinished: { [enter = flow.familyResults().enter, family] in enter(family) }
         )
         if dependencies.launch.fillsDesignSample {
             viewModel.selectedIcon = "dog1"
@@ -88,6 +91,8 @@ private struct FamilyRouteScreen: View {
             FamilyNameScreen(viewModel: makeFamilyNameViewModel(), onBack: onBack)
         case .joinCode:
             JoinCodeScreen(viewModel: makeJoinCodeViewModel(), onBack: onBack, takeRejection: flow.consumeJoinRejection)
+        case let .settings(route):
+            SettingsDestination(route: route, flow: flow, dependencies: dependencies)
         case let .joinConfirm(check, code):
             JoinConfirmScreen(
                 viewModel: JoinConfirmViewModel(
@@ -95,8 +100,8 @@ private struct FamilyRouteScreen: View {
                     code: code,
                     family: dependencies.family,
                     requests: flow.familyRequests,
-                    onJoined: { [flow] in flow.joined($0) },
-                    onRejected: { [flow] in flow.rejectJoin($0) }
+                    onJoined: flow.familyResults().joined,
+                    onRejected: flow.familyResults().rejected
                 ),
                 onBack: onBack
             )
@@ -108,7 +113,7 @@ private struct FamilyRouteScreen: View {
             family: dependencies.family,
             errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
             requests: flow.familyRequests,
-            onCreated: { [flow] in flow.familyCreated($0) }
+            onCreated: flow.familyResults().created
         )
         if dependencies.launch.fillsDesignSample {
             viewModel.choose("콩이네")
@@ -121,8 +126,8 @@ private struct FamilyRouteScreen: View {
             family: dependencies.family,
             clock: dependencies.clock,
             tick: { try await Task.sleep(for: .seconds(1)) },
-            onFound: { [flow] in flow.showJoinConfirm($0, code: $1) },
-            onEnter: { [flow] in flow.enterFamily($0) }
+            onFound: flow.familyResults().found,
+            onEnter: flow.familyResults().enter
         )
         if dependencies.launch.fillsDesignSample {
             viewModel.code = "KG4A2"
@@ -161,14 +166,7 @@ struct MainView: View {
             } else {
                 FamilyLoading(viewModel: FamilyLoadViewModel(
                     family: dependencies.family,
-                    onLoaded: { [flow] family in
-                        if let family {
-                            flow.enterFamily(family)
-                            flow.showsFamilySwitch = dependencies.launch.screen == .familySwitch
-                        } else {
-                            flow.go(to: .familyStart)
-                        }
-                    }
+                    onLoaded: flow.familyResults(opensSwitchOnLoad: dependencies.launch.screen == .familySwitch).loaded
                 ))
             }
         }
@@ -178,7 +176,7 @@ struct MainView: View {
                 viewModel: FamilySwitchViewModel(
                     family: dependencies.family,
                     currentFamilyId: flow.currentFamily?.id,
-                    onSelect: { [flow] in flow.enterFamily($0) }
+                    onSelect: flow.familyResults().enter
                 ),
                 onCreate: { flow.startFamily(.create) },
                 onJoin: { flow.startFamily(.join) }
