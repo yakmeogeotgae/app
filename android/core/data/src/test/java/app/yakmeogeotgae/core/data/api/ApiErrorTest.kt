@@ -20,6 +20,15 @@ class ApiErrorTest {
     }
 
     @Test
+    fun `충돌 값만 글로 만들어도 투약 기록과 회원 ID가 없다 iOS와 같다 #46`() {
+        val record = DoseRecord(DoseRecordKind.SKIPPED, "member-sister", DesignTime.now, null, "병원에서 쉬래요", null)
+
+        val text = ApiConflict.AlreadyRecorded(record).toString()
+
+        assertEquals("AlreadyRecorded", text)
+    }
+
+    @Test
     fun `값이 없는 오류는 여러 번 던져도 suppressed 목록이 쌓이지 않는다`() {
         ApiError.NotFound.addSuppressed(IllegalStateException())
 

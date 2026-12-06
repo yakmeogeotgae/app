@@ -47,4 +47,14 @@ struct ErrorDescriptionTests {
         #expect(String(describing: AppError.offline) == "AppError.offline")
         #expect(String(describing: ApiError.conflict(.stale)) == "ApiError.conflict(stale)")
     }
+
+    @Test("dump나 Mirror로 펼쳐도 기록과 회원 ID가 나오지 않는다")
+    func mirrorHidesPayload() {
+        var dumped = ""
+        dump(ApiError.conflict(.alreadyRecorded(record)), to: &dumped)
+        dump(AppError.cooldown(waits), to: &dumped)
+        #expect(!dumped.contains("member-secret"))
+        #expect(!dumped.contains("토해서"))
+        #expect(Mirror(reflecting: ApiError.nudgeCooldown(waits)).children.isEmpty)
+    }
 }
