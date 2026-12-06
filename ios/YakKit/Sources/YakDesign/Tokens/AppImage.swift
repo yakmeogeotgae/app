@@ -52,7 +52,7 @@ public enum AppIcon: String, CaseIterable, Sendable {
     }
 }
 
-public enum MascotMood: String, CaseIterable {
+public enum MascotMood: String, CaseIterable, Sendable {
     case happy   // 기본
     case cheer   // 먹였어요 직후, 마지막 약 완료 효과
     case sleep   // 다 챙김, 기록 없는 날
@@ -77,12 +77,12 @@ public struct Mascot: View {
     }
 }
 
-public enum PetIcon: String, CaseIterable, Codable {
+public enum PetIcon: String, CaseIterable, Codable, Sendable {
     case dog1, dog2, dog3, dog4, cat1, cat2, cat3, cat4
     public var assetName: String { "pet_\(rawValue)" }
 }
 
-public enum MemberIcon: String, CaseIterable, Codable {
+public enum MemberIcon: String, CaseIterable, Codable, Sendable {
     case sun, flower, leaf, cloud, star, moon, heart, drop
     public var assetName: String { "member_\(rawValue)" }
 }

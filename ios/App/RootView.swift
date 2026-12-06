@@ -4,6 +4,10 @@ import YakDesign
 /// 로그인한 뒤의 뿌리 화면. 켜진 탭의 화면 하나만 그린다.
 struct RootView: View {
     @State private var selectedTab: AppTab = .today
+    #if DEBUG
+        /// 실행 인자 `-gallery <쪽>`이면 갤러리의 그 쪽을 바로 연다(스크린샷용).
+        @State private var launchGalleryPage = GalleryPage.fromLaunchArguments(ProcessInfo.processInfo.arguments)
+    #endif
 
     var body: some View {
         GeometryReader { proxy in
@@ -14,6 +18,11 @@ struct RootView: View {
         }
         // 키보드 높이가 탭 바 아래 여백에 들어가지 않게 한다.
         .ignoresSafeArea(.keyboard, edges: .bottom)
+        #if DEBUG
+            .fullScreenCover(item: $launchGalleryPage) { page in
+                ComponentGallery(initialPage: page) { launchGalleryPage = nil }
+            }
+        #endif
     }
 }
 

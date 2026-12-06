@@ -118,5 +118,6 @@ schemes:
         - YakmeogeotgaeTests
         - YakmeogeotgaeUITests
         - package: YakKit/YakCoreTests
+        - package: YakKit/YakDesignTests
     archive:
       config: Release
