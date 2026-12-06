@@ -1,0 +1,41 @@
+import SwiftUI
+import YakDesign
+
+/// 로그인한 뒤의 뿌리 화면. 켜진 탭의 화면 하나만 그린다.
+struct RootView: View {
+    @State private var selectedTab: AppTab = .today
+
+    var body: some View {
+        GeometryReader { proxy in
+            TabScreen(tab: selectedTab)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    AppTabBar(items: AppTab.items, selection: $selectedTab, bottomInset: proxy.safeAreaInsets.bottom)
+                }
+        }
+        // 키보드 높이가 탭 바 아래 여백에 들어가지 않게 한다.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+    }
+}
+
+private struct TabScreen: View {
+    let tab: AppTab
+
+    var body: some View {
+        switch tab {
+        case .today: TodayScreen()
+        case .medication: MedicationListScreen()
+        case .history: HistoryScreen()
+        case .family: FamilyScreen()
+        }
+    }
+}
+
+#Preview("화이트") {
+    RootView()
+        .preferredColorScheme(.light)
+}
+
+#Preview("다크") {
+    RootView()
+        .preferredColorScheme(.dark)
+}

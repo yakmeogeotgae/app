@@ -1,0 +1,10 @@
+--swiftversion 6.0
+--indent 4
+--maxwidth 120
+--wraparguments before-first
+--wrapcollections before-first
+--self remove
+--stripunusedargs closure-only
+--header ignore
+# dev-kit에서 복사한 토큰은 dev-kit과 견주기 쉽게 모양을 그대로 둔다.
+--exclude YakKit/Sources/YakDesign/Tokens,YakKit/.build,YakKit/.swiftpm,build,DerivedData
