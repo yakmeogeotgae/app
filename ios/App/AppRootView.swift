@@ -80,6 +80,9 @@ private extension OnboardingStack {
             viewModel.selectedIcon = "cloud"
             viewModel.nickname = "태풍"
         }
+        if let nickname = dependencies.launch.sampleNickname {
+            viewModel.nickname = nickname
+        }
         return viewModel
     }
 }

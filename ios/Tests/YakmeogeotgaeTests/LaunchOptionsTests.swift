@@ -15,14 +15,15 @@ struct LaunchOptionsTests {
         let options = LaunchOptions(arguments: [
             "app", "-YakSession", "member", "-YakSocialSignedUp", "YES", "-YakScreen", "signupProfile",
             "-YakFillSample",
-            "YES",
+            "YES", "-YakNickname", "누나!",
         ])
 
         #expect(options == LaunchOptions(
             session: .member,
             socialAccountSignedUp: true,
             screen: .signupProfile,
-            fillsDesignSample: true
+            fillsDesignSample: true,
+            sampleNickname: "누나!"
         ))
     }
 

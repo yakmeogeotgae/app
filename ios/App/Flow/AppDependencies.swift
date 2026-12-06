@@ -65,17 +65,21 @@ struct LaunchOptions: Equatable, Sendable {
     var screen: Screen?
     /// 시안처럼 채워 연다: 약관 모두 체크, 구름 아이콘과 닉네임 `태풍`
     var fillsDesignSample = false
+    /// 가입 프로필의 닉네임 칸에 넣어 연다. 오류 상태를 스크린샷으로 보려고 쓴다
+    var sampleNickname: String?
 
     init(
         session: Session? = nil,
         socialAccountSignedUp: Bool = false,
         screen: Screen? = nil,
-        fillsDesignSample: Bool = false
+        fillsDesignSample: Bool = false,
+        sampleNickname: String? = nil
     ) {
         self.session = session
         self.socialAccountSignedUp = socialAccountSignedUp
         self.screen = screen
         self.fillsDesignSample = fillsDesignSample
+        self.sampleNickname = sampleNickname
     }
 
     init(arguments: [String]) {
@@ -84,6 +88,7 @@ struct LaunchOptions: Equatable, Sendable {
             socialAccountSignedUp = Self.value(after: "-YakSocialSignedUp", in: arguments) == "YES"
             screen = Self.value(after: "-YakScreen", in: arguments).flatMap(Screen.init(rawValue:))
             fillsDesignSample = Self.value(after: "-YakFillSample", in: arguments) == "YES"
+            sampleNickname = Self.value(after: "-YakNickname", in: arguments)
         #else
             self.init()
         #endif
