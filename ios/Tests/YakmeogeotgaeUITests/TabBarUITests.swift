@@ -6,8 +6,16 @@ final class TabBarUITests: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
-        app = await XCUIApplication()
-        await app.launch()
+        app = await Self.launchSignedIn()
+    }
+
+    /// 로그인한 회원(콩이네)으로 연다 [#17]
+    @MainActor
+    private static func launchSignedIn() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-YakSession", "member"]
+        app.launch()
+        return app
     }
 
     @MainActor

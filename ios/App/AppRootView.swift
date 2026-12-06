@@ -1,0 +1,93 @@
+import SwiftUI
+import YakCore
+import YakDesign
+
+/// 앱의 뿌리. 시작 흐름(04 6절)의 단계마다 화면을 바꾼다.
+struct AppRootView: View {
+    @State private var flow: AppFlow
+    private let dependencies: AppDependencies
+
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        _flow = State(initialValue: AppFlow(start: dependencies.launch.screen))
+    }
+
+    var body: some View {
+        switch flow.phase {
+        case .splash:
+            SplashScreen(
+                viewModel: SplashViewModel(
+                    auth: dependencies.auth,
+                    prepare: dependencies.applyLaunchSession,
+                    onFinish: { [flow] in flow.go(to: $0) }
+                ),
+                holds: dependencies.launch.screen == .splash
+            )
+        case .onboarding:
+            OnboardingStack(flow: flow, dependencies: dependencies)
+        case .familyStart:
+            FamilyStartScreen()
+        case .main:
+            RootView()
+        }
+    }
+}
+
+/// 로그인 화면 위에 약관과 가입 프로필이 쌓인다. 뒤로 밀기 제스처를 살린다.
+private struct OnboardingStack: View {
+    @Bindable var flow: AppFlow
+    let dependencies: AppDependencies
+
+    var body: some View {
+        NavigationStack(path: $flow.onboardingPath) {
+            LoginScreen(viewModel: LoginViewModel(
+                socialLogin: dependencies.socialLogin,
+                auth: dependencies.auth,
+                onSignedIn: { [flow] in flow.go(to: $0) },
+                onNeedsSignup: { [flow] in flow.startSignup(provider: $0, providerToken: $1) }
+            ))
+            .navigationDestination(for: OnboardingRoute.self) { route in
+                switch route {
+                case .terms:
+                    TermsScreen(viewModel: makeTermsViewModel(), links: dependencies.legalLinks)
+                case .signupProfile:
+                    if let draft = flow.signupDraft {
+                        SignupProfileScreen(viewModel: makeSignupProfileViewModel(draft: draft))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private extension OnboardingStack {
+    func makeTermsViewModel() -> TermsViewModel {
+        let viewModel = TermsViewModel(onContinue: { [flow] in flow.agreeToTerms() })
+        if dependencies.launch.fillsDesignSample {
+            viewModel.toggleAll()
+        }
+        return viewModel
+    }
+
+    func makeSignupProfileViewModel(draft: SignupDraft) -> SignupProfileViewModel {
+        let viewModel = SignupProfileViewModel(
+            draft: draft,
+            auth: dependencies.auth,
+            errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
+            onSignedUp: { [flow] in flow.go(to: $0) }
+        )
+        if dependencies.launch.fillsDesignSample {
+            viewModel.selectedIcon = "cloud"
+            viewModel.nickname = "태풍"
+        }
+        if let nickname = dependencies.launch.sampleNickname {
+            viewModel.nickname = nickname
+        }
+        return viewModel
+    }
+}
+
+/// 입력 오류를 보여 주기 전에 기다리는 시간(10-exceptions 0절 "입력을 멈추고 0.4초 뒤")
+enum StartTiming {
+    static let errorDelay: Duration = .milliseconds(400)
+}

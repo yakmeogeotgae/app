@@ -44,7 +44,7 @@ targets:
         CFBundleDisplayName: 약먹었개
         CFBundleDevelopmentRegion: ko
         UILaunchScreen:
-          UIColorName: ""
+          UIColorName: LaunchBackground # accent(0xFF6B57). 스플래시(H1) 배경과 같아 실행 화면에서 넘어갈 때 번쩍이지 않는다 [#17]
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIAppFonts:
@@ -55,6 +55,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         YakAppGroupID: $(YAK_APP_GROUP_ID)
         YakKeychainAccessGroup: $(YAK_KEYCHAIN_ACCESS_GROUP)
+        YakTermsURL: $(YAK_TERMS_URL)
+        YakPrivacyURL: $(YAK_PRIVACY_URL)
     entitlements:
       path: App/Yakmeogeotgae.entitlements
       properties:

@@ -7,4 +7,12 @@ DEVELOPMENT_TEAM =
 YAK_APP_GROUP_ID = group.app.yakmeogeotgae
 YAK_KEYCHAIN_ACCESS_GROUP = $(AppIdentifierPrefix)app.yakmeogeotgae.shared
 
+// 약관 `보기`가 여는 주소(A1-Terms). 문서가 아직 없어 임시 값이다. Release 빌드는 임시 값이면 실패한다(docs/credentials.md).
+// xcconfig는 `//`부터 주석이다. 주소는 `https:/$()/example.com/terms`처럼 적는다.
+YAK_TERMS_URL = PLACEHOLDER_TERMS_URL
+YAK_PRIVACY_URL = PLACEHOLDER_PRIVACY_URL
+
+// 백엔드 주소. 실제 API(#44) 전에는 목 API를 쓰므로 임시 값이다. Release 빌드는 임시 값이면 실패한다.
+API_BASE_URL = PLACEHOLDER_API_BASE_URL
+
 #include? "Secrets.xcconfig"

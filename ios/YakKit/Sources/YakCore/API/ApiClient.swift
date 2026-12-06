@@ -14,6 +14,11 @@ public struct NudgeResult: Sendable, Codable, Equatable {
 /// 서버의 API. 구현은 `MockApiClient`이고, 실제 연결 단계에서 `LiveApiClient`를 더한다.
 /// 실패하면 `ApiError`를 던진다.
 public protocol ApiClient: Sendable {
+    /// 소셜 토큰으로 로그인. 가입한 회원이 없으면 `.needsSignup`이다(MEM-1, MEM-3)
+    func login(provider: SocialProvider, providerToken: String) async throws -> LoginResult
+    /// 가입. 동의, 닉네임, 아이콘까지 마쳐야 회원이 생긴다(MEM-3)
+    func signup(_ request: SignupRequest) async throws -> SignupResult
+
     /// 로그인한 회원
     func me() async throws -> Member
     /// 내가 속한 가족

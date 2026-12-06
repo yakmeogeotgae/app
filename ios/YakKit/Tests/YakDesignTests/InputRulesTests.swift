@@ -82,4 +82,22 @@ struct InputRulesTests {
     func codeChangeDoesNotCompleteShort() {
         #expect(simulate(typing: "kg4a", after: "").completions.isEmpty)
     }
+
+    @Test("화면이 센 글자 수를 주면 그 수로 보여 준다 [#17 AC-16, MEM-7]")
+    func counterWithGivenCount() {
+        let counter = FieldCounter(count: 31, limit: 30)
+
+        #expect(counter.text == "31/30")
+        #expect(counter.isOver)
+        #expect(!FieldCounter(count: 30, limit: 30).isOver)
+    }
+
+    @Test("글자 수는 최대를 넘었을 때만 빨강이고, 문자 오류나 빈 값에서는 빨강이 아니다 [#17 AC-17·18·19, 10-exceptions 1절]")
+    func counterWarning() {
+        #expect(FieldCounter(count: 31, limit: 30).isWarning(hasError: false))
+        #expect(FieldCounter(count: 31, limit: 30).isWarning(hasError: true))
+        #expect(!FieldCounter(count: 30, limit: 30).isWarning(hasError: false))
+        #expect(!FieldCounter(count: 3, limit: 30).isWarning(hasError: true))
+        #expect(!FieldCounter(count: 0, limit: 30).isWarning(hasError: true))
+    }
 }

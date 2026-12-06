@@ -4,7 +4,15 @@ import Foundation
 /// 시드는 `MockData`(콩이네)이고, 409·429·403·404·400을 실제와 같은 조건에서 낸다.
 public actor MockApiClient: ApiClient {
     private let clock: AppClock
-    private let currentMemberId: String
+    private var currentMemberId: String
+    /// 로그인하는 소셜 계정이 이미 회원인지
+    private var socialAccountSignedUp: Bool
+    /// 가입으로 생긴 회원. 속한 가족이 없다
+    private var signedUpMember: Member?
+    /// 정하면 로그인, 가입, 가족 읽기가 이 오류를 던진다. 오프라인과 5xx를 재현한다
+    private var simulatedFailure: (any Error)?
+    /// 정하면 가족 읽기만 이 오류를 던진다. 로그인 뒤 갈 곳을 정하지 못한 경우를 재현한다
+    private var simulatedFamiliesFailure: (any Error)?
     private var seed: MockData.Seed
     /// 받는 사람마다 마지막으로 잔소리를 받은 시각(NOTI-16). 목은 가족이 하나다.
     private var lastNudgeReceivedAt: [String: Date] = [:]
@@ -12,21 +20,68 @@ public actor MockApiClient: ApiClient {
     /// - Parameters:
     ///   - clock: 기본은 기기 시계. 시안을 재현하려면 `FixedClock(MockData.designTime)`
     ///   - currentMemberId: 로그인한 회원. 기본은 가족장 태풍
-    public init(clock: AppClock = SystemClock(), currentMemberId: String = MockData.ID.taepung) {
+    ///   - socialAccountSignedUp: 로그인하는 소셜 계정이 이미 회원인지. `false`면 로그인이 가입을 요구한다
+    public init(
+        clock: AppClock = SystemClock(),
+        currentMemberId: String = MockData.ID.taepung,
+        socialAccountSignedUp: Bool = true
+    ) {
         self.clock = clock
         self.currentMemberId = currentMemberId
+        self.socialAccountSignedUp = socialAccountSignedUp
         seed = MockData.seed(now: clock.now)
+    }
+
+    // MARK: - 로그인과 가입
+
+    public func login(provider _: SocialProvider, providerToken _: String) throws -> LoginResult {
+        if let simulatedFailure {
+            throw simulatedFailure
+        }
+        return socialAccountSignedUp ? .signedIn(Self.mockTokens(for: currentMemberId)) : .needsSignup
+    }
+
+    /// 서버와 같은 규칙으로 검사한다(MEM-7, MEM-8, MEM-11, MEM-13, 백엔드 spec 15).
+    public func signup(_ request: SignupRequest) throws -> SignupResult {
+        if let simulatedFailure {
+            throw simulatedFailure
+        }
+        guard request.termsAgreed, request.privacyAgreed, request.ageConfirmed,
+              NicknameRules.validate(request.nickname) == nil,
+              ProfileIcons.all.contains(request.profileIcon)
+        else { throw ApiError.badRequest }
+        guard !socialAccountSignedUp else { throw ApiError.alreadySignedUp }
+        let member = Member(
+            id: MockData.ID.newMember,
+            nickname: NicknameRules.normalize(request.nickname),
+            icon: request.profileIcon
+        )
+        signedUpMember = member
+        currentMemberId = member.id
+        socialAccountSignedUp = true
+        return SignupResult(tokens: Self.mockTokens(for: member.id), member: member)
     }
 
     // MARK: - 읽기
 
     public func me() throws -> Member {
+        if let signedUpMember, signedUpMember.id == currentMemberId {
+            return signedUpMember
+        }
         guard let me = seed.members.first(where: { $0.id == currentMemberId }) else { throw ApiError.unauthorized }
         return me
     }
 
+    /// 지금 회원이 속한 가족. 가입으로 생긴 회원은 없다. 모르는 회원이면 401이다.
     public func families() throws -> [Family] {
-        [seed.family]
+        if let failure = simulatedFailure ?? simulatedFamiliesFailure {
+            throw failure
+        }
+        if seed.family.members.contains(where: { $0.id == currentMemberId }) {
+            return [seed.family]
+        }
+        guard signedUpMember?.id == currentMemberId else { throw ApiError.unauthorized }
+        return []
     }
 
     public func pets(familyId: String) throws -> [Pet] {
@@ -155,6 +210,16 @@ public actor MockApiClient: ApiClient {
 
     // MARK: - 테스트와 디버그
 
+    /// 로그인, 가입, 가족 읽기가 던질 오류. nil이면 정상으로 돌아간다.
+    public func simulateFailure(_ error: (any Error)?) {
+        simulatedFailure = error
+    }
+
+    /// 가족 읽기만 던질 오류. nil이면 정상으로 돌아간다.
+    public func simulateFamiliesFailure(_ error: (any Error)?) {
+        simulatedFamiliesFailure = error
+    }
+
     /// 다른 구성원이 지금 이 복용을 먼저 기록한 것처럼 만든다. 동시 기록(DOSE-3)을 재현한다.
     /// 이미 기록이 있으면 409 이미 기록됨이다. 기록은 많아야 하나다(R-MED-11).
     public func simulateRecord(doseId: String, by memberId: String, kind: DoseRecordKind) throws {
@@ -174,6 +239,10 @@ public actor MockApiClient: ApiClient {
     }
 
     // MARK: - 내부
+
+    private static func mockTokens(for memberId: String) -> AuthTokens {
+        AuthTokens(accessToken: "mock-access-\(memberId)", refreshToken: "mock-refresh-\(memberId)")
+    }
 
     private func requireFamily(_ familyId: String) throws {
         guard familyId == seed.family.id else { throw ApiError.notFound }
