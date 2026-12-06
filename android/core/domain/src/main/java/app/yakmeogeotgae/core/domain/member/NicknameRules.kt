@@ -49,4 +49,3 @@ object NicknameRules {
             else -> false
         }
 }
-

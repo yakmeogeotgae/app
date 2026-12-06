@@ -95,7 +95,12 @@ class KeystoreTokenStoreTest {
             key = newKey()
 
             assertNull(store.load())
-            assertTrue(dataStore.data.first().asMap().isEmpty())
+            assertTrue(
+                dataStore.data
+                    .first()
+                    .asMap()
+                    .isEmpty(),
+            )
         }
 
     private fun dataStoreFor(name: String) =
