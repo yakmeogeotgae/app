@@ -19,15 +19,7 @@ struct SplashScreen: View {
         ZStack {
             IntroBackground(hillHeight: StartLayout.splashHillTop)
             VStack(spacing: 0) {
-                Mascot(.happy, size: StartLayout.splashMascot, sticker: true)
-                    .keyframeAnimator(initialValue: reduceMotion ? 1 : StartLayout.popFrom, trigger: hasAppeared) { view, scale in
-                        view.scaleEffect(scale)
-                    } keyframes: { _ in
-                        if !reduceMotion {
-                            CubicKeyframe(StartLayout.popOver, duration: StartLayout.popRise)
-                            CubicKeyframe(1, duration: StartLayout.popSettle)
-                        }
-                    }
+                SplashMascot(trigger: hasAppeared, animates: !reduceMotion)
                     .padding(.bottom, StartLayout.mascotToTitle)
                 VStack(spacing: Space.s8) {
                     Text("app_name")
@@ -43,6 +35,7 @@ struct SplashScreen: View {
             .padding(.horizontal, Space.screen)
             .accessibilityElement(children: .combine)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("SplashScreen")
         .task {
             withAnimation(Motion.resolve(Motion.enter(Motion.normal), reduceMotion: reduceMotion)) {
@@ -50,6 +43,26 @@ struct SplashScreen: View {
             }
             guard !holds else { return }
             await viewModel.start()
+        }
+    }
+}
+
+/// 마스코트 팝 0.6 → 1.05 → 1배 0.5초(M13). 동작 줄이기면 정지한다.
+private struct SplashMascot: View {
+    let trigger: Bool
+    let animates: Bool
+
+    var body: some View {
+        let mascot = Mascot(.happy, size: StartLayout.splashMascot, sticker: true)
+        if animates {
+            mascot.keyframeAnimator(initialValue: StartLayout.popFrom, trigger: trigger) { view, scale in
+                view.scaleEffect(scale)
+            } keyframes: { _ in
+                CubicKeyframe(StartLayout.popOver, duration: StartLayout.popRise)
+                CubicKeyframe(1, duration: StartLayout.popSettle)
+            }
+        } else {
+            mascot
         }
     }
 }

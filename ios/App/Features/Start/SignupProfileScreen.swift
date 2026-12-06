@@ -16,10 +16,12 @@ struct SignupProfileScreen: View {
         VStack(spacing: 0) {
             AppTopBar(title: "", leading: .back, onLeading: { dismiss() })
             ScrollView {
-                VStack(alignment: .leading, spacing: Space.s24) {
+                VStack(alignment: .leading, spacing: 0) {
                     PageTitle(String(localized: "signup_title"), message: String(localized: "signup_message"))
                         .padding(.top, Space.s16)
                     ProfileIconGrid(icons: viewModel.icons, selection: $viewModel.selectedIcon)
+                        .padding(.top, Space.s20)
+                        .padding(.bottom, Space.s16)
                     AppTextField(
                         label: String(localized: "signup_nickname_label"),
                         text: $viewModel.nickname,
@@ -43,6 +45,7 @@ struct SignupProfileScreen: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("SignupProfileScreen")
         .onChange(of: viewModel.showsSaveFailure) { _, shows in
             dialog = shows ? saveFailureDialog : nil
@@ -75,7 +78,7 @@ private struct ProfileIconGrid: View {
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 4)
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: Space.s14) {
+        LazyVGrid(columns: columns, spacing: Space.s8) {
             ForEach(icons, id: \.self) { code in
                 if let icon = MemberIcon(rawValue: code) {
                     ProfileIconButton(icon: icon, isSelected: selection == code) {

@@ -31,6 +31,7 @@ struct LoginScreen: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .toolbar(.hidden, for: .navigationBar)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("LoginScreen")
         .onChange(of: viewModel.failedProvider) { _, provider in
             dialog = provider.map(failureDialog)

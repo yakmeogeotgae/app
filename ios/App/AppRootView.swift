@@ -49,22 +49,36 @@ private struct OnboardingStack: View {
             .navigationDestination(for: OnboardingRoute.self) { route in
                 switch route {
                 case .terms:
-                    TermsScreen(
-                        viewModel: TermsViewModel(onContinue: { [flow] in flow.agreeToTerms() }),
-                        links: dependencies.legalLinks
-                    )
+                    TermsScreen(viewModel: makeTermsViewModel(), links: dependencies.legalLinks)
                 case .signupProfile:
                     if let draft = flow.signupDraft {
-                        SignupProfileScreen(viewModel: SignupProfileViewModel(
-                            draft: draft,
-                            auth: dependencies.auth,
-                            errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
-                            onSignedUp: { [flow] in flow.go(to: $0) }
-                        ))
+                        SignupProfileScreen(viewModel: makeSignupProfileViewModel(draft: draft))
                     }
                 }
             }
         }
+    }
+}
+
+private extension OnboardingStack {
+    func makeTermsViewModel() -> TermsViewModel {
+        let viewModel = TermsViewModel(onContinue: { [flow] in flow.agreeToTerms() })
+        if dependencies.launch.fillsDesignSample { viewModel.toggleAll() }
+        return viewModel
+    }
+
+    func makeSignupProfileViewModel(draft: SignupDraft) -> SignupProfileViewModel {
+        let viewModel = SignupProfileViewModel(
+            draft: draft,
+            auth: dependencies.auth,
+            errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
+            onSignedUp: { [flow] in flow.go(to: $0) }
+        )
+        if dependencies.launch.fillsDesignSample {
+            viewModel.selectedIcon = "cloud"
+            viewModel.nickname = "태풍"
+        }
+        return viewModel
     }
 }
 

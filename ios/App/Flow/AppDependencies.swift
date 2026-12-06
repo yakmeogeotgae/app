@@ -17,7 +17,7 @@ struct AppDependencies: Sendable {
     func applyLaunchSession() async {
         switch launch.session {
         case nil: return
-        case .none: try? await tokenStore.clear()
+        case .signedOut: try? await tokenStore.clear()
         case .member: try? await tokenStore.save(AuthTokens(accessToken: "mock-access", refreshToken: "mock-refresh"))
         }
     }
@@ -43,7 +43,7 @@ struct AppDependencies: Sendable {
 struct LaunchOptions: Equatable, Sendable {
     enum Session: String {
         /// 저장된 토큰을 지운다
-        case none
+        case signedOut = "none"
         /// 목 토큰을 저장한다
         case member
     }
@@ -59,11 +59,14 @@ struct LaunchOptions: Equatable, Sendable {
     var session: Session?
     var socialAccountSignedUp = false
     var screen: Screen?
+    /// 시안처럼 채워 연다: 약관 모두 체크, 구름 아이콘과 닉네임 `태풍`
+    var fillsDesignSample = false
 
-    init(session: Session? = nil, socialAccountSignedUp: Bool = false, screen: Screen? = nil) {
+    init(session: Session? = nil, socialAccountSignedUp: Bool = false, screen: Screen? = nil, fillsDesignSample: Bool = false) {
         self.session = session
         self.socialAccountSignedUp = socialAccountSignedUp
         self.screen = screen
+        self.fillsDesignSample = fillsDesignSample
     }
 
     init(arguments: [String]) {
@@ -71,6 +74,7 @@ struct LaunchOptions: Equatable, Sendable {
             session = Self.value(after: "-YakSession", in: arguments).flatMap(Session.init(rawValue:))
             socialAccountSignedUp = Self.value(after: "-YakSocialSignedUp", in: arguments) == "YES"
             screen = Self.value(after: "-YakScreen", in: arguments).flatMap(Screen.init(rawValue:))
+            fillsDesignSample = Self.value(after: "-YakFillSample", in: arguments) == "YES"
         #else
             self.init()
         #endif

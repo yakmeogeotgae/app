@@ -17,11 +17,11 @@ struct TermsScreen: View {
         VStack(spacing: 0) {
             AppTopBar(title: "", leading: .back, onLeading: { dismiss() })
             ScrollView {
-                VStack(alignment: .leading, spacing: Space.s16) {
+                VStack(alignment: .leading, spacing: 0) {
                     PageTitle(String(localized: "terms_title"))
-                        .padding(.top, Space.s16)
-                    AllAgreeRow(isOn: viewModel.allAgreed) { viewModel.toggleAll() }
-                    VStack(alignment: .leading, spacing: 0) {
+                        .padding(.vertical, Space.s16)
+                    VStack(alignment: .leading, spacing: Space.s4) {
+                        AllAgreeRow(isOn: viewModel.allAgreed) { viewModel.toggleAll() }
                         TermsRow(
                             title: String(localized: "terms_service"),
                             isOn: viewModel.isAgreed(.terms),
@@ -44,6 +44,7 @@ struct TermsScreen: View {
                     Text("terms_under14")
                         .appFont(AppFont.sub13)
                         .foregroundStyle(AppColor.hint)
+                        .padding(.top, Space.s8)
                 }
                 .padding(.horizontal, Space.screen)
             }
@@ -57,6 +58,7 @@ struct TermsScreen: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("TermsScreen")
     }
 }
@@ -105,7 +107,7 @@ private struct TermsRow: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(minHeight: Size.touch)
-                .padding(.vertical, Space.s4)
+                .padding(.vertical, ComponentSize.hairlineGap)
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressScaleStyle())
