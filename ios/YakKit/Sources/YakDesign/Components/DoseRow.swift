@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 복용 줄의 상태 7개 (14-components.md 2절)
+/// 복용 줄의 상태 (14-components.md 2절의 7개와 기록 탭의 `upcoming`)
 public enum DoseRowState: Equatable, Sendable {
     /// 기록 가능 시각 전. `availableFromText`는 `오후 9:00`
     case wait(availableFromText: String)
@@ -16,6 +16,8 @@ public enum DoseRowState: Equatable, Sendable {
     case skip(memberIcon: MemberIcon?, memberName: String, timeText: String, reason: String?)
     /// 놓침, 자정이 지나 닫힘
     case closed
+    /// 기록 탭: 아직 놓침이 아닌 기록 없는 복용. 오른쪽이 비어 있다(#31 AC-12)
+    case upcoming
 }
 
 /// 먹였어요 완료 효과의 종류 (12-motion 3절)
@@ -67,6 +69,7 @@ public struct DoseRowItem: Identifiable, Equatable, Sendable {
 /// 상태에서 정한 줄 오른쪽의 모양과 읽을 문장
 struct DoseRowLayout: Equatable {
     enum Trailing: Equatable {
+        case empty
         case waitNote(first: String, second: String)
         case actions(showsNudge: Bool, giveKind: ButtonKind)
         case badge(kind: StatusBadgeKind, text: String, icon: AppIcon?, detail: Detail?)
@@ -89,11 +92,12 @@ struct DoseRowLayout: Equatable {
 
     /// 크로스페이드를 고르는 오른쪽 영역의 종류
     enum TrailingKind: Equatable {
-        case waitNote, actions, badge
+        case empty, waitNote, actions, badge
     }
 
     var trailingKind: TrailingKind {
         switch trailing {
+        case .empty: .empty
         case .waitNote: .waitNote
         case .actions: .actions
         case .badge: .badge
@@ -155,6 +159,9 @@ struct DoseRowLayout: Equatable {
         case .closed:
             trailing = .badge(kind: .miss, text: DesignText.badgeMiss, icon: nil, detail: nil)
             status = [DesignText.badgeMiss]
+        case .upcoming:
+            trailing = .empty
+            status = []
         }
         if case let .badge(_, _, _, .member(_, name, time)) = trailing {
             detailText = "\(name) · \(time)"
@@ -178,7 +185,8 @@ public struct DoseRow: View {
     private let dose: DoseRowItem
     private let layout: DoseRowLayout
     private let effect: DoseRowEffect?
-    private let onTap: () -> Void
+    /// 없으면 줄을 누를 수 없다(기록 탭)
+    private let onTap: (() -> Void)?
     private let onGive: () -> Void
     private let onNudge: () -> Void
     @State private var pawCount = 0
@@ -190,9 +198,9 @@ public struct DoseRow: View {
     public init(
         dose: DoseRowItem,
         effect: DoseRowEffect? = nil,
-        onTap: @escaping () -> Void,
-        onGive: @escaping () -> Void,
-        onNudge: @escaping () -> Void
+        onTap: (() -> Void)? = nil,
+        onGive: @escaping () -> Void = {},
+        onNudge: @escaping () -> Void = {}
     ) {
         self.dose = dose
         layout = DoseRowLayout(item: dose)
@@ -262,33 +270,44 @@ public struct DoseRow: View {
     }
 
     /// 아바타와 약 이름, 보조 줄. 누르면 줄 메뉴를 연다.
+    @ViewBuilder
     private var summary: some View {
-        Button(action: onTap) {
-            HStack(spacing: Space.s12) {
-                PetAvatar(icon: dose.petIcon)
-                VStack(alignment: .leading, spacing: ComponentSize.hairlineGap) {
-                    Text(dose.medicineName)
-                        .appFont(AppFont.listTitle)
-                        .foregroundStyle(AppColor.text)
-                    subtitle
-                    // 먹임·건너뜀의 누가·언제, 사유는 보조 줄 아래에 둔다(H2-DoseDone).
-                    if case let .badge(_, _, _, detail?) = layout.trailing, let detailText = layout.detailText {
-                        detailView(detail, text: detailText)
-                            .padding(.top, ComponentSize.hairlineGap)
-                    }
-                    if let reason = layout.reasonText {
-                        Text(reason)
-                            .appFont(AppFont.sub14)
-                            .foregroundStyle(AppColor.sub)
-                    }
-                }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
+        if let onTap {
+            Button(action: onTap) {
+                summaryContent
             }
-            .contentShape(Rectangle())
+            .buttonStyle(PressScaleStyle())
+            .accessibilityLabel(layout.accessibilityText)
+        } else {
+            summaryContent
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(layout.accessibilityText)
         }
-        .buttonStyle(PressScaleStyle())
-        .accessibilityLabel(layout.accessibilityText)
+    }
+
+    private var summaryContent: some View {
+        HStack(spacing: Space.s12) {
+            PetAvatar(icon: dose.petIcon)
+            VStack(alignment: .leading, spacing: ComponentSize.hairlineGap) {
+                Text(dose.medicineName)
+                    .appFont(AppFont.listTitle)
+                    .foregroundStyle(AppColor.text)
+                subtitle
+                // 먹임·건너뜀의 누가·언제, 사유는 보조 줄 아래에 둔다(H2-DoseDone).
+                if case let .badge(_, _, _, detail?) = layout.trailing, let detailText = layout.detailText {
+                    detailView(detail, text: detailText)
+                        .padding(.top, ComponentSize.hairlineGap)
+                }
+                if let reason = layout.reasonText {
+                    Text(reason)
+                        .appFont(AppFont.sub14)
+                        .foregroundStyle(AppColor.sub)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
     }
 
     private var subtitle: some View {
@@ -307,6 +326,8 @@ public struct DoseRow: View {
     @ViewBuilder
     private func trailing(stacked: Bool) -> some View {
         switch layout.trailing {
+        case .empty:
+            EmptyView()
         case let .waitNote(first, second):
             VStack(alignment: stacked ? .leading : .trailing, spacing: 0) {
                 Text(first)
@@ -316,7 +337,7 @@ public struct DoseRow: View {
             .foregroundStyle(AppColor.hint)
             .multilineTextAlignment(stacked ? .leading : .trailing)
             .accessibilityHidden(true)
-            .onTapGesture(perform: onTap)
+            .onTapGesture { onTap?() }
         case let .actions(showsNudge, giveKind):
             HStack(spacing: Space.s6) {
                 if showsNudge {
@@ -327,7 +348,7 @@ public struct DoseRow: View {
         case let .badge(kind, text, icon, _):
             StatusBadge(text, kind: kind, icon: icon)
                 .accessibilityHidden(true)
-                .onTapGesture(perform: onTap)
+                .onTapGesture { onTap?() }
         }
     }
 

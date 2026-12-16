@@ -18,6 +18,10 @@ public enum MockData {
         public static let minsu = "member-minsu"
         /// 목에서 가입으로 생기는 회원
         public static let newMember = "m-new"
+        /// 지난 기록에만 남은 탈퇴한 회원(MEM-15)
+        public static let withdrawn = "member-withdrawn"
+        /// 별로 보낸 초코에게 남은 지난 복용
+        public static let doseChocoLeft = "dose-choco-left"
 
         public static let kongi = "pet-kongi"
         public static let bori = "pet-bori"
@@ -87,6 +91,72 @@ public enum MockData {
     struct Ban: Equatable {
         let memberId: String
         let bannedAt: Date
+    }
+
+    /// 지난 3일의 복용(App-4-History, App-4-HistoryPet). 그저께의 신장 영양제만 놓쳤다.
+    private static func pastDoses(today: LocalDate, prescriptions: [Prescription]) -> [Dose] {
+        struct Plan {
+            let id: String
+            let prescription: Int
+            let hour: Int
+            var member: String? = ID.mom
+            var minute = 5
+            var recordHour: Int?
+            var reason: String?
+        }
+        let heartAM = Plan(id: ID.doseHeartAM, prescription: 0, hour: 8, member: ID.taepung, minute: 6)
+        let eyeDrop = Plan(id: ID.doseEyeDrop, prescription: 3, hour: 8, minute: 15)
+        let joint = Plan(id: ID.doseJoint, prescription: 1, hour: 13, member: ID.sister)
+        let earDrop = Plan(id: ID.doseEarDrop, prescription: 4, hour: 19, member: ID.sister)
+        let heartPM = Plan(id: ID.doseHeartPM, prescription: 0, hour: 20, member: ID.sister)
+        let kidney = Plan(id: ID.doseKidney, prescription: 2, hour: 22, member: ID.dad)
+        var missedKidney = kidney
+        missedKidney.member = nil
+        var skippedJoint = joint
+        skippedJoint.member = ID.dad
+        skippedJoint.reason = "병원에서 쉬래요"
+        var lateHeart = heartPM
+        lateHeart.recordHour = 21
+        lateHeart.minute = 20
+        var withdrawnKidney = kidney
+        withdrawnKidney.member = ID.withdrawn
+        withdrawnKidney.minute = 2
+        let days: [(Int, [Plan])] = [
+            (3, [heartAM, eyeDrop, joint, heartPM, kidney]),
+            (2, [heartAM, eyeDrop, joint, earDrop, heartPM, missedKidney]),
+            (1, [heartAM, eyeDrop, skippedJoint, lateHeart, withdrawnKidney]),
+        ]
+        let past = days.flatMap { ago, plans in
+            let day = today.adding(days: -ago)
+            return plans.map { plan in
+                let rx = prescriptions[plan.prescription]
+                let record = plan.member.map { member in
+                    DoseRecord(
+                        kind: plan.reason == nil ? .given : .skipped,
+                        memberId: member,
+                        recordedAt: day.at(LocalTime(hour: plan.recordHour ?? plan.hour, minute: plan.minute)),
+                        givenAt: nil,
+                        skipReason: plan.reason,
+                        canceledAt: nil
+                    )
+                }
+                return Dose(
+                    id: "\(plan.id)-p\(ago)", prescriptionId: rx.id, petId: rx.petId,
+                    medicationId: rx.medicationId, scheduledAt: day.at(LocalTime(hour: plan.hour, minute: 0)),
+                    amount: rx.times.first { $0.time.hour == plan.hour }?.amount ?? 0,
+                    status: record.map { $0.kind == .given ? .given : .skipped } ?? .pending,
+                    recordedBy: record?.memberId, recordedAt: record?.recordedAt, givenAt: nil,
+                    skipReason: record?.skipReason, history: record.map { [$0] } ?? []
+                )
+            }
+        }
+        // 별로 보낸 초코의 남은 복용. 목록과 표시에 나오지 않는다(PET-10, AC-7)
+        let left = today.adding(days: -3)
+        return past + [Dose(
+            id: ID.doseChocoLeft, prescriptionId: "rx-choco-left", petId: ID.choco, medicationId: ID.heart,
+            scheduledAt: left.at(LocalTime(hour: 8, minute: 0)), amount: 1, status: .pending,
+            recordedBy: nil, recordedAt: nil, givenAt: nil, skipReason: nil, history: []
+        )]
     }
 
     static func seed(now: Date, scenario: MockScenario = .design) -> Seed {
@@ -255,6 +325,7 @@ public enum MockData {
         doses += todayPlan.filter { $0.1.repeat == .daily }.map { plan in
             dose(ID.tomorrow(plan.0), plan.1, plan.2, on: tomorrow)
         }
+        doses += pastDoses(today: today, prescriptions: prescriptions)
         if scenario == .lateNight {
             medications.append(Medication(id: ID.thyroid, familyId: ID.family, name: "갑상선약", unit: .tablet, memo: nil))
             let thyroid = Prescription(

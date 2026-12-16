@@ -126,6 +126,13 @@ final class ControlledApi: ApiClient {
         return doses
     }
 
+    func doseMarks(familyId: String, month: YearMonth, petId: String?) async throws -> [DoseDayMark] {
+        if let error = state.withLock({ $0.loadError }) {
+            throw error
+        }
+        return try await mock.doseMarks(familyId: familyId, month: month, petId: petId)
+    }
+
     func login(provider: SocialProvider, providerToken: String) async throws -> LoginResult {
         try await mock.login(provider: provider, providerToken: providerToken)
     }

@@ -59,6 +59,10 @@ struct AppDependencies: Sendable {
         TodayRepository(api: api)
     }
 
+    var history: HistoryRepository {
+        HistoryRepository(api: api)
+    }
+
     /// 디버그 빌드의 `-YakSession`을 따른다. Keychain을 쓰지 못하면 그대로 둔다.
     func applyLaunchSession() async {
         switch launch.session {
@@ -69,7 +73,9 @@ struct AppDependencies: Sendable {
             await providerStore.save(.kakao)
         }
         // 가족 탭 화면은 늘 콩이네에서 연다. 앞 실행이 다른 가족으로 바꿨어도 같다.
-        if launch.screen?.opensFamilyTab == true || launch.screen?.opensMedicationTab == true {
+        if launch.screen?.opensFamilyTab == true || launch.screen?.opensMedicationTab == true
+            || launch.screen?.opensHistoryTab == true
+        {
             await lastFamilyStore.save(MockData.ID.family)
         }
         guard let mock = api as? MockApiClient else { return }
@@ -150,6 +156,11 @@ struct LaunchOptions: Equatable, Sendable {
         case kicked
         /// 탭 화면에서 가족 바꾸기 시트를 연 채로 시작한다
         case familySwitch
+        // 기록 탭 (#31)
+        /// App-4-History
+        case history
+        /// 콩이를 고르고 어제를 연 기록 탭(App-4-HistoryPet)
+        case historyPet
         // 가족 탭 (#33)
         /// 가족 탭(App-5-Family). `-YakMember mom`이면 App-5-FamilyMember다
         case family
@@ -176,6 +187,11 @@ struct LaunchOptions: Equatable, Sendable {
         case addMedication
         /// 심장약의 D2-MedDetail
         case medicationDetail
+
+        /// 기록 탭에서 시작하는 화면
+        var opensHistoryTab: Bool {
+            [.history, .historyPet].contains(self)
+        }
 
         /// 약 탭에서 시작하는 화면
         var opensMedicationTab: Bool {
