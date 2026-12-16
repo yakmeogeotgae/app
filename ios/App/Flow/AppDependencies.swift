@@ -35,6 +35,10 @@ struct AppDependencies: Sendable {
         )
     }
 
+    var medications: MedicationRepository {
+        MedicationRepository(api: api)
+    }
+
     var pets: PetRepository {
         PetRepository(api: api)
     }
@@ -65,7 +69,7 @@ struct AppDependencies: Sendable {
             await providerStore.save(.kakao)
         }
         // 가족 탭 화면은 늘 콩이네에서 연다. 앞 실행이 다른 가족으로 바꿨어도 같다.
-        if launch.screen?.opensFamilyTab == true {
+        if launch.screen?.opensFamilyTab == true || launch.screen?.opensMedicationTab == true {
             await lastFamilyStore.save(MockData.ID.family)
         }
         guard let mock = api as? MockApiClient else { return }
@@ -164,6 +168,19 @@ struct LaunchOptions: Equatable, Sendable {
         case nextLeader
         /// G6-Withdraw. `-YakFillSample YES`면 체크한 채다
         case withdraw
+
+        /// 약 탭 (#25)
+        /// D1-MedList
+        case medications
+        /// App-3-AddMedication
+        case addMedication
+        /// 심장약의 D2-MedDetail
+        case medicationDetail
+
+        /// 약 탭에서 시작하는 화면
+        var opensMedicationTab: Bool {
+            [.medications, .addMedication, .medicationDetail].contains(self)
+        }
 
         /// 가족 탭에서 시작하는 화면
         var opensFamilyTab: Bool {

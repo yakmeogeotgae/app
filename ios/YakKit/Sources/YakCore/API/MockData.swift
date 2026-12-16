@@ -33,7 +33,8 @@ public enum MockData {
         /// 내일 새벽 시나리오(H5-LateNight)에만 있다
         public static let thyroid = "med-thyroid"
 
-        public static let rxHeart = "rx-heart-kongi"
+        public static let rxHeartEnded = "rx-heart-ended"
+        static let rxHeart = "rx-heart-kongi"
         public static let rxJoint = "rx-joint-kongi"
         public static let rxKidney = "rx-kidney-kongi"
         public static let rxEyeDrop = "rx-eye-drop-bori"
@@ -123,7 +124,7 @@ public enum MockData {
             Pet(id: ID.nabi, familyId: ID.studio, species: .cat, name: "나비", icon: "cat2", starredAt: nil),
         ]
         var medications = [
-            Medication(id: ID.heart, familyId: ID.family, name: "심장약", unit: .tablet, memo: nil),
+            Medication(id: ID.heart, familyId: ID.family, name: "심장약", unit: .tablet, memo: "밥 먹고 30분 뒤에 먹여요"),
             Medication(id: ID.joint, familyId: ID.family, name: "관절 영양제", unit: .piece, memo: nil),
             Medication(id: ID.kidney, familyId: ID.family, name: "신장 영양제", unit: .ml, memo: nil),
             Medication(id: ID.eyeDrop, familyId: ID.family, name: "눈약", unit: .drop, memo: nil),
@@ -186,6 +187,19 @@ public enum MockData {
                 endedAt: nil
             ),
         ]
+        // D2-MedDetail의 끝난 처방. 올해의 10월 1일부터 14일까지다
+        let pastStart = LocalDate(year: today.year, month: 10, day: 1)
+        let pastEnd = LocalDate(year: today.year, month: 10, day: 14)
+        prescriptions.append(Prescription(
+            id: ID.rxHeartEnded,
+            petId: ID.bori,
+            medicationId: ID.heart,
+            repeat: .daily,
+            times: [time(9, 1)],
+            startDate: pastStart,
+            endDate: pastEnd,
+            endedAt: pastEnd.adding(days: 1).at(LocalTime(hour: 0, minute: 0))
+        ))
 
         func dose(
             _ id: String,

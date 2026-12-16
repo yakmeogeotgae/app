@@ -149,6 +149,8 @@ struct MainView: View {
     #endif
     /// 지금 가족의 오늘 화면. 탭을 바꿔도 남아 되돌리기 토스트가 그 가족에 닿는다(#21 AC-28).
     @State private var today: TodayViewModel?
+    /// 지금 가족의 약 탭. 탭을 바꿔도 목록과 화면 경로가 남는다(#25)
+    @State private var medication: MedicationListViewModel?
     /// 마지막으로 연 복용 시트. 닫히는 동안에도 내용을 그린다
     @State private var doseSheet: DoseSheetContent?
     @State private var dialog: AppDialogContent?
@@ -156,10 +158,11 @@ struct MainView: View {
     var body: some View {
         Group {
             if let family = flow.currentFamily {
-                if let today, today.family.id == family.id {
+                if let today, let medication, today.family.id == family.id, medication.familyId == family.id {
                     RootView(
                         today: today,
-                        initialTab: dependencies.launch.screen?.opensFamilyTab == true ? .family : .today,
+                        medication: medication,
+                        initialTab: launchTab,
                         isFamilyTabPushed: !flow.familyTabPath.isEmpty,
                         onFamilyTap: { flow.showsFamilySwitch = true }
                     ) {
@@ -241,16 +244,40 @@ struct MainView: View {
                 if let today, today.family.id == new.id {
                     // 같은 가족의 값(이름, 구성원)만 바뀌었다. 하던 기록과 토스트는 그대로 둔다.
                     today.family = new
+                    medication?.familyName = new.name
                 } else {
                     // 앞 가족의 토스트와 요청 결과는 새 가족 화면에 반영하지 않는다(#21 AC-28).
                     toast.dismiss()
                     today = TodayViewModel(family: new, repository: dependencies.today, clock: dependencies.clock)
+                    medication = makeMedicationViewModel(family: new)
                 }
             }
             if let message = flow.consumeToast() {
                 toast.show(AppToastItem(icon: .check, message: message))
             }
         }
+    }
+
+    private var launchTab: AppTab {
+        if dependencies.launch.screen?.opensMedicationTab == true {
+            return .medication
+        }
+        return dependencies.launch.screen?.opensFamilyTab == true ? .family : .today
+    }
+
+    private func makeMedicationViewModel(family: Family) -> MedicationListViewModel {
+        let viewModel = MedicationListViewModel(
+            familyId: family.id,
+            familyName: family.name,
+            repository: dependencies.medications,
+            clock: dependencies.clock
+        )
+        switch dependencies.launch.screen {
+        case .addMedication: viewModel.path = [.add]
+        case .medicationDetail: viewModel.path = [.detail(MockData.ID.heart)]
+        default: break
+        }
+        return viewModel
     }
 }
 

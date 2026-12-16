@@ -33,6 +33,10 @@ public protocol ApiClient: Sendable {
     func cancelRecord(doseId: String) async throws -> Dose
     /// 잔소리(NOTI-4, NOTI-16)
     func nudge(doseId: String, recipientIds: [String], message: String) async throws
+    /// 약 등록. 같은 가족에 같은 이름이 있으면 `medicationNameDuplicated`다(RX-10, RX-16)
+    func createMedication(familyId: String, name: String, unit: DoseUnit, memo: String?) async throws -> Medication
+    /// 약 수정. 처방한 적이 있는 약의 이름과 단위를 바꾸면 409다(RX-22)
+    func updateMedication(medicationId: String, name: String, unit: DoseUnit, memo: String?) async throws -> Medication
     /// 약 삭제. 가족장만 한다(RX-18, RX-19)
     func deleteMedication(medicationId: String) async throws
 

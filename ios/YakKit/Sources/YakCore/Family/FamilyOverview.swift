@@ -53,7 +53,7 @@ public struct FamilyOverview: Sendable, Equatable {
     /// 그 반려동물의 처방 중 `endedAt`이 없고, 끝나는 날이 없거나 오늘(가족 시간대)이나 그 뒤인 것의 수.
     public static func medicationCount(of petId: String, in prescriptions: [Prescription], today: LocalDate) -> Int {
         prescriptions.count { rx in
-            rx.petId == petId && rx.endedAt == nil && (rx.endDate.map { $0 >= today } ?? true)
+            rx.petId == petId && rx.isOngoing(on: today)
         }
     }
 }
