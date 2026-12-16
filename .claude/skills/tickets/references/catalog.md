@@ -16,9 +16,9 @@
 | | `feat: Android 스플래시, 로그인, 약관, 가입` | android | | (iOS 짝) |
 | | `feat: Android 가족 시작, 만들기, 참여, 바꾸기` | android | DataStore | (iOS 짝) |
 | 4 오늘 | `feat: iOS 오늘 목록과 먹였어요` | ios | App-2, C1, H5, H2, H4, DoneFold, 되돌리기 토스트, M1~M3·M7·M8, 다시 불러오기 | 3 iOS |
-| | `feat: iOS 복용 시트, 시각 고르기, 건너뛰기, 상세, 동시 기록` | ios | R0, R1, R2, R3, App-6(409, M4) | 앞 티켓 |
+| | `feat: iOS 복용 시트, 건너뛰기, 기록 취소, 동시 기록` | ios | R0, R2, App-6(409, M4) | 앞 티켓 |
 | | `feat: Android 오늘 목록과 먹였어요` | android | | (iOS 짝) |
-| | `feat: Android 복용 시트, 시각 고르기, 건너뛰기, 상세, 동시 기록` | android | AppSheet | (iOS 짝) |
+| | `feat: Android 복용 시트, 건너뛰기, 기록 취소, 동시 기록` | android | AppSheet | (iOS 짝) |
 | 5 약 탭 | `feat: iOS 약 목록, 등록, 상세` | ios | D1, App-3, D2(RX-22) | 4 iOS |
 | | `feat: iOS 처방 걸기와 수정` | ios | D5, D5-PrescribeToday, D6, Z2 | 앞 티켓 |
 | | `feat: Android 약 목록, 등록, 상세` | android | | (iOS 짝) |

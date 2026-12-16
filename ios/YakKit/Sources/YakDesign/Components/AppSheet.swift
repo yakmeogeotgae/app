@@ -8,9 +8,10 @@ public extension View {
     /// 화면 전체를 덮어야 하므로 화면의 가장 바깥(탭 바를 덮는 곳)에 붙인다.
     func appSheet(
         isPresented: Binding<Bool>,
+        handleSpacing: CGFloat = Space.s20,
         @ViewBuilder content: @escaping () -> some View
     ) -> some View {
-        modifier(AppSheetModifier(isPresented: isPresented, sheetContent: content))
+        modifier(AppSheetModifier(isPresented: isPresented, handleSpacing: handleSpacing, sheetContent: content))
     }
 }
 
@@ -29,6 +30,7 @@ enum SheetDrag {
 
 private struct AppSheetModifier<SheetContent: View>: ViewModifier {
     @Binding var isPresented: Bool
+    let handleSpacing: CGFloat
     let sheetContent: () -> SheetContent
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -43,7 +45,7 @@ private struct AppSheetModifier<SheetContent: View>: ViewModifier {
                             .onTapGesture { isPresented = false }
                             .accessibilityHidden(true)
                             .transition(.opacity)
-                        AppSheetPanel(isPresented: $isPresented, content: sheetContent)
+                        AppSheetPanel(isPresented: $isPresented, handleSpacing: handleSpacing, content: sheetContent)
                             .transition(AppEntrance.sheet(reduceMotion: reduceMotion).transition)
                             .zIndex(1)
                     }
@@ -62,6 +64,8 @@ private struct AppSheetModifier<SheetContent: View>: ViewModifier {
 
 private struct AppSheetPanel<Content: View>: View {
     @Binding var isPresented: Bool
+    /// 손잡이와 내용 사이. 복용 시트는 12다(R0, R2)
+    let handleSpacing: CGFloat
     let content: () -> Content
     @State private var dragOffset: CGFloat = 0
     @State private var height: CGFloat = 0
@@ -77,7 +81,7 @@ private struct AppSheetPanel<Content: View>: View {
                 .fill(AppColor.line)
                 .frame(width: Size.sheetHandle.width, height: Size.sheetHandle.height)
                 .frame(maxWidth: .infinity)
-                .padding(.bottom, Space.s20)
+                .padding(.bottom, handleSpacing)
                 .accessibilityHidden(true)
             content()
         }
@@ -86,7 +90,7 @@ private struct AppSheetPanel<Content: View>: View {
         .background {
             shape
                 .fill(AppColor.sheet)
-                .ignoresSafeArea(edges: .bottom)
+                .ignoresSafeArea(.container, edges: .bottom)
         }
         .compositingGroup()
         .appShadow()
@@ -101,7 +105,8 @@ private struct AppSheetPanel<Content: View>: View {
         .offset(y: dragOffset)
         .gesture(drag)
         .sensoryFeedback(Haptic.selection.feedback, trigger: isPastThreshold)
-        .ignoresSafeArea(edges: .bottom)
+        // 키보드 영역은 무시하지 않는다. 입력 칸이 있는 시트가 키보드 위로 올라온다.
+        .ignoresSafeArea(.container, edges: .bottom)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { isPresented = false }

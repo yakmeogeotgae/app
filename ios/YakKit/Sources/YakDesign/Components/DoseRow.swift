@@ -12,8 +12,8 @@ public enum DoseRowState: Equatable, Sendable {
     case miss
     /// 먹임. 탈퇴한 회원이면 `memberIcon`이 없다
     case done(memberIcon: MemberIcon?, memberName: String, timeText: String)
-    /// 건너뜀
-    case skip(reason: String?)
+    /// 건너뜀. 누가 언제 건너뛰었는지와 사유(DOSE-15)
+    case skip(memberIcon: MemberIcon?, memberName: String, timeText: String, reason: String?)
     /// 놓침, 자정이 지나 닫힘
     case closed
 }
@@ -74,7 +74,6 @@ struct DoseRowLayout: Equatable {
 
     enum Detail: Equatable {
         case member(icon: MemberIcon?, name: String, timeText: String)
-        case reason(String)
     }
 
     let trailing: Trailing
@@ -82,8 +81,10 @@ struct DoseRowLayout: Equatable {
     /// `놓침 · `
     let missedPrefix: String
     let subtitle: String
-    /// 배지 아래 줄: `누나 · 오후 8:09` 또는 건너뛴 사유
+    /// 배지 아래 줄: `누나 · 오후 8:09`
     let detailText: String?
+    /// 건너뛴 사유. `detailText` 아래 줄이다
+    let reasonText: String?
     let accessibilityText: String
 
     /// 크로스페이드를 고르는 오른쪽 영역의 종류
@@ -143,17 +144,27 @@ struct DoseRowLayout: Equatable {
                 detail: .member(icon: icon, name: name, timeText: time)
             )
             status = [DesignText.badgeDone, name, time]
-        case let .skip(reason):
-            trailing = .badge(kind: .skip, text: DesignText.badgeSkip, icon: .skip, detail: reason.map(Detail.reason))
-            status = [DesignText.badgeSkip] + (reason.map { [$0] } ?? [])
+        case let .skip(icon, name, time, reason):
+            trailing = .badge(
+                kind: .skip,
+                text: DesignText.badgeSkip,
+                icon: .skip,
+                detail: .member(icon: icon, name: name, timeText: time)
+            )
+            status = [DesignText.badgeSkip, name, time] + (reason.map { [$0] } ?? [])
         case .closed:
             trailing = .badge(kind: .miss, text: DesignText.badgeMiss, icon: nil, detail: nil)
             status = [DesignText.badgeMiss]
         }
-        switch trailing {
-        case let .badge(_, _, _, .member(_, name, time)): detailText = "\(name) · \(time)"
-        case let .badge(_, _, _, .reason(reason)): detailText = reason
-        default: detailText = nil
+        if case let .badge(_, _, _, .member(_, name, time)) = trailing {
+            detailText = "\(name) · \(time)"
+        } else {
+            detailText = nil
+        }
+        if case let .skip(_, _, _, reason) = item.state {
+            reasonText = reason
+        } else {
+            reasonText = nil
         }
         accessibilityText = ([item.medicineName, item.petName, item.timeText] + status).joined(separator: ", ")
     }
@@ -265,6 +276,11 @@ public struct DoseRow: View {
                         detailView(detail, text: detailText)
                             .padding(.top, ComponentSize.hairlineGap)
                     }
+                    if let reason = layout.reasonText {
+                        Text(reason)
+                            .appFont(AppFont.sub14)
+                            .foregroundStyle(AppColor.sub)
+                    }
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
@@ -353,10 +369,6 @@ public struct DoseRow: View {
             }
             .appFont(AppFont.sub14)
             .foregroundStyle(AppColor.sub)
-        case .reason:
-            Text(text)
-                .appFont(AppFont.sub14)
-                .foregroundStyle(AppColor.sub)
         }
     }
 }
@@ -375,7 +387,8 @@ private struct DoseRowPreview: View {
     private let states: [DoseRowState] = [
         .wait(availableFromText: "오후 9:00"), .ready, .due, .miss,
         .done(memberIcon: .sun, memberName: "누나", timeText: "오후 8:09"),
-        .skip(reason: "병원에서 쉬래요"), .closed,
+        .skip(memberIcon: .sun, memberName: "누나", timeText: "오후 8:09", reason: "병원에서 쉬래요"),
+        .closed,
     ]
 
     var body: some View {

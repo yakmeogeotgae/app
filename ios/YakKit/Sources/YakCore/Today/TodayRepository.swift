@@ -39,7 +39,12 @@ public struct TodayRepository: Sendable {
         try await call { try await api.give(doseId: doseId, givenAt: nil) }
     }
 
-    /// 내 기록의 취소(DOSE-7). 되돌리기가 쓴다
+    /// 건너뛰기(DOSE-15). 사유가 없으면 nil이다
+    public func skip(doseId: String, reason: String?) async throws(AppError) -> Dose {
+        try await call { try await api.skip(doseId: doseId, reason: reason) }
+    }
+
+    /// 내 기록의 취소(DOSE-7). 되돌리기와 기록 시트가 쓴다
     public func cancel(doseId: String) async throws(AppError) -> Dose {
         try await call { try await api.cancelRecord(doseId: doseId) }
     }

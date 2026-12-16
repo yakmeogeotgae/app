@@ -32,7 +32,7 @@ struct ToastCenterTests {
     func newToastReplaces() {
         let center = ToastCenter(sleep: { _ in throw CancellationError() })
         let first = AppToastItem(icon: .copy, message: "초대 코드를 복사했어요")
-        let second = AppToastItem(icon: .skip, message: "건너뛰었어요. 가족에게 알렸어요")
+        let second = AppToastItem(icon: .skip, message: "건너뛰었어요")
 
         center.show(first)
         center.show(second)

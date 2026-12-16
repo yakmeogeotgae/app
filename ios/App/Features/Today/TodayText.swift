@@ -117,6 +117,78 @@ enum TodayText {
         String(localized: "common_retry")
     }
 
+    // MARK: - 시트와 다이얼로그(#22)
+
+    static func sheetSubtitle(pet: String, time: String) -> String {
+        String(localized: "dose_sheet_subtitle \(pet) \(time)")
+    }
+
+    static func sheetMissed(_ subtitle: String) -> String {
+        String(localized: "dose_sheet_missed \(subtitle)")
+    }
+
+    static func sheetWait(_ time: String) -> String {
+        String(localized: "dose_sheet_wait \(time)")
+    }
+
+    static func skipSummary(name: String, time: String) -> String {
+        String(localized: "dose_sheet_subtitle \(name) \(time)")
+    }
+
+    static func recordOthers(_ nickname: String) -> String {
+        String(localized: "record_sheet_others \(nickname)")
+    }
+
+    static var cancelTitle: String {
+        String(localized: "dose_cancel_title")
+    }
+
+    static func cancelMessage(name: String, time: String) -> String {
+        String(localized: "dose_cancel_message \(name) \(time)")
+    }
+
+    static var cancelMissedTitle: String {
+        String(localized: "dose_cancel_missed_title")
+    }
+
+    static var cancelMissedMessage: String {
+        String(localized: "dose_cancel_missed_message")
+    }
+
+    static var cancelConfirm: String {
+        String(localized: "dose_cancel_confirm")
+    }
+
+    static var cancelSkipTitle: String {
+        String(localized: "dose_cancel_skip_title")
+    }
+
+    /// `콩이 관절 영양제 (오후 1:00)를 …`. 조사는 괄호 앞의 말을 따른다.
+    static func cancelSkipMessage(name: String, time: String) -> String {
+        let particle = String(Josa.attach(name, .eulReul).dropFirst(name.count))
+        return String(localized: "dose_cancel_skip_message \(name) \(time) \(particle)")
+    }
+
+    static var cancelSkipConfirm: String {
+        String(localized: "dose_cancel_skip_confirm")
+    }
+
+    static func alreadyGivenTitle(_ nickname: String) -> String {
+        String(localized: "dose_conflict_given_title \(Josa.attach(nickname, .iGa))")
+    }
+
+    static func alreadyGivenMessage(name: String, time: String) -> String {
+        String(localized: "dose_conflict_given_message \(Josa.attach(name, .eulReul)) \(time)")
+    }
+
+    static func alreadySkippedTitle(_ nickname: String) -> String {
+        String(localized: "dose_conflict_skipped_title \(Josa.attach(nickname, .iGa))")
+    }
+
+    static func alreadySkippedMessage(_ nickname: String) -> String {
+        String(localized: "dose_conflict_skipped_message \(nickname)")
+    }
+
     static func unitText(_ unit: DoseUnit) -> String {
         switch unit {
         case .tablet: String(localized: "unit_tablet")

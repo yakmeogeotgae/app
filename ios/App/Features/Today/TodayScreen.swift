@@ -39,7 +39,8 @@ struct TodayScreen: View {
                         content: content,
                         celebration: viewModel.celebration,
                         onFamilyTap: onFamilyTap,
-                        onGive: viewModel.give
+                        onGive: viewModel.give,
+                        onRowTap: viewModel.rowTapped
                     )
                     // 가족을 바꾸면 접힌 줄의 펼침 같은 화면 상태를 처음으로 돌린다(spec "AI가 정한 것").
                     .id(viewModel.family.id)
@@ -70,6 +71,8 @@ enum TodayToasts {
                     viewModel?.undoTapped(doseId)
                 }
             ))
+        case .skipped:
+            center.show(AppToastItem(icon: .skip, message: String(localized: "today_skipped_toast")))
         case .canceled:
             center.show(AppToastItem(icon: .undo, message: TodayText.canceledToast))
         case let .failed(retry):
@@ -93,6 +96,7 @@ private struct TodayLoaded: View {
     let celebration: TodayViewModel.Celebration?
     let onFamilyTap: () -> Void
     let onGive: (String) -> Void
+    let onRowTap: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -108,7 +112,7 @@ private struct TodayLoaded: View {
                 onFamilyTap: onFamilyTap
             )
             ScrollView {
-                TodayList(content: content, celebration: celebration, onGive: onGive)
+                TodayList(content: content, celebration: celebration, onGive: onGive, onRowTap: onRowTap)
                     .padding(.horizontal, Space.screen)
                     .padding(.bottom, Space.s24)
                     // 놓침 배너가 높이를 펼치며 나오고(M8), 다 챙긴 묶음이 접힌 줄로 모인다(M7).
@@ -125,6 +129,7 @@ private struct TodayList: View {
     let content: TodayContent
     let celebration: TodayViewModel.Celebration?
     let onGive: (String) -> Void
+    let onRowTap: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -173,7 +178,7 @@ private struct TodayList: View {
                 DoseRow(
                     dose: row,
                     effect: effect(for: row.id),
-                    onTap: {},
+                    onTap: { onRowTap(row.id) },
                     onGive: { onGive(row.id) },
                     onNudge: {}
                 )

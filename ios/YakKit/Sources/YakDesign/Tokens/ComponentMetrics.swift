@@ -14,6 +14,8 @@ public enum ComponentSize {
     public static let toastUndoBar: CGFloat = 3        // 12-motion M1 ⑤ 토스트 아래 줄어드는 막대
     public static let todayCard: CGFloat = 154         // 3절 다크 accent 카드 높이
     public static let dialogIcon: CGFloat = 40         // Z1 다이얼로그의 회원·반려동물 아이콘
+    public static let dialogProminentIcon: CGFloat = 44 // App-6 동시 기록의 회원 아이콘
+    public static let sheetActionBox: CGFloat = 40     // R0 행의 아이콘 칸
     public static let dialogSymbolBox: CGFloat = 44    // Z1 다이얼로그의 soft 칸 아이콘(시계 등)
     public static let iconButtonGap: CGFloat = 7       // 1절 버튼 앞 아이콘과 글자 사이
     public static let pawSize: CGFloat = 28            // 3절 발도장 (12-motion 3절 M3b)

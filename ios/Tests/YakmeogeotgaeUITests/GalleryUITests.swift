@@ -73,7 +73,7 @@ final class GalleryUITests: XCTestCase {
         launch(page: "DoseRow")
         XCTAssertTrue(app.buttons["심장약 0.5정, 콩이, 오후 8:00, 오후 9:00부터 기록할 수 있어요"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["심장약 0.5정, 콩이, 오후 8:00, 먹임, 누나, 오후 8:09"].exists)
-        XCTAssertTrue(app.buttons["심장약 0.5정, 콩이, 오후 8:00, 건너뜀, 병원에서 쉬래요"].exists)
+        XCTAssertTrue(app.buttons["심장약 0.5정, 콩이, 오후 8:00, 건너뜀, 누나, 오후 8:09, 병원에서 쉬래요"].exists)
         for button in gallery.buttons.matching(identifier: "먹였어요").allElementsBoundByIndex {
             XCTAssertGreaterThanOrEqual(button.frame.height.rounded(), 44)
         }

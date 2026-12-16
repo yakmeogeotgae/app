@@ -54,8 +54,20 @@ struct DoseRowLayoutTests {
 
     @Test("건너뛰었으면 건너뜀 배지와 사유가 보인다")
     func skipShowsBadgeAndReason() {
-        let layout = DoseRowLayout(item: item(.skip(reason: "병원에서 쉬래요")))
-        #expect(layout.trailing == .badge(kind: .skip, text: "건너뜀", icon: .skip, detail: .reason("병원에서 쉬래요")))
+        let layout = DoseRowLayout(item: item(.skip(
+            memberIcon: .sun,
+            memberName: "누나",
+            timeText: "오후 8:09",
+            reason: "병원에서 쉬래요"
+        )))
+        #expect(layout.trailing == .badge(
+            kind: .skip,
+            text: "건너뜀",
+            icon: .skip,
+            detail: .member(icon: .sun, name: "누나", timeText: "오후 8:09")
+        ))
+        #expect(layout.detailText == "누나 · 오후 8:09")
+        #expect(layout.reasonText == "병원에서 쉬래요")
     }
 
     @Test("자정이 지나 닫혔으면 놓침 배지만 있고 버튼이 없다")
@@ -71,7 +83,7 @@ struct DoseRowLayoutTests {
         (.due, true),
         (.miss, true),
         (.done(memberIcon: nil, memberName: "탈퇴한 회원", timeText: "오후 8:09"), false),
-        (.skip(reason: nil), false),
+        (.skip(memberIcon: .sun, memberName: "누나", timeText: "오후 8:09", reason: nil), false),
         (.closed, false),
     ])
     func onlyActionableStatesHaveGive(state: DoseRowState, hasGive: Bool) {
@@ -84,8 +96,14 @@ struct DoseRowLayoutTests {
         (.ready, "심장약 0.5정, 콩이, 오후 8:00"),
         (.miss, "심장약 0.5정, 콩이, 오후 8:00, 놓침"),
         (.done(memberIcon: .sun, memberName: "누나", timeText: "오후 8:09"), "심장약 0.5정, 콩이, 오후 8:00, 먹임, 누나, 오후 8:09"),
-        (.skip(reason: "약이 떨어졌어요"), "심장약 0.5정, 콩이, 오후 8:00, 건너뜀, 약이 떨어졌어요"),
-        (.skip(reason: nil), "심장약 0.5정, 콩이, 오후 8:00, 건너뜀"),
+        (
+            .skip(memberIcon: .sun, memberName: "누나", timeText: "오후 8:09", reason: "약이 떨어졌어요"),
+            "심장약 0.5정, 콩이, 오후 8:00, 건너뜀, 누나, 오후 8:09, 약이 떨어졌어요"
+        ),
+        (
+            .skip(memberIcon: .sun, memberName: "누나", timeText: "오후 8:09", reason: nil),
+            "심장약 0.5정, 콩이, 오후 8:00, 건너뜀, 누나, 오후 8:09"
+        ),
         (.closed, "심장약 0.5정, 콩이, 오후 8:00, 놓침"),
     ])
     func accessibilityText(state: DoseRowState, expected: String) {

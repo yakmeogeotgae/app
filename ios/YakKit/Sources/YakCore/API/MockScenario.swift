@@ -10,11 +10,15 @@ public enum MockScenario: String, Sendable, CaseIterable {
     case allDone
     /// 오후 11:40, 오늘 모두 먹임, 내일 오전 0:30 보리의 갑상선약(H5-LateNight)
     case lateNight
+    /// design과 같고, 내가 누르기 직전에 누나가 먼저 먹였다고 기록한 것처럼 409다(App-6-AlreadyGiven)
+    case conflictGiven
+    /// design과 같고, 누나가 먼저 건너뛴 것처럼 409다(App-6-AlreadySkipped)
+    case conflictSkipped
 
     /// 시나리오를 여는 오늘의 시각 (서울)
     public var startTime: LocalTime {
         switch self {
-        case .design: LocalTime(hour: 20, minute: 10)
+        case .design, .conflictGiven, .conflictSkipped: LocalTime(hour: 20, minute: 10)
         case .missed: LocalTime(hour: 9, minute: 5)
         case .allDone: LocalTime(hour: 22, minute: 30)
         case .lateNight: LocalTime(hour: 23, minute: 40)
