@@ -49,6 +49,16 @@ public struct TodayRepository: Sendable {
         try await call { try await api.cancelRecord(doseId: doseId) }
     }
 
+    /// 그 가족에서 지금 잔소리를 받을 수 없는 사람(NOTI-16)
+    public func nudgeWaits(familyId: String) async throws(AppError) -> [NudgeWait] {
+        try await call { try await api.nudgeWaits(familyId: familyId) }
+    }
+
+    /// 잔소리(NOTI-4). 한 명이라도 대기 중이면 `AppError.cooldown`이다
+    public func nudge(doseId: String, recipientIds: [String], message: String) async throws(AppError) {
+        try await call { try await api.nudge(doseId: doseId, recipientIds: recipientIds, message: message) }
+    }
+
     private func call<T>(_ body: () async throws -> T) async throws(AppError) -> T {
         do {
             return try await body()

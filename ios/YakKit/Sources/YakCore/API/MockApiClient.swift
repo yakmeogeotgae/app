@@ -48,6 +48,10 @@ public actor MockApiClient: ApiClient {
         simulatedFailure = failure
         seed = MockData.seed(now: clock.now, scenario: scenario)
         self.scenario = scenario
+        // C2 시안: 아빠는 4분 전에 받아서 6분이 남았다
+        if scenario == .nudgeWaiting {
+            lastNudgeReceivedAt[MockData.ID.dad] = clock.now.addingTimeInterval(-240)
+        }
     }
 
     // MARK: - 로그인과 가입
@@ -207,7 +211,14 @@ public actor MockApiClient: ApiClient {
 
     // MARK: - 잔소리
 
-    public func nudge(doseId: String, recipientIds: [String], message _: String) throws -> NudgeResult {
+    public func nudgeWaits(familyId: String) throws -> [NudgeWait] {
+        try failIfSimulated()
+        guard familyId == kongine.id else { return [] }
+        return waits(of: kongine.members.map(\.id).filter { $0 != currentMemberId })
+    }
+
+    /// 한 명이라도 대기 중이면 아무에게도 보내지 않는다(NOTI-16, D-163)
+    public func nudge(doseId: String, recipientIds: [String], message _: String) throws {
         let (_, dose) = try findDose(doseId)
         let now = clock.now
         let memberIds = Set(kongine.members.map(\.id))
@@ -218,21 +229,19 @@ public actor MockApiClient: ApiClient {
             throw ApiError.conflict(.stale)
         }
 
-        var sentTo: [String] = []
-        var waiting: [NudgeWait] = []
+        let waiting = waits(of: recipientIds)
+        guard waiting.isEmpty else { throw ApiError.nudgeCooldown(waiting) }
         for id in recipientIds {
+            lastNudgeReceivedAt[id] = clock.now
+        }
+    }
+
+    private func waits(of memberIds: [String]) -> [NudgeWait] {
+        let now = clock.now
+        return memberIds.compactMap { id in
             let seconds = TimeRules.nudgeWaitSeconds(lastReceivedAt: lastNudgeReceivedAt[id], now: now)
-            if seconds > 0 {
-                waiting.append(NudgeWait(memberId: id, remainingSeconds: seconds))
-            } else {
-                sentTo.append(id)
-            }
+            return seconds > 0 ? NudgeWait(memberId: id, remainingSeconds: seconds) : nil
         }
-        guard !sentTo.isEmpty else { throw ApiError.nudgeCooldown(waiting) }
-        for id in sentTo {
-            lastNudgeReceivedAt[id] = now
-        }
-        return NudgeResult(sentTo: sentTo, waiting: waiting)
     }
 
     // MARK: - 약

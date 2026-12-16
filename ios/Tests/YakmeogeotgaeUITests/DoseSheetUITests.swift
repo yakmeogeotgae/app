@@ -87,4 +87,25 @@ final class DoseSheetUITests: XCTestCase {
         XCTAssertTrue(confirm.isHittable)
         XCTAssertLessThanOrEqual(confirm.frame.maxY, app.keyboards.firstMatch.frame.minY, "버튼이 키보드 위에 있다")
     }
+
+    @MainActor
+    func testNudgeSheetSends() {
+        // [#29 AC-1, AC-4, AC-9, AC-15]
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-YakSession", "member", "-YakScenario", "nudgeWaiting"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["오늘 3/6"].waitForExistence(timeout: 10))
+
+        app.buttons.matching(NSPredicate(format: "label == %@", "잔소리")).element(boundBy: 1).tap()
+
+        XCTAssertTrue(app.staticTexts["누구에게 보낼까요?"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["2명에게 보내기"].waitForExistence(timeout: 3))
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "C2-NudgeSheet"
+        shot.lifetime = .keepAlways
+        add(shot)
+        app.buttons["NudgeSend"].tap()
+        XCTAssertTrue(app.staticTexts["누나, 엄마에게 잔소리를 보냈어요"].waitForExistence(timeout: 3))
+    }
 }

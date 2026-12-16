@@ -40,7 +40,8 @@ struct TodayScreen: View {
                         celebration: viewModel.celebration,
                         onFamilyTap: onFamilyTap,
                         onGive: viewModel.give,
-                        onRowTap: viewModel.rowTapped
+                        onRowTap: viewModel.rowTapped,
+                        onNudge: viewModel.openNudge
                     )
                     // 가족을 바꾸면 접힌 줄의 펼침 같은 화면 상태를 처음으로 돌린다(spec "AI가 정한 것").
                     .id(viewModel.family.id)
@@ -83,6 +84,8 @@ enum TodayToasts {
                     viewModel?.retryTapped(retry)
                 }
             ))
+        case let .nudged(message):
+            center.show(AppToastItem(icon: .send, message: message))
         case .dismiss:
             center.dismiss()
         }
@@ -97,6 +100,7 @@ private struct TodayLoaded: View {
     let onFamilyTap: () -> Void
     let onGive: (String) -> Void
     let onRowTap: (String) -> Void
+    let onNudge: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -112,11 +116,17 @@ private struct TodayLoaded: View {
                 onFamilyTap: onFamilyTap
             )
             ScrollView {
-                TodayList(content: content, celebration: celebration, onGive: onGive, onRowTap: onRowTap)
-                    .padding(.horizontal, Space.screen)
-                    .padding(.bottom, Space.s24)
-                    // 놓침 배너가 높이를 펼치며 나오고(M8), 다 챙긴 묶음이 접힌 줄로 모인다(M7).
-                    .animation(Motion.resolve(Motion.enter(Motion.normal), reduceMotion: reduceMotion), value: content)
+                TodayList(
+                    content: content,
+                    celebration: celebration,
+                    onGive: onGive,
+                    onRowTap: onRowTap,
+                    onNudge: onNudge
+                )
+                .padding(.horizontal, Space.screen)
+                .padding(.bottom, Space.s24)
+                // 놓침 배너가 높이를 펼치며 나오고(M8), 다 챙긴 묶음이 접힌 줄로 모인다(M7).
+                .animation(Motion.resolve(Motion.enter(Motion.normal), reduceMotion: reduceMotion), value: content)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
@@ -130,6 +140,7 @@ private struct TodayList: View {
     let celebration: TodayViewModel.Celebration?
     let onGive: (String) -> Void
     let onRowTap: (String) -> Void
+    let onNudge: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -180,7 +191,7 @@ private struct TodayList: View {
                     effect: effect(for: row.id),
                     onTap: { onRowTap(row.id) },
                     onGive: { onGive(row.id) },
-                    onNudge: {}
+                    onNudge: { onNudge(row.id) }
                 )
                 if row.id != rows.last?.id {
                     Rectangle()
