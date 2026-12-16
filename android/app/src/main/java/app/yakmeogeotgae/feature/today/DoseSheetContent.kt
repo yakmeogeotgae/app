@@ -12,7 +12,7 @@ import app.yakmeogeotgae.core.domain.model.DoseRecordKind
 import app.yakmeogeotgae.core.domain.time.KoreanTime
 import java.time.Instant
 
-/** 복용 시트(R0), 건너뛰기 시트(R2), 기록 시트에 그릴 값. 시간 판정은 `TimeRules`가 한다. iOS `DoseSheetContent`와 같다. */
+/** 복용 시트(R0), 건너뛰기 시트(R2), 기록 시트, 잔소리 시트(C2)에 그릴 값. 시간 판정은 `TimeRules`가 한다. iOS `DoseSheetContent`와 같다. */
 @Immutable
 data class DoseSheetContent(
     val doseId: String,
@@ -23,7 +23,7 @@ data class DoseSheetContent(
     val body: Body,
 ) {
     /** 어느 시트를 열었는지 */
-    enum class Kind { ACTIONS, SKIP, RECORD }
+    enum class Kind { ACTIONS, SKIP, RECORD, NUDGE }
 
     sealed interface Body {
         data class Actions(
@@ -34,6 +34,11 @@ data class DoseSheetContent(
 
         /** `콩이 심장약 0.5정 · 오후 8:00` */
         data class Skip(
+            val summary: String,
+        ) : Body
+
+        /** `콩이 심장약 0.5정 · 오후 8:00`. 시트의 나머지 값은 `TodayUiState.nudge`다 */
+        data class Nudge(
             val summary: String,
         ) : Body
 
@@ -79,9 +84,11 @@ data class DoseSheetContent(
             val timing = TimeRules.rowTiming(dose.scheduledAt, now)
             val isMissed = record == null && timing == DoseRowTiming.MISS
             val plain = text.sheetSubtitle(pet?.name.orEmpty(), time)
+            if (kind == Kind.NUDGE && !TimeRules.canNudge(dose.scheduledAt, now)) return null
             val body =
                 when {
                     record != null -> recordBody(dose, record, snapshot, now, text)
+                    kind == Kind.NUDGE -> Body.Nudge(text.skipSummary(snapshot.petDoseName(dose, text), time))
                     kind == Kind.SKIP -> Body.Skip(text.skipSummary(snapshot.petDoseName(dose, text), time))
                     else ->
                         Body.Actions(

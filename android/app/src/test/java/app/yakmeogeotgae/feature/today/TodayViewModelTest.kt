@@ -751,7 +751,7 @@ class TodayViewModelTest {
 
     @Test
     fun `동시 기록 다이얼로그만 흔들린다 (#24 AC-1, M4)`() {
-        val labels = DialogLabels("확인", "그만두기", "", "", "", "")
+        val labels = DialogLabels("확인", "그만두기", "", "", "", "", "", "", "", "")
         val conflict = TodayDialog.AlreadyRecorded(null, "", "").content(labels) {}
 
         assertTrue(conflict.shakes && conflict.isProminent)

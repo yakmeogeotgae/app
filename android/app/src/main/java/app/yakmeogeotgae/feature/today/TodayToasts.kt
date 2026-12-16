@@ -25,6 +25,7 @@ fun showTodayToast(
                     },
                 ),
             )
+        is TodayToast.Nudged -> state.show(AppToastItem(AppIcons.send, toast.message))
         TodayToast.Canceled -> state.show(AppToastItem(AppIcons.undo, resources.getString(R.string.today_canceled_toast)))
         TodayToast.Skipped -> state.show(AppToastItem(AppIcons.skip, resources.getString(R.string.today_skipped_toast)))
         is TodayToast.Failed ->
