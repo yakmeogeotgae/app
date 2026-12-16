@@ -175,6 +175,8 @@ struct LaunchOptions: Equatable, Sendable {
         case memberMenu
         /// 내보낸 사람(G8)
         case blocked
+        /// 가족 이름 바꾸기(#65)
+        case familyRename
         // 설정 (#34). 가족 탭 위에 쌓아 연다
         /// G1-Settings
         case settings
@@ -205,7 +207,7 @@ struct LaunchOptions: Equatable, Sendable {
 
         /// 가족 탭에서 시작하는 화면
         var opensFamilyTab: Bool {
-            [.family, .familyNew, .memberMenu, .blocked].contains(self) || opensSettings
+            [.family, .familyNew, .memberMenu, .blocked, .familyRename].contains(self) || opensSettings
         }
 
         /// 설정에서 시작하는 화면
@@ -219,6 +221,7 @@ struct LaunchOptions: Equatable, Sendable {
         case kick
         case unban
         case newCode
+        case deleteFamily
     }
 
     var session: Session?

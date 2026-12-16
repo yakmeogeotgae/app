@@ -397,6 +397,61 @@
         }
       }
     },
+    "family_delete_blocked_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 구성원이 없을 때만 가족을 삭제할 수 있어요."
+          }
+        }
+      }
+    },
+    "family_delete_blocked_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 가족이 남아 있어요"
+          }
+        }
+      }
+    },
+    "family_delete_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제"
+          }
+        }
+      }
+    },
+    "family_delete_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반려동물, 약, 복용 기록을 모두 더 볼 수 없어요. 삭제한 가족은 되돌릴 수 없어요."
+          }
+        }
+      }
+    },
+    "family_delete_title %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 삭제할까요?"
+          }
+        }
+      }
+    },
     "family_name_label" : {
       "extractionState" : "manual",
       "localizations" : {
