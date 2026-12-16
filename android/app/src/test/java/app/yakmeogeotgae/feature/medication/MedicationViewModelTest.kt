@@ -229,9 +229,9 @@ class MedicationViewModelTest {
     fun `삭제의 거절은 알리고 오프라인은 다시 시도 다이얼로그다 (#27 AC-1)`() =
         runTest(dispatcher) {
             listOf(
-                ApiError.Forbidden to MedicationNotice.FORBIDDEN,
-                ApiError.NotFound to MedicationNotice.NOT_FOUND,
-                ApiError.Conflict(ApiConflict.Stale) to MedicationNotice.STALE,
+                ApiError.Forbidden to MedicationNotice.Forbidden,
+                ApiError.NotFound to MedicationNotice.NotFound,
+                ApiError.Conflict(ApiConflict.Stale) to MedicationNotice.Stale,
                 IOException() to null,
             ).forEach { (error, notice) ->
                 val list = list()
@@ -330,7 +330,7 @@ class MedicationViewModelTest {
             list.onAction(MedicationListAction.RouteChanged(null))
             advanceUntilIdle()
             assertFalse(add.state.value.showsSaveFailure)
-            assertEquals(MedicationNotice.SAVE_FAILED, list.state.value.notice)
+            assertEquals(MedicationNotice.SaveFailed, list.state.value.notice)
         }
 
     @Test
@@ -348,9 +348,9 @@ class MedicationViewModelTest {
     fun `403, 404, 409는 알림을 정한다 (#27 AC-1)`() =
         runTest(dispatcher) {
             listOf(
-                ApiError.Forbidden to MedicationNotice.FORBIDDEN,
-                ApiError.NotFound to MedicationNotice.NOT_FOUND,
-                ApiError.Conflict(ApiConflict.Stale) to MedicationNotice.STALE,
+                ApiError.Forbidden to MedicationNotice.Forbidden,
+                ApiError.NotFound to MedicationNotice.NotFound,
+                ApiError.Conflict(ApiConflict.Stale) to MedicationNotice.Stale,
             ).forEach { (error, notice) ->
                 val list = list()
                 val add = add(list)
@@ -424,7 +424,7 @@ class MedicationViewModelTest {
             api.mock.deleteMedication(MockData.ID.APOQUEL)
             list.onAction(MedicationListAction.Load)
             advanceUntilIdle()
-            assertEquals(MedicationNotice.NOT_FOUND, list.state.value.notice)
+            assertEquals(MedicationNotice.NotFound, list.state.value.notice)
             assertEquals(MedicationNavRequest.ToList(MedicationRoute.Detail(MockData.ID.APOQUEL)), list.navRequests.first())
         }
 }

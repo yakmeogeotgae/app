@@ -21,7 +21,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -50,6 +52,7 @@ import app.yakmeogeotgae.core.designsystem.component.AppDialog
 import app.yakmeogeotgae.core.designsystem.component.AppDialogActions
 import app.yakmeogeotgae.core.designsystem.component.AppDialogButton
 import app.yakmeogeotgae.core.designsystem.component.AppDialogContent
+import app.yakmeogeotgae.core.designsystem.component.AppSheet
 import app.yakmeogeotgae.core.designsystem.component.AppTopBar
 import app.yakmeogeotgae.core.designsystem.component.AppTopBarActionStyle
 import app.yakmeogeotgae.core.designsystem.component.ButtonKind
@@ -58,10 +61,9 @@ import app.yakmeogeotgae.core.designsystem.component.ButtonWidth
 import app.yakmeogeotgae.core.designsystem.component.PetAvatar
 import app.yakmeogeotgae.core.designsystem.pressScale
 import app.yakmeogeotgae.core.domain.Josa
+import java.time.LocalDate
 
-/**
- * D2-MedDetail. 처방 줄, `다시 먹이기`, `다른 반려동물에게 걸기`는 처방 화면(#28)이 생기기 전까지 눌러도 아무것도 하지 않는다.
- */
+/** D2-MedDetail. 처방 줄은 D6, `다른 반려동물에게 걸기`는 D5를 연다. */
 @Composable
 fun MedicationDetailScreen(
     list: MedicationListViewModel,
@@ -82,7 +84,14 @@ fun MedicationDetailScreen(
         onBack = onBack,
         onEdit = onEdit,
         onDelete = { viewModel.onAction(MedicationDetailAction.DeleteTapped) },
+        onAction = viewModel::onAction,
     )
+    // 닫는 동안에도 시트 내용을 남긴다
+    var shownRestart by remember { mutableStateOf(state.restart) }
+    state.restart?.let { shownRestart = it }
+    AppSheet(isPresented = state.restart != null, onDismiss = { viewModel.onAction(MedicationDetailAction.DismissRestart) }) {
+        shownRestart?.let { RestartSheet(it, list.today, viewModel::onAction) }
+    }
     MedicationDetailDialogHost(state.dialog, viewModel::onAction)
 }
 
@@ -92,6 +101,7 @@ fun MedicationDetailContent(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onAction: (MedicationDetailAction) -> Unit = {},
 ) {
     Column(
         Modifier
@@ -126,7 +136,9 @@ fun MedicationDetailContent(
             }
             if (detail.active.isNotEmpty()) {
                 SectionTitle(stringResource(R.string.med_active_section))
-                detail.active.forEach { item -> ActivePrescriptionRow(item) }
+                detail.active.forEach { item ->
+                    ActivePrescriptionRow(item) { onAction(MedicationDetailAction.PrescriptionTapped(item.id)) }
+                }
             }
             if (detail.ended.isNotEmpty()) {
                 SectionTitle(stringResource(R.string.med_ended_section))
@@ -134,7 +146,7 @@ fun MedicationDetailContent(
                     PrescriptionRow(item) {
                         AppButton(
                             text = stringResource(R.string.med_restart),
-                            onClick = {},
+                            onClick = { onAction(MedicationDetailAction.RestartTapped(item.id)) },
                             kind = ButtonKind.Secondary,
                             size = ButtonSize.Small,
                             width = ButtonWidth.Hug,
@@ -144,7 +156,7 @@ fun MedicationDetailContent(
             }
             AppButton(
                 text = stringResource(R.string.med_prescribe_other),
-                onClick = {},
+                onClick = { onAction(MedicationDetailAction.PrescribeTapped) },
                 kind = ButtonKind.Tint,
                 icon = AppIcons.plus,
                 modifier = Modifier.padding(top = Space.s16).testTag("MedicationPrescribe"),
@@ -230,13 +242,16 @@ private fun CardRow(
 }
 
 @Composable
-private fun ActivePrescriptionRow(item: MedicationPrescriptionItem) {
+private fun ActivePrescriptionRow(
+    item: MedicationPrescriptionItem,
+    onClick: () -> Unit,
+) {
     val interactionSource = remember { MutableInteractionSource() }
     PrescriptionRow(
         item,
         Modifier
             .pressScale(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button) {}
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
             .testTag("PrescriptionRow"),
     ) {
         Icon(
@@ -299,8 +314,12 @@ private fun MedicationDetailDialogHost(
                     message = stringResource(R.string.med_cannot_delete_message),
                     actions = AppDialogActions.Single(AppDialogButton(stringResource(R.string.common_ok), ButtonKind.Primary)),
                 )
+            is MedicationDetailDialog.AlreadyActive ->
+                alreadyActiveContent(dialog.pet, dialog.medication) {
+                    onAction(MedicationDetailAction.ShowPrescription(dialog.prescriptionId))
+                }
             // 저장 실패는 공용 다이얼로그가 그린다
-            MedicationDetailDialog.SaveFailure, null -> null
+            MedicationDetailDialog.SaveFailure, MedicationDetailDialog.RestartFailure, null -> null
         }
     // 내용이 같으면 같은 객체를 넘겨 다이얼로그가 다시 열린 것으로 보지 않게 한다.
     val remembered = remember(dialog) { content }
@@ -310,6 +329,73 @@ private fun MedicationDetailDialogHost(
         onDismiss = { onAction(MedicationDetailAction.CloseDialog) },
         onRetry = { onAction(MedicationDetailAction.ConfirmDelete) },
     )
+    SaveFailureDialog(
+        shows = dialog == MedicationDetailDialog.RestartFailure,
+        onDismiss = { onAction(MedicationDetailAction.CloseDialog) },
+        onRetry = { onAction(MedicationDetailAction.ConfirmRestart) },
+    )
+}
+
+/** 다시 먹이기 시트(RX-8) */
+@Composable
+private fun RestartSheet(
+    restart: MedicationRestart,
+    today: LocalDate,
+    onAction: (MedicationDetailAction) -> Unit,
+) {
+    val colors = YakTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s12)) {
+        Text(text = stringResource(R.string.med_restart), style = AppType.sheetTitle, color = colors.text)
+        Text(
+            text = stringResource(if (restart.clearedEnd) R.string.rx_restart_message_cleared else R.string.rx_restart_message),
+            style = AppType.dialogBody,
+            color = colors.sub,
+        )
+        if (restart.isPickingEnd) {
+            MonthCalendar(restart.endDate, today.plusDays(1), { onAction(MedicationDetailAction.SetRestartEnd(it)) })
+            AppButton(
+                text = stringResource(R.string.rx_end_none),
+                onClick = { onAction(MedicationDetailAction.SetRestartEnd(null)) },
+                kind = ButtonKind.Ghost,
+            )
+        } else {
+            val interactionSource = remember { MutableInteractionSource() }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .pressScale(interactionSource)
+                    .clickable(interactionSource = interactionSource, indication = null, role = Role.Button) {
+                        onAction(MedicationDetailAction.PickRestartEnd)
+                    }.sizeIn(minHeight = Sizes.touch),
+                horizontalArrangement = Arrangement.spacedBy(Space.s8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.rx_end_label),
+                    style = AppType.rowTitle,
+                    color = colors.text,
+                    modifier = Modifier.weight(1f),
+                )
+                val end = restart.endDate
+                Text(
+                    text =
+                        if (end == null) {
+                            stringResource(R.string.rx_end_none)
+                        } else {
+                            stringResource(R.string.med_month_day, end.monthValue, end.dayOfMonth)
+                        },
+                    style = AppType.rowTitle,
+                    color = colors.sub,
+                )
+                Icon(painterResource(AppIcons.chevR), null, tint = colors.hint, modifier = Modifier.size(Sizes.iconButton))
+            }
+            AppButton(
+                text = stringResource(R.string.med_restart),
+                onClick = { onAction(MedicationDetailAction.ConfirmRestart) },
+                modifier = Modifier.testTag("PrescriptionRestartConfirm"),
+            )
+        }
+    }
 }
 
 @Preview(name = "화이트")

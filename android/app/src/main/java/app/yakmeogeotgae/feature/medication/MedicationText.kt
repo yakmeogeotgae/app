@@ -81,7 +81,7 @@ class MedicationText
             return "${string(R.string.med_from, start)} · $end"
         }
 
-        private fun time(
+        fun time(
             time: LocalTime,
             day: LocalDate,
         ): String = KoreanTime.time(FamilyCalendar.instant(day, time))

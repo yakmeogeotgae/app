@@ -58,6 +58,7 @@ sealed class AppError : Exception(null, null, false, false) {
                 is ApiError.InviteLimited,
                 ApiError.PetNameDuplicated,
                 ApiError.MedicationNameDuplicated,
+                ApiError.PrescriptionAlreadyActive,
                 ApiError.Server,
                 -> Server
             }

@@ -4,6 +4,9 @@ import app.yakmeogeotgae.core.data.api.ApiClient
 import app.yakmeogeotgae.core.data.api.ApiError
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.domain.medication.MedicationRules
+import app.yakmeogeotgae.core.domain.medication.PrescriptionDraft
+import app.yakmeogeotgae.core.domain.model.Dose
+import app.yakmeogeotgae.core.domain.model.DoseRecordKind
 import app.yakmeogeotgae.core.domain.model.DoseUnit
 import app.yakmeogeotgae.core.domain.model.Medication
 import app.yakmeogeotgae.core.domain.model.Pet
@@ -20,7 +23,30 @@ data class MedicationSnapshot(
     val pets: List<Pet>,
     /** 내가 가족장인지(RX-18) */
     val isLeader: Boolean,
+    /** 오늘의 복용. 오늘 처리한 약인지 본다(RX-12) */
+    val todayDoses: List<Dose> = emptyList(),
 ) {
+    fun prescription(id: String): Prescription? = prescriptions.firstOrNull { it.id == id }
+
+    /** 그 반려동물에게 같은 약의 진행 중인 처방(RX-17) */
+    fun ongoingPrescription(
+        petId: String,
+        medicationId: String,
+        today: LocalDate,
+    ): Prescription? = prescriptions.firstOrNull { it.petId == petId && it.medicationId == medicationId && it.isOngoing(today) }
+
+    /** 오늘 그 반려동물에게 같은 약을 먹였거나 건너뛴 기록. 먹임이 있으면 먹임이다(RX-12). */
+    fun handledToday(
+        petId: String,
+        medicationId: String,
+    ): DoseRecordKind? {
+        val kinds =
+            todayDoses
+                .filter { it.petId == petId && it.medicationId == medicationId }
+                .mapNotNull { it.activeRecord?.kind }
+        return if (DoseRecordKind.GIVEN in kinds) DoseRecordKind.GIVEN else kinds.firstOrNull()
+    }
+
     fun medication(id: String): Medication? = medications.firstOrNull { it.id == id }
 
     fun pet(id: String): Pet? = pets.firstOrNull { it.id == id }
@@ -65,11 +91,20 @@ sealed interface MedicationSaveOutcome {
     data object DuplicateName : MedicationSaveOutcome
 }
 
+/** 처방을 걸거나 다시 먹인 결과(RX-17). */
+enum class PrescriptionSaveOutcome {
+    SAVED,
+    ALREADY_ACTIVE,
+}
+
 /** 약 목록의 읽기와 쓰기. 던지는 오류는 모두 [AppError]다. iOS `MedicationRepository`와 같다. */
 class MedicationRepository(
     private val api: ApiClient,
 ) {
-    suspend fun load(familyId: String): MedicationSnapshot =
+    suspend fun load(
+        familyId: String,
+        today: LocalDate,
+    ): MedicationSnapshot =
         call {
             coroutineScope {
                 val me = async { api.me() }
@@ -77,12 +112,14 @@ class MedicationRepository(
                 val pets = async { api.pets(familyId) }
                 val medications = async { api.medications(familyId) }
                 val prescriptions = async { api.prescriptions(familyId) }
+                val doses = async { api.doses(familyId, today) }
                 val family = families.await().firstOrNull { it.id == familyId } ?: throw AppError.NotFound
                 MedicationSnapshot(
                     medications = medications.await(),
                     prescriptions = prescriptions.await(),
                     pets = pets.await(),
                     isLeader = family.leaderId == me.await().id,
+                    todayDoses = doses.await(),
                 )
             }
         }
@@ -102,6 +139,39 @@ class MedicationRepository(
     ): MedicationSaveOutcome = save { api.updateMedication(medicationId, MedicationRules.normalize(name), unit, memo.ifEmpty { null }) }
 
     suspend fun delete(medicationId: String) = call { api.deleteMedication(medicationId) }
+
+    suspend fun prescribe(
+        petId: String,
+        medicationId: String,
+        draft: PrescriptionDraft,
+    ): PrescriptionSaveOutcome = savePrescription { api.createPrescription(petId, medicationId, draft) }
+
+    suspend fun updatePrescription(
+        prescriptionId: String,
+        draft: PrescriptionDraft,
+        nextDoseDate: LocalDate?,
+    ) {
+        call { api.updatePrescription(prescriptionId, draft, nextDoseDate) }
+    }
+
+    suspend fun endPrescription(prescriptionId: String) = call { api.endPrescription(prescriptionId) }
+
+    suspend fun reactivatePrescription(
+        prescriptionId: String,
+        endDate: LocalDate?,
+    ): PrescriptionSaveOutcome = savePrescription { api.reactivatePrescription(prescriptionId, endDate) }
+
+    suspend fun deletePrescription(prescriptionId: String) = call { api.deletePrescription(prescriptionId) }
+
+    private suspend fun savePrescription(block: suspend () -> Unit): PrescriptionSaveOutcome =
+        try {
+            block()
+            PrescriptionSaveOutcome.SAVED
+        } catch (e: ApiError.PrescriptionAlreadyActive) {
+            PrescriptionSaveOutcome.ALREADY_ACTIVE
+        } catch (e: Exception) {
+            throw AppError.from(e)
+        }
 
     private suspend fun save(block: suspend () -> Medication): MedicationSaveOutcome =
         try {

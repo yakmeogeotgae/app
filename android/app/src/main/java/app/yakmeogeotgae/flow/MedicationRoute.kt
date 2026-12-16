@@ -17,6 +17,16 @@ sealed interface MedicationRoute {
     data class Detail(
         val medicationId: String,
     ) : MedicationRoute
+
+    @Serializable
+    data class Prescribe(
+        val medicationId: String,
+    ) : MedicationRoute
+
+    @Serializable
+    data class EditPrescription(
+        val prescriptionId: String,
+    ) : MedicationRoute
 }
 
 /** 뷰모델이 정한 약 화면의 이동. 맨 위가 [from]일 때만 한다(그사이 뒤로 갔으면 옮기지 않는다). */
@@ -28,10 +38,22 @@ sealed interface MedicationNavRequest {
         override val from: MedicationRoute,
     ) : MedicationNavRequest
 
-    /** [from]을 새 약의 상세로 바꾼다 */
+    /** [from]을 새 약의 상세로 바꾸고 걸기 화면을 연다 */
     data class OpenDetail(
         override val from: MedicationRoute,
         val medicationId: String,
+    ) : MedicationNavRequest
+
+    /** [from] 위에 [to]를 쌓는다 */
+    data class Push(
+        override val from: MedicationRoute,
+        val to: MedicationRoute,
+    ) : MedicationNavRequest
+
+    /** [from]을 [to]로 바꾼다 */
+    data class Replace(
+        override val from: MedicationRoute,
+        val to: MedicationRoute,
     ) : MedicationNavRequest
 
     /** 약 목록까지 돌아간다 */

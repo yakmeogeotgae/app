@@ -7,6 +7,9 @@ import app.yakmeogeotgae.core.domain.auth.AuthTokens
 import app.yakmeogeotgae.core.domain.auth.SignupRequest
 import app.yakmeogeotgae.core.domain.auth.SocialProvider
 import app.yakmeogeotgae.core.domain.medication.MedicationRules
+import app.yakmeogeotgae.core.domain.medication.PrescriptionDraft
+import app.yakmeogeotgae.core.domain.medication.PrescriptionRules
+import app.yakmeogeotgae.core.domain.medication.occurs
 import app.yakmeogeotgae.core.domain.member.NicknameRules
 import app.yakmeogeotgae.core.domain.member.ProfileIcons
 import app.yakmeogeotgae.core.domain.model.BannedMember
@@ -25,6 +28,8 @@ import app.yakmeogeotgae.core.domain.model.Pet
 import app.yakmeogeotgae.core.domain.model.PetSpecies
 import app.yakmeogeotgae.core.domain.model.Prescription
 import app.yakmeogeotgae.core.domain.model.RemovalNotice
+import app.yakmeogeotgae.core.domain.model.RepeatRule
+import app.yakmeogeotgae.core.domain.model.isOngoing
 import app.yakmeogeotgae.core.domain.pet.PetIcons
 import app.yakmeogeotgae.core.domain.time.FamilyCalendar
 import kotlinx.coroutines.sync.Mutex
@@ -139,7 +144,7 @@ class MockApiClient(
                     .filter { it.familyId == familyId }
                     .map { it.id }
                     .toSet()
-            seed.prescriptions.filter { it.petId in petIds }
+            seed.prescriptions.filter { it.petId in petIds }.map { it.copy(hasRecords = hasRecords(it.id)) }
         }
 
     override suspend fun doses(
@@ -321,6 +326,215 @@ class MockApiClient(
             }
         if (duplicated) throw ApiError.MedicationNameDuplicated
         return normalized
+    }
+
+    // 처방
+
+    override suspend fun createPrescription(
+        petId: String,
+        medicationId: String,
+        draft: PrescriptionDraft,
+    ): Prescription =
+        mutex.withLock {
+            failIfSimulated()
+            val pet = ownPet(petId)
+            val medication = seed.medications.firstOrNull { it.id == medicationId }
+            if (medication?.familyId != pet.familyId) throw ApiError.NotFound
+            val today = today()
+            validate(draft, endFrom = draft.startDate)
+            if (draft.startDate < today) throw ApiError.BadRequest
+            requireNoOngoing(petId, medicationId)
+            val prescription =
+                Prescription(
+                    id = newId("prescription"),
+                    petId = petId,
+                    medicationId = medicationId,
+                    repeat = draft.repeat,
+                    times = draft.times.sortedBy { it.time },
+                    startDate = draft.startDate,
+                    endDate = draft.endDate,
+                    endedAt = null,
+                )
+            seed = seed.copy(prescriptions = seed.prescriptions + prescription)
+            // 등록한 뒤의 시각만 복용이 된다(RX-12).
+            addDoses(prescription, listOf(today, today.plusDays(1)), clock.instant())
+            prescription.copy(hasRecords = false)
+        }
+
+    override suspend fun updatePrescription(
+        prescriptionId: String,
+        draft: PrescriptionDraft,
+        nextDoseDate: LocalDate?,
+    ): Prescription =
+        mutex.withLock {
+            failIfSimulated()
+            val old = ownPrescription(prescriptionId)
+            val today = today()
+            if (!old.isOngoing(today)) throw ApiError.NotFound
+            validate(draft, endFrom = maxOf(old.startDate, today))
+            var anchor: LocalDate? = null
+            if (draft.repeat is RepeatRule.EveryNDays) {
+                if (nextDoseDate == null || nextDoseDate <= today) throw ApiError.BadRequest
+                anchor = nextDoseDate
+            }
+            val prescription =
+                old.copy(
+                    repeat = draft.repeat,
+                    times = draft.times.sortedBy { it.time },
+                    endDate = draft.endDate,
+                    hasRecords = null,
+                    intervalStartDate = anchor,
+                )
+            replace(prescription)
+            // 오늘의 복용은 그대로 두고 내일부터 바꾼다. 기록한 복용은 남긴다(RX-14, D-160).
+            val tomorrow = today.plusDays(1)
+            removeDoses(old.id) { FamilyCalendar.date(it.scheduledAt) >= tomorrow }
+            addDoses(prescription, listOf(tomorrow), clock.instant())
+            prescription.copy(hasRecords = hasRecords(old.id))
+        }
+
+    override suspend fun endPrescription(prescriptionId: String) {
+        mutex.withLock {
+            failIfSimulated()
+            val old = ownPrescription(prescriptionId)
+            val now = clock.instant()
+            if (!old.isOngoing(today())) throw ApiError.NotFound
+            replace(old.copy(endedAt = now))
+            // 지난 시각의 복용과 기록은 남는다(RX-21).
+            removeDoses(old.id) { it.scheduledAt > now }
+        }
+    }
+
+    override suspend fun reactivatePrescription(
+        prescriptionId: String,
+        endDate: LocalDate?,
+    ) {
+        mutex.withLock {
+            failIfSimulated()
+            val old = ownPrescription(prescriptionId)
+            val today = today()
+            if (old.isOngoing(today)) throw ApiError.NotFound
+            requireNoOngoing(old.petId, old.medicationId)
+            val start = today.plusDays(1)
+            if (endDate != null && endDate < start) throw ApiError.BadRequest
+            val prescription =
+                old.copy(startDate = start, endDate = endDate, endedAt = null, hasRecords = null, intervalStartDate = null)
+            replace(prescription)
+            addDoses(prescription, listOf(start), clock.instant())
+        }
+    }
+
+    override suspend fun deletePrescription(prescriptionId: String) {
+        mutex.withLock {
+            failIfSimulated()
+            val old = ownPrescription(prescriptionId)
+            if (hasRecords(old.id)) throw ApiError.Conflict(ApiConflict.Stale)
+            seed =
+                seed.copy(
+                    prescriptions = seed.prescriptions.filterNot { it.id == old.id },
+                    doses = seed.doses.filterNot { it.prescriptionId == old.id },
+                )
+        }
+    }
+
+    private fun today(): LocalDate = FamilyCalendar.date(clock.instant())
+
+    private fun hasRecords(prescriptionId: String): Boolean =
+        seed.doses.any { it.prescriptionId == prescriptionId && it.history.isNotEmpty() } ||
+            // 시드의 지난 처방은 복용이 없지만 먹인 적이 있는 것으로 본다.
+            prescriptionId == MockData.ID.RX_HEART_ENDED ||
+            prescriptionId == MockData.ID.RX_HEART
+
+    private fun ownPet(petId: String): Pet {
+        val pet = seed.pets.firstOrNull { it.id == petId }
+        if (pet == null || pet.starredAt != null) throw ApiError.NotFound
+        requireMember(pet.familyId)
+        return pet
+    }
+
+    private fun ownPrescription(id: String): Prescription {
+        val prescription = seed.prescriptions.firstOrNull { it.id == id } ?: throw ApiError.NotFound
+        ownPet(prescription.petId)
+        return prescription
+    }
+
+    private fun replace(prescription: Prescription) {
+        seed = seed.copy(prescriptions = seed.prescriptions.map { if (it.id == prescription.id) prescription else it })
+    }
+
+    private fun removeDoses(
+        prescriptionId: String,
+        where: (Dose) -> Boolean,
+    ) {
+        seed = seed.copy(doses = seed.doses.filterNot { it.prescriptionId == prescriptionId && it.history.isEmpty() && where(it) })
+    }
+
+    private fun requireNoOngoing(
+        petId: String,
+        medicationId: String,
+    ) {
+        val today = today()
+        val taken = seed.prescriptions.any { it.petId == petId && it.medicationId == medicationId && it.isOngoing(today) }
+        if (taken) throw ApiError.PrescriptionAlreadyActive
+    }
+
+    private fun validate(
+        draft: PrescriptionDraft,
+        endFrom: LocalDate,
+    ) {
+        val times = draft.times.map { it.time }
+        val timesValid =
+            times.isNotEmpty() &&
+                times.toSet().size == times.size &&
+                draft.times.all { it.amount > 0 && it.amount <= PrescriptionRules.AMOUNT_MAX }
+        val repeatValid =
+            when (val repeat = draft.repeat) {
+                RepeatRule.Daily -> true
+                is RepeatRule.Weekdays -> repeat.weekdays.isNotEmpty()
+                is RepeatRule.EveryNDays -> repeat.intervalDays >= PrescriptionRules.INTERVAL_MIN
+                is RepeatRule.MonthlyDay -> repeat.dayOfMonth in 1..31
+            }
+        val endValid = draft.endDate?.let { it >= endFrom } ?: true
+        if (!timesValid || !repeatValid || !endValid) throw ApiError.BadRequest
+    }
+
+    private fun addDoses(
+        prescription: Prescription,
+        days: List<LocalDate>,
+        now: Instant,
+    ) {
+        days
+            .filter { day ->
+                day >= prescription.startDate &&
+                    (prescription.endDate?.let { day <= it } ?: true) &&
+                    prescription.repeat.occurs(day, prescription.anchorDate)
+            }.forEach { day ->
+                prescription.times.forEach { slot ->
+                    val scheduledAt = FamilyCalendar.instant(day, slot.time)
+                    val exists = seed.doses.any { it.prescriptionId == prescription.id && it.scheduledAt == scheduledAt }
+                    if (scheduledAt > now && !exists) {
+                        seed =
+                            seed.copy(
+                                doses =
+                                    seed.doses +
+                                        Dose(
+                                            id = newId("dose"),
+                                            prescriptionId = prescription.id,
+                                            petId = prescription.petId,
+                                            medicationId = prescription.medicationId,
+                                            scheduledAt = scheduledAt,
+                                            amount = slot.amount,
+                                            status = DoseStatus.PENDING,
+                                            recordedBy = null,
+                                            recordedAt = null,
+                                            givenAt = null,
+                                            skipReason = null,
+                                            history = emptyList(),
+                                        ),
+                            )
+                    }
+                }
+            }
     }
 
     // 가족과 반려동물
