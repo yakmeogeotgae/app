@@ -222,4 +222,13 @@ interface ApiClient {
         familyId: String,
         memberId: String,
     )
+
+    /** 가족 이름 바꾸기. 가족장만 한다(FAM-9, FAM-10, 백엔드 spec 64 AC-1~AC-4) */
+    suspend fun renameFamily(
+        familyId: String,
+        name: String,
+    ): Family
+
+    /** 가족 삭제. 가족장만, 다른 구성원이 없을 때만 한다. 있으면 409다(FAM-16, 백엔드 spec 64 AC-5·AC-6) */
+    suspend fun deleteFamily(familyId: String)
 }

@@ -859,6 +859,41 @@ class MockApiClient(
         }
     }
 
+    /** 이름 규칙은 만들 때와 같다(FAM-10, 백엔드 spec 64 AC-1·AC-2). */
+    override suspend fun renameFamily(
+        familyId: String,
+        name: String,
+    ): Family =
+        mutex.withLock {
+            failIfSimulated()
+            requireLeader(familyId)
+            if (NicknameRules.validate(name) != null) throw ApiError.BadRequest
+            val index = seed.families.indexOfFirst { it.id == familyId }
+            val renamed = seed.families[index].copy(name = NicknameRules.normalize(name))
+            seed = seed.copy(families = seed.families.toMutableList().also { it[index] = renamed })
+            renamed
+        }
+
+    /** 다른 구성원이 있으면 409다. 초대 코드와 차단 기록을 지우고, 내보내짐 안내는 남긴다(FAM-16, 백엔드 spec 64 AC-5~AC-8). */
+    override suspend fun deleteFamily(familyId: String) {
+        mutex.withLock {
+            failIfSimulated()
+            requireLeader(familyId)
+            if (seed.families
+                    .first { it.id == familyId }
+                    .members.size > 1
+            ) {
+                throw ApiError.Conflict(ApiConflict.Stale)
+            }
+            seed =
+                seed.copy(
+                    families = seed.families.filterNot { it.id == familyId },
+                    invites = seed.invites - familyId,
+                    bans = seed.bans - familyId,
+                )
+        }
+    }
+
     override suspend fun bans(familyId: String): List<BannedMember> =
         mutex.withLock {
             failIfSimulated()

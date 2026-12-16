@@ -11,11 +11,13 @@ import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.model.PetSpecies
 import app.yakmeogeotgae.feature.start.MainDispatcherRule
 import app.yakmeogeotgae.flow.AppFlow
+import app.yakmeogeotgae.flow.FamilyRequestGate
 import app.yakmeogeotgae.launch.LaunchDialog
 import app.yakmeogeotgae.launch.LaunchOptions
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import app.yakmeogeotgae.launch.LaunchScreen
 import app.yakmeogeotgae.platform.InviteSender
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -71,6 +73,7 @@ class FamilyViewModelTest {
         flow = flow,
         clock = clock,
         sender = sender,
+        requests = FamilyRequestGate(CoroutineScope(main.dispatcher)),
         launch = LaunchOptionsStore().apply { options = launch },
     )
 
@@ -182,6 +185,7 @@ class FamilyViewModelTest {
                     flow,
                     clock,
                     sender,
+                    FamilyRequestGate(CoroutineScope(main.dispatcher)),
                     LaunchOptionsStore(),
                 )
             loaded(viewModel)

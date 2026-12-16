@@ -13,7 +13,7 @@ import app.yakmeogeotgae.core.designsystem.component.AppDialogContent
 import app.yakmeogeotgae.core.designsystem.component.ButtonKind
 import app.yakmeogeotgae.core.domain.model.BannedMember
 
-/** Z3의 내보내기, 새 코드 (10-exceptions 2절). 그만두기는 왼쪽, 확인은 오른쪽이다. */
+/** Z3의 내보내기, 새 코드, 가족 삭제 (10-exceptions 2절). 그만두기는 왼쪽, 확인은 오른쪽이다. */
 @Composable
 fun FamilyDialogHost(
     dialog: FamilyDialog?,
@@ -53,6 +53,30 @@ fun FamilyDialogHost(
                                         AppDialogButton(resources.getString(R.string.family_tab_invite_new), ButtonKind.Primary) {
                                             currentOnAction(FamilyAction.ConfirmDialog)
                                         },
+                                ),
+                        )
+                    is FamilyDialog.Delete ->
+                        AppDialogContent(
+                            title = resources.getString(R.string.family_delete_title, it.familyObject),
+                            message = resources.getString(R.string.family_delete_message),
+                            actions =
+                                AppDialogActions.Pair(
+                                    cancel = cancel,
+                                    confirm =
+                                        AppDialogButton(resources.getString(R.string.family_delete_confirm), ButtonKind.DangerSolid) {
+                                            currentOnAction(FamilyAction.ConfirmDialog)
+                                        },
+                                ),
+                        )
+                    FamilyDialog.HasMembers ->
+                        AppDialogContent(
+                            title = resources.getString(R.string.family_delete_blocked_title),
+                            message = resources.getString(R.string.family_delete_blocked_message),
+                            actions =
+                                AppDialogActions.Single(
+                                    AppDialogButton(resources.getString(R.string.common_ok), ButtonKind.Primary) {
+                                        currentOnAction(FamilyAction.DismissDialog)
+                                    },
                                 ),
                         )
                 }

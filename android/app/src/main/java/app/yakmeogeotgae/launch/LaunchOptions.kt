@@ -69,6 +69,9 @@ enum class LaunchScreen(
     /** 내보낸 사람(G8) */
     BLOCKED("blocked"),
 
+    /** 가족 이름 바꾸기(#67) */
+    FAMILY_RENAME("familyRename"),
+
     /** 콩이 프로필(G3, #66) */
     PET_PROFILE("petProfile"),
 
@@ -92,7 +95,21 @@ enum class LaunchScreen(
 
     /** 가족 탭에서 시작하는 화면 */
     val opensFamilyTab: Boolean
-        get() = this in setOf(FAMILY, FAMILY_NEW, MEMBER_MENU, BLOCKED, PET_PROFILE, STAR_PETS, SETTINGS, MY_PROFILE, NEXT_LEADER, WITHDRAW)
+        get() =
+            this in
+                setOf(
+                    FAMILY,
+                    FAMILY_NEW,
+                    MEMBER_MENU,
+                    FAMILY_RENAME,
+                    BLOCKED,
+                    PET_PROFILE,
+                    STAR_PETS,
+                    SETTINGS,
+                    MY_PROFILE,
+                    NEXT_LEADER,
+                    WITHDRAW,
+                )
 
     /** 기록 탭에서 시작하는 화면 */
     val opensHistoryTab: Boolean
@@ -110,6 +127,7 @@ enum class LaunchDialog(
     KICK("kick"),
     UNBAN("unban"),
     NEW_CODE("newCode"),
+    DELETE_FAMILY("deleteFamily"),
     ;
 
     companion object {

@@ -37,6 +37,7 @@ import app.yakmeogeotgae.core.designsystem.component.LocalToastState
 import app.yakmeogeotgae.core.designsystem.rememberReduceMotion
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.feature.family.BlockedScreen
+import app.yakmeogeotgae.feature.family.FamilyRenameScreen
 import app.yakmeogeotgae.feature.family.FamilyScreen
 import app.yakmeogeotgae.feature.family.PetProfileScreen
 import app.yakmeogeotgae.feature.family.PetRegisterOrigin
@@ -104,6 +105,12 @@ fun FamilyTabHost(
                     if (navController.currentBackStackEntry?.destination?.hasRoute<FamilyTabRoute.PetRegister>() == true) {
                         navController.popBackStack()
                     }
+                is FamilyTabNavRequest.RenameClosed ->
+                    if (request.familyId == family.id &&
+                        navController.currentBackStackEntry?.destination?.hasRoute<FamilyTabRoute.Rename>() == true
+                    ) {
+                        navController.popBackStack()
+                    }
                 is FamilyTabNavRequest.PetProfileClosed -> {
                     val top = navController.currentBackStackEntry
                     if (request.pop &&
@@ -167,6 +174,7 @@ fun FamilyTabHost(
                         onFamilyTap = flow::openFamilySwitch,
                         onBlocked = dropUnlessResumed { navController.navigate(FamilyTabRoute.Blocked) { launchSingleTop = true } },
                         onPetRegister = dropUnlessResumed { navController.navigate(FamilyTabRoute.PetRegister) { launchSingleTop = true } },
+                        onRename = dropUnlessResumed { navController.navigate(FamilyTabRoute.Rename) { launchSingleTop = true } },
                         onSettings = dropUnlessResumed { navController.navigate(SettingsRoute.Settings) { launchSingleTop = true } },
                         onPet = { id ->
                             if (tabs.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
@@ -277,6 +285,9 @@ fun FamilyTabHost(
                     }
                 },
             )
+        }
+        composable<FamilyTabRoute.Rename> {
+            FamilyRenameScreen(family = family, onBack = dropUnlessResumed { navController.popBackStack() })
         }
         composable<FamilyTabRoute.PetRegister> {
             PetRegisterScreen(
