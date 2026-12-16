@@ -52,6 +52,8 @@ final class PetProfileViewModel {
     @ObservationIgnored private var isExpanded = false
     @ObservationIgnored private var lastAction: Action?
     @ObservationIgnored private(set) var actionTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var midnightTask: Task<Void, Never>?
+    @ObservationIgnored private let sleep: @Sendable (TimeInterval) async throws -> Void
 
     private enum Action {
         case star
@@ -65,6 +67,7 @@ final class PetProfileViewModel {
         pets: PetRepository,
         clock: AppClock,
         errorDelay: @escaping @Sendable () async throws -> Void,
+        sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },
         onExit: @escaping @MainActor (String?) -> Void
     ) {
         self.family = family
@@ -73,6 +76,7 @@ final class PetProfileViewModel {
         self.pets = pets
         self.clock = clock
         self.onExit = onExit
+        self.sleep = sleep
         name = NameField(errorDelay: errorDelay)
     }
 
@@ -153,6 +157,10 @@ final class PetProfileViewModel {
 
     /// 처음 불러오면 칸을 채운다. 다시 불러올 때 고치던 값은 그대로 둔다.
     func load() async {
+        await reload(watchesMidnight: true)
+    }
+
+    private func reload(watchesMidnight: Bool) async {
         do {
             let loaded = try await pets.profile(familyId: family.id, petId: petId, today: LocalDate(clock.now))
             guard !Task.isCancelled else { return }
@@ -168,6 +176,9 @@ final class PetProfileViewModel {
             }
             makeRows()
             loadState = .loaded
+            if watchesMidnight {
+                watchMidnight(loaded)
+            }
         } catch {
             guard !Task.isCancelled else { return }
             if error == .notFound {
@@ -190,6 +201,25 @@ final class PetProfileViewModel {
 
     func cancel() {
         name.cancel()
+        midnightTask?.cancel()
+    }
+
+    /// 오늘 끝나는 처방이 있으면 다음 0시(가족 시간대)에 다시 읽는다. 그래야 `먹는 약`에서 빠진다.
+    private func watchMidnight(_ loaded: PetProfile) {
+        midnightTask?.cancel()
+        let now = clock.now
+        let today = LocalDate(now)
+        guard loaded.medications.contains(where: { $0.prescription.endDate == today }) else { return }
+        let seconds = today.adding(days: 1).startOfDay.timeIntervalSince(now)
+        midnightTask = Task { [weak self, sleep] in
+            do {
+                try await sleep(seconds)
+            } catch {
+                return // 화면을 떠났거나 다시 불러와 취소됨
+            }
+            guard !Task.isCancelled else { return }
+            await self?.reload(watchesMidnight: false)
+        }
     }
 
     // MARK: - 저장
