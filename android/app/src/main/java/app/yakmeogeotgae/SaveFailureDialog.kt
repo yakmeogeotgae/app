@@ -1,4 +1,4 @@
-package app.yakmeogeotgae.feature.family
+package app.yakmeogeotgae
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,7 +13,7 @@ import app.yakmeogeotgae.core.designsystem.component.AppDialogContent
 import app.yakmeogeotgae.core.designsystem.component.ButtonKind
 import app.yakmeogeotgae.core.designsystem.R as DesignR
 
-/** `저장하지 못했어요`(10-exceptions 7절). 왼쪽 닫기, 오른쪽 다시 시도. 가족 시작 화면들이 함께 쓴다. */
+/** `저장하지 못했어요`(10-exceptions 7절). 왼쪽 닫기, 오른쪽 다시 시도. 가족 화면과 약 화면이 함께 쓴다. */
 @Composable
 fun SaveFailureDialog(
     shows: Boolean,

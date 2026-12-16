@@ -11,7 +11,6 @@ import app.yakmeogeotgae.core.domain.model.PetSpecies
 import app.yakmeogeotgae.core.domain.model.RepeatRule
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalTime
@@ -68,7 +67,8 @@ class MockApiClientReadTest {
     @Test
     fun `처방 5개의 약, 반려동물, 반복, 시각과 양이 D1-MedList와 같다 (#16 AC-11, D1-MedList)`() =
         runTest {
-            val prescriptions = api.prescriptions(ID.FAMILY)
+            // 끝난 처방(D2)은 먹이는 중이 아니라 세지 않는다
+            val prescriptions = api.prescriptions(ID.FAMILY).filter { it.endedAt == null }
 
             fun time(
                 hour: Int,
@@ -85,7 +85,6 @@ class MockApiClientReadTest {
                 ),
                 prescriptions.map { listOf(it.medicationId, it.petId, it.repeat, it.times, it.endDate) },
             )
-            assertTrue(prescriptions.all { it.endedAt == null })
         }
 
     @Test

@@ -40,7 +40,13 @@ class RootScreenTest {
     @Before
     fun setUp() {
         restorationTester.setContent {
-            YakTheme(darkTheme = false) { RootScreen(today = { Box(it.testTag("TodayScreen")) }, familyTab = { FamilyTabForTest(it) }) }
+            YakTheme(darkTheme = false) {
+                RootScreen(
+                    today = { Box(it.testTag("TodayScreen")) },
+                    familyTab = { FamilyTabForTest(it) },
+                    medicationTab = { Box(it.testTag("MedicationListScreen")) },
+                )
+            }
         }
     }
 

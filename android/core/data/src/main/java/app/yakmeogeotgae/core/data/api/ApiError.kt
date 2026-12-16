@@ -64,6 +64,9 @@ sealed class ApiError : Exception(null, null, false, false) {
     /** 409 같은 가족에 같은 이름의 반려동물이 있음(백엔드 spec 107 `PET_NAME_DUPLICATED`, PET-8) */
     data object PetNameDuplicated : ApiError()
 
+    /** 409 같은 가족에 같은 이름의 약이 있음(RX-16) */
+    data object MedicationNameDuplicated : ApiError()
+
     /** 429 받는 사람이 모두 잔소리 대기 중 */
     data class NudgeCooldown(
         val waits: List<NudgeWait>,

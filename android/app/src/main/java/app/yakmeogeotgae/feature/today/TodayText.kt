@@ -5,6 +5,7 @@ import app.yakmeogeotgae.R
 import app.yakmeogeotgae.core.domain.Josa
 import app.yakmeogeotgae.core.domain.medication.DoseAmount
 import app.yakmeogeotgae.core.domain.model.DoseUnit
+import app.yakmeogeotgae.label
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -76,7 +77,7 @@ class TodayText
             medication: String,
             amount: Double,
             unit: DoseUnit,
-        ): String = string(R.string.today_dose_title, medication, DoseAmount.text(amount), unitText(unit))
+        ): String = string(R.string.today_dose_title, medication, DoseAmount.text(amount), string(unit.label))
 
         /** `콩이 심장약을 먹였어요. 가족에게 알렸어요` */
         fun givenToast(
@@ -142,19 +143,4 @@ class TodayText
             string(R.string.dose_conflict_skipped_title, Josa.attach(nickname, Josa.Particle.I_GA))
 
         fun alreadySkippedMessage(nickname: String): String = string(R.string.dose_conflict_skipped_message, nickname)
-
-        private fun unitText(unit: DoseUnit): String =
-            string(
-                when (unit) {
-                    DoseUnit.TABLET -> R.string.unit_tablet
-                    DoseUnit.ML -> R.string.unit_ml
-                    DoseUnit.MG -> R.string.unit_mg
-                    DoseUnit.PACKET -> R.string.unit_packet
-                    DoseUnit.CAPSULE -> R.string.unit_capsule
-                    DoseUnit.DROP -> R.string.unit_drop
-                    DoseUnit.PIECE -> R.string.unit_piece
-                    DoseUnit.SPOON -> R.string.unit_spoon
-                    DoseUnit.TIMES -> R.string.unit_times
-                },
-            )
     }

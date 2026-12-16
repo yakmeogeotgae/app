@@ -30,3 +30,6 @@ data class Prescription(
     val endDate: LocalDate?,
     val endedAt: Instant?,
 )
+
+/** 종료하지 않았고, 끝나는 날이 없거나 [today](가족 시간대)나 그 뒤다(RX-6, RX-13). */
+fun Prescription.isOngoing(today: LocalDate): Boolean = endedAt == null && (endDate?.let { it >= today } ?: true)
