@@ -244,4 +244,44 @@ struct PetProfileViewModelTests {
         #expect(profile.loadState == .failed)
         #expect(starred.loadState == .failed)
     }
+
+    @Test("보내기가 409면 다시 불러오고, 404면 없음 토스트로 나간다 [#64 AC-15]")
+    func staleAndGone() async {
+        let exits = Exits()
+        let controlled = ControlledApi(mock: api())
+        let viewModel = viewModel(api: controlled, exits: exits)
+        await viewModel.load()
+
+        controlled.failPetWrite(with: ApiError.conflict(.stale))
+        viewModel.confirmStar()
+        await viewModel.actionTask?.value
+        #expect(viewModel.consumeToast() == nil)
+        #expect(exits.messages.isEmpty)
+
+        controlled.failPetWrite(with: ApiError.notFound)
+        viewModel.confirmStar()
+        await viewModel.actionTask?.value
+        #expect(exits.messages == ["이미 삭제된 반려동물이에요"])
+    }
+
+    @Test("되돌리기의 403은 가족장 아님 토스트, 404는 토스트 없이 다시 불러온다 [#64 AC-15]")
+    func restoreFailures() async throws {
+        let controlled = ControlledApi(mock: api())
+        let viewModel = StarPetsViewModel(familyId: ID.family, pets: PetRepository(api: controlled))
+        await viewModel.load()
+        let item = try #require(viewModel.items.first)
+
+        controlled.failPetWrite(with: ApiError.forbidden)
+        viewModel.requestRestore(item.pet)
+        viewModel.confirmRestore()
+        await viewModel.actionTask?.value
+        #expect(viewModel.consumeToast()?.message == "가족장만 할 수 있어요")
+
+        controlled.failPetWrite(with: ApiError.notFound)
+        viewModel.requestRestore(item.pet)
+        viewModel.confirmRestore()
+        await viewModel.actionTask?.value
+        #expect(viewModel.consumeToast() == nil)
+        #expect(viewModel.items.count == 1)
+    }
 }
