@@ -23,6 +23,14 @@ struct MedicationTabStack: View {
                                 isLocked: snapshot.isPrescribed(id)
                             )))
                         }
+                    case let .prescribe(id):
+                        PrescriptionScreen(viewModel: PrescriptionFormViewModel(
+                            mode: .add(medicationId: id), list: viewModel
+                        ))
+                    case let .editPrescription(id):
+                        PrescriptionScreen(viewModel: PrescriptionFormViewModel(
+                            mode: .edit(prescriptionId: id), list: viewModel
+                        ))
                     case let .detail(id):
                         MedicationDetailScreen(
                             viewModel: MedicationDetailViewModel(medicationId: id, list: viewModel),
@@ -54,10 +62,24 @@ struct MedicationTabStack: View {
             toastCenter.show(AppToastItem(icon: .warn, message: String(localized: "error_forbidden_toast")))
         case .notFound:
             toastCenter.show(AppToastItem(icon: .warn, message: String(localized: "med_deleted_toast")))
-        case .stale:
+        case .prescriptionSaved:
+            toastCenter.show(AppToastItem(icon: .check, message: String(localized: "rx_saved_toast")))
+        case let .prescriptionEnded(pet, id):
+            toastCenter.show(AppToastItem(
+                icon: .check,
+                message: String(localized: "rx_ended_toast \(pet)"),
+                action: AppToastAction(title: TodayText.undo, isUndo: true) { [weak viewModel] in
+                    Task { await viewModel?.restart(id) }
+                }
+            ))
+        case .prescriptionNotFound:
+            toastCenter.show(AppToastItem(icon: .warn, message: String(localized: "rx_deleted_toast")))
+        case .petNotFound:
+            toastCenter.show(AppToastItem(icon: .warn, message: String(localized: "rx_pet_deleted_toast")))
+        case .stale, .prescriptionStale:
             dialog = AppDialogContent(
                 title: String(localized: "dose_stale_title"),
-                message: String(localized: "dose_stale_message"),
+                message: String(localized: notice == .stale ? "dose_stale_message" : "rx_stale_message"),
                 actions: .single(AppDialogButton(String(localized: "common_ok"), kind: .primary))
             )
         }

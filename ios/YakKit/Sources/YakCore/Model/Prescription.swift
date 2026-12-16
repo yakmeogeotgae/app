@@ -21,6 +21,10 @@ public struct Prescription: Sendable, Codable, Equatable, Hashable, Identifiable
     public let startDate: LocalDate
     public let endDate: LocalDate?
     public let endedAt: Date?
+    /// 먹임이나 건너뛰기 기록이 한 번이라도 있는지(RX-20). 서버가 주지 않으면 nil이다.
+    public let hasRecords: Bool?
+    /// 며칠마다를 세는 기준일(RX-14). 없으면 시작일이다.
+    public let intervalStartDate: LocalDate?
 
     public init(
         id: String,
@@ -30,7 +34,9 @@ public struct Prescription: Sendable, Codable, Equatable, Hashable, Identifiable
         times: [DoseTime],
         startDate: LocalDate,
         endDate: LocalDate?,
-        endedAt: Date?
+        endedAt: Date?,
+        hasRecords: Bool? = nil,
+        intervalStartDate: LocalDate? = nil
     ) {
         self.id = id
         self.petId = petId
@@ -40,6 +46,13 @@ public struct Prescription: Sendable, Codable, Equatable, Hashable, Identifiable
         self.startDate = startDate
         self.endDate = endDate
         self.endedAt = endedAt
+        self.hasRecords = hasRecords
+        self.intervalStartDate = intervalStartDate
+    }
+
+    /// 며칠마다를 세는 기준일
+    public var anchorDate: LocalDate {
+        intervalStartDate ?? startDate
     }
 
     /// 종료하지 않았고, 끝나는 날이 없거나 오늘(가족 시간대)이나 그 뒤다(RX-6, RX-13).

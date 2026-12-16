@@ -40,6 +40,21 @@ public protocol ApiClient: Sendable {
     /// 약 삭제. 가족장만 한다(RX-18, RX-19)
     func deleteMedication(medicationId: String) async throws
 
+    /// 처방 걸기. 같은 약의 진행 중인 처방이 있으면 `prescriptionAlreadyActive`다(RX-12, RX-17, 백엔드 spec 123)
+    func createPrescription(petId: String, medicationId: String, draft: PrescriptionDraft) async throws -> Prescription
+    /// 처방 수정. 시각, 양, 반복은 다음 날부터 적용한다. 며칠마다이면 `nextDoseDate`가 있다(RX-14, 백엔드 spec 125)
+    func updatePrescription(
+        prescriptionId: String,
+        draft: PrescriptionDraft,
+        nextDoseDate: LocalDate?
+    ) async throws -> Prescription
+    /// 처방 끝내기(RX-6, RX-21, 백엔드 spec 126)
+    func endPrescription(prescriptionId: String) async throws
+    /// 다시 먹이기. 내일부터 시작하고, 앞선 끝나는 날은 비운다(RX-8, 백엔드 spec 127)
+    func reactivatePrescription(prescriptionId: String, endDate: LocalDate?) async throws
+    /// 기록이 없는 처방의 삭제(RX-20, 백엔드 spec 128)
+    func deletePrescription(prescriptionId: String) async throws
+
     /// 가족 만들기. 만든 회원이 가족장이다(FAM-8, FAM-10, 백엔드 spec 58)
     func createFamily(name: String) async throws -> Family
     /// 초대 코드의 가족 확인. 참여하지 않는다(FAM-13, 백엔드 spec 61)

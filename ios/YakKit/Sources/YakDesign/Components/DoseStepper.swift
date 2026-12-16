@@ -8,6 +8,9 @@ public struct DoseStepper: View {
     private let decrementLabel: String
     private let incrementLabel: String
     private let removeLabel: String
+    private let warning: String?
+    private let onTimeTap: (() -> Void)?
+    private let onAmountTap: (() -> Void)?
     private let onDecrement: () -> Void
     private let onIncrement: () -> Void
     private let onRemove: () -> Void
@@ -15,9 +18,12 @@ public struct DoseStepper: View {
     public init(
         timeText: String,
         amountText: String,
+        warning: String? = nil,
         decrementLabel: String,
         incrementLabel: String,
         removeLabel: String,
+        onTimeTap: (() -> Void)? = nil,
+        onAmountTap: (() -> Void)? = nil,
         onDecrement: @escaping () -> Void,
         onIncrement: @escaping () -> Void,
         onRemove: @escaping () -> Void
@@ -27,6 +33,9 @@ public struct DoseStepper: View {
         self.decrementLabel = decrementLabel
         self.incrementLabel = incrementLabel
         self.removeLabel = removeLabel
+        self.warning = warning
+        self.onTimeTap = onTimeTap
+        self.onAmountTap = onAmountTap
         self.onDecrement = onDecrement
         self.onIncrement = onIncrement
         self.onRemove = onRemove
@@ -34,17 +43,43 @@ public struct DoseStepper: View {
 
     public var body: some View {
         HStack(spacing: Space.s8) {
-            Text(timeText)
-                .appFont(AppFont.button)
-                .foregroundStyle(AppColor.text)
+            VStack(alignment: .leading, spacing: Space.s4) {
+                Button {
+                    onTimeTap?()
+                } label: {
+                    Text(timeText)
+                        .appFont(AppFont.button)
+                        .foregroundStyle(AppColor.text)
+                        .frame(minHeight: Size.touch)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressScaleStyle())
+                .disabled(onTimeTap == nil)
+                if let warning {
+                    HStack(alignment: .top, spacing: Space.s4) {
+                        AppIcon.info.image(size: Size.iconButton)
+                            .accessibilityHidden(true)
+                        Text(warning)
+                    }
+                    .appFont(AppFont.caption)
+                    .foregroundStyle(AppColor.warn)
+                }
+            }
             Spacer(minLength: Space.s8)
             HStack(spacing: 0) {
                 stepButton(symbol: "−", label: decrementLabel, action: onDecrement)
-                Text(amountText)
-                    .appFont(AppFont.button)
-                    .foregroundStyle(AppColor.text)
-                    .frame(minWidth: Size.touch)
-                    .accessibilityHidden(true)
+                Button {
+                    onAmountTap?()
+                } label: {
+                    Text(amountText)
+                        .appFont(AppFont.button)
+                        .foregroundStyle(AppColor.text)
+                        .frame(minWidth: Size.touch, minHeight: Size.touch)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressScaleStyle())
+                .disabled(onAmountTap == nil)
+                .accessibilityLabel(amountText)
                 stepButton(symbol: "+", label: incrementLabel, action: onIncrement)
             }
             .background(AppColor.surface, in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
