@@ -15,6 +15,15 @@ import kotlinx.coroutines.flow.first
 class DataStoreLastFamilyStore(
     private val dataStore: DataStore<Preferences>,
 ) : LastFamilyStore {
+    @Volatile
+    override var generation: Int = 0
+        private set
+
+    override suspend fun clear() {
+        generation += 1
+        quietly { dataStore.edit { it.remove(KEY) } }
+    }
+
     override suspend fun load(): String? = quietly { dataStore.data.first()[KEY] }
 
     override suspend fun save(familyId: String) {

@@ -36,6 +36,7 @@ import app.yakmeogeotgae.feature.medication.MedicationListViewModel
 import app.yakmeogeotgae.feature.medication.PrescriptionLoading
 import app.yakmeogeotgae.feature.medication.PrescriptionMode
 import app.yakmeogeotgae.feature.medication.PrescriptionScreen
+import app.yakmeogeotgae.platform.LegalLinks
 
 /**
  * 탭 화면과 가족 탭에서 쌓는 화면(내보낸 사람, 반려동물 등록). 쌓은 화면은 탭 바까지 덮는다.
@@ -45,6 +46,7 @@ import app.yakmeogeotgae.feature.medication.PrescriptionScreen
 fun FamilyTabHost(
     flow: AppFlow,
     family: Family,
+    links: LegalLinks,
     today: @Composable (Modifier) -> Unit,
     history: @Composable (Modifier) -> Unit,
     navController: NavHostController = rememberNavController(),
@@ -81,6 +83,7 @@ fun FamilyTabHost(
             }
         }
     }
+    SettingsNavEffect(flow, navController)
     val entry by navController.currentBackStackEntryAsState()
     entry?.let { MedicationHost(family = family, entry = it, navController = navController) }
     val fade = Motion.resolve(Motion.enter<Float>(), reduceMotion)
@@ -117,6 +120,7 @@ fun FamilyTabHost(
                         onFamilyTap = flow::openFamilySwitch,
                         onBlocked = dropUnlessResumed { navController.navigate(FamilyTabRoute.Blocked) { launchSingleTop = true } },
                         onPetRegister = dropUnlessResumed { navController.navigate(FamilyTabRoute.PetRegister) { launchSingleTop = true } },
+                        onSettings = dropUnlessResumed { navController.navigate(SettingsRoute.Settings) { launchSingleTop = true } },
                         modifier = modifier,
                     )
                 },
@@ -174,6 +178,7 @@ fun FamilyTabHost(
                 onClose = dropUnlessResumed { navController.popBackStack() },
             )
         }
+        settingsDestinations(navController, links)
         composable<FamilyTabRoute.Blocked> {
             BlockedScreen(family = family, onBack = dropUnlessResumed { navController.popBackStack() })
         }

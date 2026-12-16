@@ -1,9 +1,10 @@
 package app.yakmeogeotgae.gallery
 
 import android.content.Intent
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -12,14 +13,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import app.yakmeogeotgae.core.designsystem.Sizes
 import app.yakmeogeotgae.core.designsystem.gallery.ComponentGallery
 import app.yakmeogeotgae.core.designsystem.gallery.GalleryLaunch
 import app.yakmeogeotgae.core.designsystem.gallery.GalleryPage
@@ -69,15 +71,28 @@ fun GalleryHost(
     }
 }
 
-/** 가족 탭 오른쪽 위의 보이지 않는 44 칸. 길게 누르면 갤러리를 연다. TalkBack은 사용자 지정 동작으로 연다. */
+/**
+ * 가족 탭 오른쪽 위의 톱니바퀴 칸. 누르면 [onClick]이고, 디버그 빌드는 길게 누르면 갤러리를 연다.
+ * TalkBack은 사용자 지정 동작으로도 연다.
+ */
 @Composable
-fun GalleryEntry(modifier: Modifier = Modifier) {
+fun GalleryEntry(
+    onClick: () -> Unit,
+    interactionSource: MutableInteractionSource,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
     val open = LocalGalleryOpener.current
     Box(
         modifier =
             modifier
-                .size(Sizes.touch)
-                .testTag("GalleryEntry")
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onLongClick = open,
+                    onClick = onClick,
+                ).testTag("GalleryEntry")
                 .semantics {
                     customActions =
                         listOf(
@@ -86,6 +101,8 @@ fun GalleryEntry(modifier: Modifier = Modifier) {
                                 true
                             },
                         )
-                }.pointerInput(open) { detectTapGestures(onLongPress = { open() }) },
+                },
+        contentAlignment = Alignment.Center,
+        content = content,
     )
 }

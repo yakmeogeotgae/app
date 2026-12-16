@@ -86,10 +86,12 @@ class FamilyNameViewModel
             if (!current.canSubmit) return
             val text = current.name.normalized
             _state.update { it.copy(isSubmitting = true) }
+            val session = flow.session
             val started =
                 requests.run {
                     try {
-                        flow.familyCreated(family.create(text))
+                        val created = family.create(text)
+                        if (flow.session == session) flow.familyCreated(created)
                     } catch (e: AppError) {
                         // 오프라인, 5xx. 적은 이름은 그대로 두고 다시 시도하게 한다(10-exceptions 7절).
                         _state.update { it.copy(showsSaveFailure = true) }

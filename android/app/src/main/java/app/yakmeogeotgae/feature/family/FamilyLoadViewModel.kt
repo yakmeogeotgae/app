@@ -47,8 +47,10 @@ class FamilyLoadViewModel
             if (job?.isActive == true) return
             job =
                 viewModelScope.launch {
+                    val session = flow.session
                     try {
                         val current = family.currentFamily()
+                        if (flow.session != session) return@launch
                         // 디버그 시작 화면(`yakScreen familySwitch`)이 먼저 연 시트는 가족을 불러온 뒤에도 연 채로 둔다.
                         val keepsSwitch = flow.showsFamilySwitch.value
                         if (current != null) flow.enterFamily(current) else flow.go(LaunchDestination.FAMILY_START)

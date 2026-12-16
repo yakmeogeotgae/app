@@ -68,11 +68,25 @@ enum class LaunchScreen(
 
     /** 내보낸 사람(G8) */
     BLOCKED("blocked"),
+
+    // 설정 (#36). 가족 탭 위에 쌓아 연다
+
+    /** G1-Settings */
+    SETTINGS("settings"),
+
+    /** G4-MyProfile */
+    MY_PROFILE("myProfile"),
+
+    /** 콩이네의 G5-NextLeader */
+    NEXT_LEADER("nextLeader"),
+
+    /** G6-Withdraw. `yakFillSample`이면 체크해 둔다 */
+    WITHDRAW("withdraw"),
     ;
 
     /** 가족 탭에서 시작하는 화면 */
     val opensFamilyTab: Boolean
-        get() = this in setOf(FAMILY, FAMILY_NEW, MEMBER_MENU, BLOCKED)
+        get() = this in setOf(FAMILY, FAMILY_NEW, MEMBER_MENU, BLOCKED, SETTINGS, MY_PROFILE, NEXT_LEADER, WITHDRAW)
 
     /** 기록 탭에서 시작하는 화면 */
     val opensHistoryTab: Boolean

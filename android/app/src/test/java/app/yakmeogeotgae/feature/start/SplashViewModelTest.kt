@@ -1,5 +1,6 @@
 package app.yakmeogeotgae.feature.start
 
+import app.yakmeogeotgae.core.data.account.InMemoryLoginProviderStore
 import app.yakmeogeotgae.core.data.api.ApiError
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.data.api.MockApiClient
@@ -41,6 +42,7 @@ class SplashViewModelTest {
         AuthRepository(api, tokenStore),
         FamilyRepository(api, InMemoryLastFamilyStore()),
         tokenStore,
+        InMemoryLoginProviderStore(),
         api,
         flow,
         LaunchOptionsStore().apply { this.options = options },
@@ -165,6 +167,7 @@ class SplashViewModelTest {
                 AuthRepository(failing, tokens),
                 FamilyRepository(failing, InMemoryLastFamilyStore()),
                 tokens,
+                InMemoryLoginProviderStore(),
                 failing,
                 flow,
                 LaunchOptionsStore(),

@@ -172,13 +172,16 @@ class PetRegisterViewModel
             if (!current.canSubmit || icon == null) return
             val text = current.name.normalized
             _state.update { it.copy(isSubmitting = true) }
+            val session = flow.session
             requests.detach {
                 try {
                     when (pets.register(family.id, current.species, text, icon)) {
                         is PetRegisterOutcome.Registered ->
-                            when (origin) {
-                                PetRegisterOrigin.SETUP -> flow.enterFamily(family)
-                                PetRegisterOrigin.FAMILY_TAB -> flow.petRegisteredFromFamilyTab()
+                            if (flow.session == session) {
+                                when (origin) {
+                                    PetRegisterOrigin.SETUP -> flow.enterFamily(family)
+                                    PetRegisterOrigin.FAMILY_TAB -> flow.petRegisteredFromFamilyTab()
+                                }
                             }
                         PetRegisterOutcome.DuplicateName -> _state.update { it.copy(rejectedName = text) }
                     }

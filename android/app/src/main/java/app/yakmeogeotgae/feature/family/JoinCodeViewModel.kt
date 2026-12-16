@@ -122,11 +122,12 @@ class JoinCodeViewModel
             _state.update { it.copy(isChecking = true) }
             lastCode = code
             viewModelScope.launch {
+                val session = flow.session
                 try {
                     when (val outcome = family.checkInvite(code)) {
                         is InviteCheckOutcome.Found -> {
                             _state.update { it.copy(code = "") }
-                            flow.showJoinConfirm(outcome.check, code)
+                            if (flow.session == session) flow.showJoinConfirm(outcome.check, code)
                         }
                         is InviteCheckOutcome.AlreadyJoined -> _state.update { it.copy(alreadyJoined = outcome.family) }
                         InviteCheckOutcome.InvalidCode -> apply(JoinRejection.InvalidCode)
@@ -154,9 +155,10 @@ class JoinCodeViewModel
             val joined = _state.value.alreadyJoined ?: return
             _state.update { it.copy(alreadyJoined = null) }
             // 사용자가 고른 가족이라 저장한 뒤에는 화면을 떠났어도 그 가족으로 간다.
+            val session = flow.session
             requests.detach {
                 family.select(joined)
-                flow.enterFamily(joined)
+                if (flow.session == session) flow.enterFamily(joined)
             }
         }
 

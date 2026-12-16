@@ -21,6 +21,7 @@ import app.yakmeogeotgae.feature.family.FamilyStartScreen
 import app.yakmeogeotgae.feature.family.JoinCodeScreen
 import app.yakmeogeotgae.feature.family.JoinConfirmScreen
 import app.yakmeogeotgae.feature.family.PetRegisterScreen
+import app.yakmeogeotgae.platform.LegalLinks
 
 /**
  * 가족 시작 화면(B1) 위에 가족 이름, 초대 코드, 참여 확인이 쌓인다(04 6절).
@@ -30,6 +31,7 @@ import app.yakmeogeotgae.feature.family.PetRegisterScreen
 @Composable
 fun FamilyHost(
     flow: AppFlow,
+    links: LegalLinks,
     entry: FamilyEntry? = null,
     navController: NavHostController = rememberNavController(),
 ) {
@@ -47,6 +49,8 @@ fun FamilyHost(
             }
         }
     }
+    // 설정은 가족 시작 화면에만 있다. 덮어 연 흐름은 탭 화면의 호스트가 설정 요청을 받는다.
+    if (entry == null) SettingsNavEffect(flow, navController)
     // 덮어 연 흐름의 첫 화면에서 뒤로 가면 흐름을 닫는다. 화면 안의 막기(만드는 중, 참여하는 중)가 이보다 먼저다.
     BackHandler(enabled = entry != null && backStackEntry != null && navController.previousBackStackEntry == null) {
         flow.closeFamilyCover()
@@ -65,10 +69,10 @@ fun FamilyHost(
             FamilyStartScreen(
                 onCreate = dropUnlessResumed { navController.navigate(FamilyRoute.FamilyName) { launchSingleTop = true } },
                 onJoin = dropUnlessResumed { navController.navigate(FamilyRoute.JoinCode) { launchSingleTop = true } },
-                // 설정 화면은 #36에서 연결한다
-                onSettings = {},
+                onSettings = dropUnlessResumed { navController.navigate(SettingsRoute.Settings) { launchSingleTop = true } },
             )
         }
+        settingsDestinations(navController, links)
         composable<FamilyRoute.FamilyName> {
             FamilyNameScreen(onBack = dropUnlessResumed { pop() })
         }
