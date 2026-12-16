@@ -14,6 +14,7 @@ public actor MockApiClient: ApiClient {
     /// 정하면 가족 읽기만 이 오류를 던진다. 로그인 뒤 갈 곳을 정하지 못한 경우를 재현한다
     private var simulatedFamiliesFailure: (any Error)?
     private var seed: MockData.Seed
+    private let scenario: MockScenario
     /// 받는 사람마다 마지막으로 잔소리를 받은 시각(NOTI-16). 목은 가족이 하나다.
     private var lastNudgeReceivedAt: [String: Date] = [:]
     /// 회원별 확인하지 않은 내보내짐 안내(NOTI-6)
@@ -46,6 +47,7 @@ public actor MockApiClient: ApiClient {
         self.socialAccountSignedUp = socialAccountSignedUp
         simulatedFailure = failure
         seed = MockData.seed(now: clock.now, scenario: scenario)
+        self.scenario = scenario
     }
 
     // MARK: - 로그인과 가입
@@ -150,6 +152,7 @@ public actor MockApiClient: ApiClient {
     // MARK: - 기록
 
     public func give(doseId: String, givenAt: Date?) throws -> Dose {
+        try recordFirstForConflict(doseId)
         let (index, dose) = try findDose(doseId)
         let now = clock.now
         if let record = dose.activeRecord {
@@ -172,6 +175,7 @@ public actor MockApiClient: ApiClient {
     }
 
     public func skip(doseId: String, reason: String?) throws -> Dose {
+        try recordFirstForConflict(doseId)
         let (index, dose) = try findDose(doseId)
         let now = clock.now
         if let record = dose.activeRecord {
@@ -487,6 +491,20 @@ public actor MockApiClient: ApiClient {
     }
 
     // MARK: - 내부
+
+    /// 동시 기록 시나리오(#22)는 내 요청보다 누나의 기록이 먼저 들어온 것으로 만든다(DOSE-3).
+    private func recordFirstForConflict(_ doseId: String) throws {
+        let kind: DoseRecordKind
+        switch scenario {
+        case .conflictGiven: kind = .given
+        case .conflictSkipped: kind = .skipped
+        default: return
+        }
+        let (_, dose) = try findDose(doseId)
+        if dose.activeRecord == nil {
+            try simulateRecord(doseId: doseId, by: MockData.ID.sister, kind: kind)
+        }
+    }
 
     private static func mockTokens(for memberId: String) -> AuthTokens {
         AuthTokens(accessToken: "mock-access-\(memberId)", refreshToken: "mock-refresh-\(memberId)")

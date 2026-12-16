@@ -221,7 +221,7 @@ public enum MockData {
         func given(_ member: String, _ hour: Int, _ minute: Int) -> (String, Date)? {
             switch scenario {
             case .missed: nil
-            case .design: hour < 19 ? (member, at(hour, minute)) : nil
+            case .design, .conflictGiven, .conflictSkipped: hour < 19 ? (member, at(hour, minute)) : nil
             case .allDone, .lateNight: (member, at(hour, minute))
             }
         }
