@@ -71,8 +71,11 @@ ios_test() {
   local udid
   udid=$(ios_destination) || return 1
   (cd ios && xcodegen generate --quiet) || return 1
+  # PR의 CI는 화면 테스트를 뺀다(ADR-0011). 로컬과 main의 CI는 전부 돌린다.
+  local skip=""
+  [ "${GITHUB_EVENT_NAME:-}" = pull_request ] && skip="-skip-testing:YakmeogeotgaeUITests"
   xcodebuild -project ios/Yakmeogeotgae.xcodeproj -scheme Yakmeogeotgae \
-    -destination "id=$udid" -quiet test
+    -destination "id=$udid" $skip -quiet test
 }
 
 android_gradle() {

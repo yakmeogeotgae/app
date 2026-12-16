@@ -103,7 +103,7 @@ struct TodayRepositoryTests {
     }
 
     @Test("다른 구성원의 기록은 되돌리지 못하고 403이다 [#21 AC-17, DOSE-7]")
-    func cancelOthers() async throws {
+    func cancelOthers() async {
         let (repository, _, _) = repository(.design, at: LocalTime(hour: 20, minute: 10))
 
         await #expect(throws: AppError.forbidden) { try await repository.cancel(doseId: ID.doseHeartAM) }
