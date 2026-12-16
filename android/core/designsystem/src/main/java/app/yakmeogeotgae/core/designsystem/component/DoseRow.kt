@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -281,6 +282,14 @@ fun DoseRow(
     var pawCount by remember { mutableIntStateOf(0) }
     var mascotCount by remember { mutableIntStateOf(0) }
     val flash = remember { Animatable(0f) }
+    val check = remember { Animatable(1f) }
+    // M1 ③ 방금 기록한 배지의 체크를 0.3초에 긋는다. 동작 줄이기면 다 그린 채로 페이드만 한다
+    LaunchedEffect(effect?.id) {
+        if (effect == null || effect.id == initialEffect || reduceMotion) return@LaunchedEffect
+        check.snapTo(0f)
+        check.animateTo(1f, Motion.enter(ComponentMotion.CHECK_DRAW))
+    }
+    val checkProgress = remember(check) { { check.value } }
     LaunchedEffect(effect?.id) {
         if (effect == null || effect.id == initialEffect) return@LaunchedEffect
         if (effect.kind == DoseRowEffectKind.PAW) pawCount++ else mascotCount++
@@ -305,7 +314,7 @@ fun DoseRow(
         }
     val effects: @Composable (@Composable () -> Unit) -> Unit = { content ->
         Box(contentAlignment = Alignment.TopCenter) {
-            content()
+            CompositionLocalProvider(LocalBadgeCheckProgress provides checkProgress, content = content)
             PawBurst(trigger = pawCount)
             DoneMascotPop(trigger = mascotCount)
         }

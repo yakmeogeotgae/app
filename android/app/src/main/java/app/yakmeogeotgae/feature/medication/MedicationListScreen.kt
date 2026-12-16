@@ -1,5 +1,6 @@
 package app.yakmeogeotgae.feature.medication
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -36,6 +37,8 @@ import app.yakmeogeotgae.R
 import app.yakmeogeotgae.core.designsystem.AppIcons
 import app.yakmeogeotgae.core.designsystem.AppShapes
 import app.yakmeogeotgae.core.designsystem.AppType
+import app.yakmeogeotgae.core.designsystem.ComponentMotion
+import app.yakmeogeotgae.core.designsystem.Motion
 import app.yakmeogeotgae.core.designsystem.PetIcon
 import app.yakmeogeotgae.core.designsystem.Sizes
 import app.yakmeogeotgae.core.designsystem.Space
@@ -46,9 +49,11 @@ import app.yakmeogeotgae.core.designsystem.component.FullScreenError
 import app.yakmeogeotgae.core.designsystem.component.PetAvatar
 import app.yakmeogeotgae.core.designsystem.component.Segmented
 import app.yakmeogeotgae.core.designsystem.component.SegmentedItem
+import app.yakmeogeotgae.core.designsystem.component.SkeletonList
 import app.yakmeogeotgae.core.designsystem.component.StatusBadge
 import app.yakmeogeotgae.core.designsystem.component.StatusBadgeKind
 import app.yakmeogeotgae.core.designsystem.pressScale
+import app.yakmeogeotgae.core.designsystem.rememberReduceMotion
 
 /** D1-MedList. 화면이 보이면 불러오고, 앱이 앞으로 오면 다시 불러온다. */
 @Composable
@@ -93,16 +98,22 @@ fun MedicationListContent(
             .testTag("MedicationListScreen"),
     ) {
         MedicationHeader(familyName, onFamilyTap, onAdd)
-        when (state.phase) {
-            MedicationPhase.LOADING -> Unit
-            MedicationPhase.FAILED ->
-                FullScreenError(
-                    title = stringResource(R.string.today_error_title),
-                    message = stringResource(R.string.med_load_failed_message),
-                    retryTitle = stringResource(R.string.common_retry),
-                    onRetry = { onAction(MedicationListAction.Retry) },
-                )
-            MedicationPhase.LOADED -> MedicationList(state, onAction, onAdd, onOpen)
+        Crossfade(
+            targetState = state.phase,
+            animationSpec = Motion.resolve(Motion.enter(ComponentMotion.CONTENT_FADE), rememberReduceMotion()),
+            label = "medicationPhase",
+        ) { phase ->
+            when (phase) {
+                MedicationPhase.LOADING -> SkeletonList()
+                MedicationPhase.FAILED ->
+                    FullScreenError(
+                        title = stringResource(R.string.today_error_title),
+                        message = stringResource(R.string.med_load_failed_message),
+                        retryTitle = stringResource(R.string.common_retry),
+                        onRetry = { onAction(MedicationListAction.Retry) },
+                    )
+                MedicationPhase.LOADED -> MedicationList(state, onAction, onAdd, onOpen)
+            }
         }
     }
 }

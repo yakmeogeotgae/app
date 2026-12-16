@@ -9,7 +9,9 @@ import app.yakmeogeotgae.core.data.api.MockData
 import app.yakmeogeotgae.core.data.api.MockData.ID
 import app.yakmeogeotgae.core.data.family.FamilyRepository
 import app.yakmeogeotgae.core.data.family.InMemoryLastFamilyStore
+import app.yakmeogeotgae.core.designsystem.component.MascotRefreshState
 import app.yakmeogeotgae.core.domain.model.Family
+import app.yakmeogeotgae.core.domain.model.FamilyMember
 import app.yakmeogeotgae.core.domain.model.PetSpecies
 import app.yakmeogeotgae.feature.start.MainDispatcherRule
 import app.yakmeogeotgae.flow.AppFlow
@@ -22,6 +24,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -39,6 +42,7 @@ private class ManageApi(
 ) : ApiClient by mock {
     var gate: CompletableDeferred<Unit>? = null
     var error: ApiError? = null
+    var readError: ApiError? = null
     val renamedNames = mutableListOf<String>()
     var deletes = 0
         private set
@@ -51,6 +55,11 @@ private class ManageApi(
         gate?.await()
         error?.let { throw it }
         return mock.renameFamily(familyId, name)
+    }
+
+    override suspend fun members(familyId: String): List<FamilyMember> {
+        readError?.let { throw it }
+        return mock.members(familyId)
     }
 
     override suspend fun deleteFamily(familyId: String) {
@@ -349,5 +358,32 @@ class FamilyManageViewModelTest {
                     .map { it.name },
             )
             assertEquals(ID.FAMILY, flow.currentFamily.value?.id)
+        }
+
+    @Test
+    fun `당겨서 새로고침이 성공하면 1초 동안 알리고 돌아온다 (#40 AC-2)`() =
+        runTest(main.dispatcher) {
+            val viewModel = tab()
+
+            viewModel.onAction(FamilyAction.Refresh)
+            runCurrent()
+            assertEquals(MascotRefreshState.DONE, viewModel.state.value.refresh)
+
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertEquals(MascotRefreshState.IDLE, viewModel.state.value.refresh)
+        }
+
+    @Test
+    fun `당겨서 새로고침이 실패하면 보던 화면을 두고 바로 돌아온다 (#40 AC-3)`() =
+        runTest(main.dispatcher) {
+            val viewModel = tab()
+            api.readError = ApiError.Server
+
+            viewModel.onAction(FamilyAction.Refresh)
+            runCurrent()
+
+            assertEquals(MascotRefreshState.IDLE, viewModel.state.value.refresh)
+            assertEquals(LoadState.LOADED, viewModel.state.value.loadState)
         }
 }

@@ -1,15 +1,24 @@
 package app.yakmeogeotgae.feature.start
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +31,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.yakmeogeotgae.R
 import app.yakmeogeotgae.core.designsystem.AppType
+import app.yakmeogeotgae.core.designsystem.ComponentMotion
+import app.yakmeogeotgae.core.designsystem.ComponentSize
 import app.yakmeogeotgae.core.designsystem.MascotMood
 import app.yakmeogeotgae.core.designsystem.Motion
 import app.yakmeogeotgae.core.designsystem.Space
@@ -29,6 +40,8 @@ import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.component.Mascot
 import app.yakmeogeotgae.core.designsystem.rememberReduceMotion
 import kotlinx.coroutines.launch
+
+private const val DOT_COUNT = 3
 
 /** H1-Splash. 로그인 상태를 확인하는 동안 보인다. 확인이 끝나면 바로 넘어간다(M13-Splash). 확인은 뷰모델이 만들어질 때 시작한다. */
 @Composable
@@ -95,6 +108,35 @@ fun SplashContent(modifier: Modifier = Modifier) {
                     textAlign = TextAlign.Center,
                 )
             }
+            SplashDots(Modifier.padding(top = Space.s28))
+        }
+    }
+}
+
+/** 로그인 확인을 기다리는 점 세 개(M13). 차례로 짙어지고, 동작 줄이기면 멈춘다. */
+@Composable
+private fun SplashDots(modifier: Modifier = Modifier) {
+    val color = YakTheme.colors.onAccent
+    val lit: State<Float>? =
+        if (rememberReduceMotion()) {
+            null
+        } else {
+            rememberInfiniteTransition(label = "splashDots").animateFloat(
+                initialValue = 0f,
+                targetValue = DOT_COUNT.toFloat(),
+                animationSpec = infiniteRepeatable(tween(ComponentMotion.SPLASH_DOT_PERIOD, easing = LinearEasing)),
+                label = "litDot",
+            )
+        }
+    Row(modifier.testTag("SplashDots"), horizontalArrangement = Arrangement.spacedBy(Space.s6)) {
+        repeat(DOT_COUNT) { index ->
+            Box(
+                Modifier
+                    .size(ComponentSize.splashDot)
+                    .graphicsLayer {
+                        alpha = lit?.let { if (it.value.toInt() % DOT_COUNT == index) 1f else ComponentMotion.SPLASH_DOT_DIM } ?: 1f
+                    }.background(color, CircleShape),
+            )
         }
     }
 }

@@ -1,5 +1,6 @@
 package app.yakmeogeotgae.feature.history
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -40,8 +41,10 @@ import app.yakmeogeotgae.R
 import app.yakmeogeotgae.core.designsystem.AppIcons
 import app.yakmeogeotgae.core.designsystem.AppShapes
 import app.yakmeogeotgae.core.designsystem.AppType
+import app.yakmeogeotgae.core.designsystem.ComponentMotion
 import app.yakmeogeotgae.core.designsystem.ComponentSize
 import app.yakmeogeotgae.core.designsystem.MascotMood
+import app.yakmeogeotgae.core.designsystem.Motion
 import app.yakmeogeotgae.core.designsystem.PetIcon
 import app.yakmeogeotgae.core.designsystem.Sizes
 import app.yakmeogeotgae.core.designsystem.Space
@@ -53,8 +56,11 @@ import app.yakmeogeotgae.core.designsystem.component.DoseRowItem
 import app.yakmeogeotgae.core.designsystem.component.DoseRowState
 import app.yakmeogeotgae.core.designsystem.component.EmptyState
 import app.yakmeogeotgae.core.designsystem.component.FullScreenError
+import app.yakmeogeotgae.core.designsystem.component.MascotRefresh
 import app.yakmeogeotgae.core.designsystem.component.PetAvatar
+import app.yakmeogeotgae.core.designsystem.component.SkeletonList
 import app.yakmeogeotgae.core.designsystem.pressScale
+import app.yakmeogeotgae.core.designsystem.rememberReduceMotion
 import app.yakmeogeotgae.feature.alerts.ReloadEffect
 import java.time.LocalDate
 
@@ -85,18 +91,27 @@ private fun HistoryContentView(
 ) {
     Column(modifier.fillMaxSize().background(YakTheme.colors.page).testTag("HistoryScreen")) {
         FamilyHeader(state.familyName, onFamilyTap)
-        val content = state.content
-        when {
-            state.phase == HistoryPhase.FAILED ->
-                FullScreenError(
-                    title = stringResource(R.string.today_error_title),
-                    message = stringResource(R.string.history_load_failed_message),
-                    retryTitle = stringResource(R.string.common_retry),
-                    onRetry = { onAction(HistoryAction.Retry) },
-                )
-            // 가족을 바꾸면 스크롤 위치를 처음으로 돌린다.
-            state.phase == HistoryPhase.LOADED && content != null ->
-                key(state.familyId) { HistoryLoaded(content, onAction) }
+        Crossfade(
+            targetState = state.phase,
+            animationSpec = Motion.resolve(Motion.enter(ComponentMotion.CONTENT_FADE), rememberReduceMotion()),
+            label = "historyPhase",
+        ) { phase ->
+            val content = state.content
+            when {
+                phase == HistoryPhase.FAILED ->
+                    FullScreenError(
+                        title = stringResource(R.string.today_error_title),
+                        message = stringResource(R.string.history_load_failed_message),
+                        retryTitle = stringResource(R.string.common_retry),
+                        onRetry = { onAction(HistoryAction.Retry) },
+                    )
+                // 가족을 바꾸면 스크롤 위치를 처음으로 돌린다.
+                phase == HistoryPhase.LOADED && content != null ->
+                    MascotRefresh(state.refresh, { onAction(HistoryAction.Refresh) }) {
+                        key(state.familyId) { HistoryLoaded(content, onAction) }
+                    }
+                phase == HistoryPhase.LOADING -> SkeletonList()
+            }
         }
     }
 }

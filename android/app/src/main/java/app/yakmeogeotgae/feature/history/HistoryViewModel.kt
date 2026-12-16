@@ -7,9 +7,11 @@ import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.data.api.MockData
 import app.yakmeogeotgae.core.data.history.HistoryRepository
 import app.yakmeogeotgae.core.data.history.HistorySnapshot
+import app.yakmeogeotgae.core.designsystem.component.MascotRefreshState
 import app.yakmeogeotgae.core.domain.TimeRules
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.time.FamilyCalendar
+import app.yakmeogeotgae.runRefresh
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -38,6 +40,8 @@ data class HistoryUiState(
     val familyName: String = "",
     val phase: HistoryPhase = HistoryPhase.LOADING,
     val content: HistoryContent? = null,
+    /** 당겨서 새로고침(M10) */
+    val refresh: MascotRefreshState = MascotRefreshState.IDLE,
 )
 
 sealed interface HistoryAction {
@@ -54,6 +58,9 @@ sealed interface HistoryAction {
     data object Close : HistoryAction
 
     data object Retry : HistoryAction
+
+    /** 목록을 당김(M10) */
+    data object Refresh : HistoryAction
 
     data class SelectDay(
         val date: LocalDate,
@@ -101,6 +108,7 @@ class HistoryViewModel
         private var isStarted = false
         private var startJob: Job? = null
         private var timerJob: Job? = null
+        private var pullJob: Job? = null
 
         fun onAction(action: HistoryAction) {
             when (action) {
@@ -113,6 +121,7 @@ class HistoryViewModel
             when (action) {
                 HistoryAction.Start -> start(current)
                 HistoryAction.Retry -> reload(current)
+                HistoryAction.Refresh -> pull(current)
                 is HistoryAction.SelectDay -> selectDay(current, action.date)
                 is HistoryAction.SelectPet -> selectPet(current, action.petId)
                 is HistoryAction.MoveMonth -> moveMonth(current, action.months)
@@ -156,6 +165,17 @@ class HistoryViewModel
             isStarted = false
             startJob?.cancel()
             timerJob?.cancel()
+            pullJob?.cancel()
+            _state.update { it.copy(refresh = MascotRefreshState.IDLE) }
+        }
+
+        /** 당겨서 새로고침. 이미 하고 있으면 무시한다. */
+        private fun pull(current: Session) {
+            if (pullJob?.isActive == true) return
+            pullJob =
+                viewModelScope.launch {
+                    runRefresh({ state -> _state.update { it.copy(refresh = state) } }) { load(current) }
+                }
         }
 
         /** 다음 경계 시각(오늘 복용의 경계, 밤 11시, 자정)에 다시 불러온다. 앞의 기다림은 버린다 */
@@ -178,31 +198,32 @@ class HistoryViewModel
         }
 
         @Suppress("SwallowedException")
-        private suspend fun load(current: Session) {
+        private suspend fun load(current: Session): Boolean {
             followToday(current)
             val token = ++current.loadToken
             val target = current.selection
             try {
                 val snapshot = repository.load(current.family, target.month, target.date, target.petId, today())
-                if (session !== current || token != current.loadToken) return
+                if (session !== current || token != current.loadToken) return false
                 // 고른 반려동물이 별이 됐으면 `전체`로 돌아간다(PET-10).
                 if (target.petId != null && snapshot.day.pets.none { it.id == target.petId && it.starredAt == null }) {
-                    selectAllAfterLoss(current)
-                    return
+                    return selectAllAfterLoss(current)
                 }
                 current.loaded = target to snapshot
                 render(current, HistoryPhase.LOADED)
             } catch (error: AppError) {
-                if (session !== current || token != current.loadToken) return
+                if (session !== current || token != current.loadToken) return false
                 // 고른 반려동물이 지워졌다(백엔드 spec 168 AC-14)
                 if (error == AppError.NotFound && target.petId != null) {
-                    selectAllAfterLoss(current)
-                    return
+                    return selectAllAfterLoss(current)
                 }
                 // 같은 선택을 다시 불러오다 실패하면 보던 화면을 둔다(AC-14).
                 if (current.loaded?.first != target) render(current, HistoryPhase.FAILED)
+                scheduleRefresh(current)
+                return false
             }
             scheduleRefresh(current)
+            return true
         }
 
         /** 뒤의 날짜와 다른 달의 날짜는 무시한다(AC-4) */
@@ -262,10 +283,10 @@ class HistoryViewModel
             current.selectionJob = viewModelScope.launch { load(current) }
         }
 
-        private suspend fun selectAllAfterLoss(current: Session) {
+        private suspend fun selectAllAfterLoss(current: Session): Boolean {
             current.selection = current.selection.copy(petId = null)
             render(current)
-            load(current)
+            return load(current)
         }
 
         /** 읽은 값 가운데 지금 고른 것에 맞는 부분만 보인다 */

@@ -1,6 +1,12 @@
 package app.yakmeogeotgae.core.designsystem.component
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import app.yakmeogeotgae.core.designsystem.AppColors
 import app.yakmeogeotgae.core.designsystem.AppShapes
 import app.yakmeogeotgae.core.designsystem.AppType
+import app.yakmeogeotgae.core.designsystem.ComponentMotion
 import app.yakmeogeotgae.core.designsystem.Haptic
 import app.yakmeogeotgae.core.designsystem.Motion
 import app.yakmeogeotgae.core.designsystem.Sizes
@@ -201,12 +208,29 @@ fun CodeInput(
                             .then(if (border != null) Modifier.border(Strokes.outline, border, AppShapes.field) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = code.getOrNull(index)?.toString() ?: "",
-                        style = AppType.code,
-                        color = if (isLocked) colors.sub else colors.text,
-                        textAlign = TextAlign.Center,
-                    )
+                    // M12: 채운 글자는 0.12초에 0.8→1배로 들어온다. 동작 줄이기면 페이드만 한다
+                    AnimatedContent(
+                        targetState = code.getOrNull(index)?.toString() ?: "",
+                        transitionSpec = {
+                            val fade = Motion.resolve(Motion.enter<Float>(ComponentMotion.CODE_POP), reduceMotion)
+                            val enter =
+                                if (reduceMotion) {
+                                    fadeIn(fade)
+                                } else {
+                                    fadeIn(fade) + scaleIn(fade, initialScale = ComponentMotion.CODE_POP_SCALE)
+                                }
+                            (enter togetherWith ExitTransition.None).using(SizeTransform(clip = false))
+                        },
+                        contentAlignment = Alignment.Center,
+                        label = "codeCell",
+                    ) { character ->
+                        Text(
+                            text = character,
+                            style = AppType.code,
+                            color = if (isLocked) colors.sub else colors.text,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
         }

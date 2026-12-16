@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.data.family.FamilyRepository
 import app.yakmeogeotgae.core.data.family.InviteCheckOutcome
+import app.yakmeogeotgae.core.designsystem.ComponentMotion
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.flow.AppFlow
 import app.yakmeogeotgae.flow.FamilyRequestGate
@@ -90,6 +91,7 @@ class JoinCodeViewModel
         val state: StateFlow<JoinCodeUiState> = _state.asStateFlow()
         private var lastCode = ""
         private var lockJob: Job? = null
+        private var clearJob: Job? = null
 
         init {
             if (launch.options.fillsDesignSample) _state.update { it.copy(code = "KG4A2") }
@@ -121,6 +123,7 @@ class JoinCodeViewModel
             if (current.isChecking || current.isLocked || code.length != CODE_LENGTH) return
             _state.update { it.copy(isChecking = true) }
             lastCode = code
+            clearJob?.cancel()
             viewModelScope.launch {
                 val session = flow.session
                 try {
@@ -130,8 +133,8 @@ class JoinCodeViewModel
                             if (flow.session == session) flow.showJoinConfirm(outcome.check, code)
                         }
                         is InviteCheckOutcome.AlreadyJoined -> _state.update { it.copy(alreadyJoined = outcome.family) }
-                        InviteCheckOutcome.InvalidCode -> apply(JoinRejection.InvalidCode)
-                        InviteCheckOutcome.Banned -> apply(JoinRejection.Banned)
+                        InviteCheckOutcome.InvalidCode -> reject(JoinRejection.InvalidCode, code)
+                        InviteCheckOutcome.Banned -> reject(JoinRejection.Banned, code)
                         is InviteCheckOutcome.Limited -> apply(JoinRejection.Limited(outcome.until))
                     }
                 } catch (e: AppError) {
@@ -149,6 +152,19 @@ class JoinCodeViewModel
                 is JoinRejection.Limited -> lock(rejection.until)
                 JoinRejection.InvalidCode, JoinRejection.Banned -> _state.update { it.copy(error = rejection) }
             }
+        }
+
+        /** 틀린 코드를 0.6초 보인 뒤 비운다(12-motion M12). 그 전에 글자를 고치면 오류가 사라지고 비우지 않는다. */
+        private fun reject(
+            rejection: JoinRejection,
+            submitted: String,
+        ) {
+            _state.update { it.copy(error = rejection) }
+            clearJob =
+                viewModelScope.launch {
+                    delay(ComponentMotion.CODE_ERROR_HOLD)
+                    _state.update { if (it.error != null && it.code == submitted) it.copy(code = "") else it }
+                }
         }
 
         private fun confirmAlreadyJoined() {
