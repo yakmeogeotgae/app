@@ -182,9 +182,11 @@ struct TodayViewModelSkipTests {
         let harness = try await Harness()
         openSkip(harness)
 
+        harness.viewModel.skipReason = String(repeating: "가", count: 199)
+        #expect(harness.viewModel.canConfirmSkip)
         harness.viewModel.skipReason = String(repeating: "가", count: 200)
         #expect(harness.viewModel.canConfirmSkip)
-        harness.viewModel.skipReason += "가"
+        harness.viewModel.skipReason = String(repeating: "가", count: 201)
 
         #expect(!harness.viewModel.canConfirmSkip)
         harness.viewModel.confirmSkip()

@@ -4,7 +4,8 @@
 사용: python3 scripts/lint_ui.py [파일...]   (파일을 주지 않으면 ios/, android/ 전체)
 예외: 그 줄이나 바로 윗줄에 `lint-ui: allow <이유>`를 적는다. 이유가 없으면 예외가 되지 않는다.
 화면 코드의 `Task {`는 `lint: task-ok <이유>`도 예외로 본다.
-파일을 주지 않으면 뷰모델 실패 분기의 테스트(scripts/lint_vm_tests.py)도 본다.
+파일을 주지 않으면 뷰모델 실패 분기의 테스트(scripts/lint_vm_tests.py)와 한도 상수의 경계 테스트
+(scripts/lint_limit_tests.py)도 본다.
 리뷰어는 이 검사가 잡는 것을 다시 지적하지 않는다(docs/guide/review.md).
 """
 import re
@@ -12,6 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import lint_limit_tests
 import lint_vm_tests
 
 ROOT = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
@@ -304,9 +306,9 @@ def main(argv):
             problems += 1
     if problems:
         print(f"\n{problems}건. 고치거나, 꼭 필요하면 그 줄에 `lint-ui: allow <이유>`를 적는다.")
-    # 전체를 볼 때는 뷰모델 실패 분기의 테스트도 본다. CI의 lint 작업은 이 파일만 부른다.
-    vm_failed = not argv and lint_vm_tests.main()
-    return 1 if problems or vm_failed else 0
+    # 전체를 볼 때는 테스트 검사 둘도 본다. CI의 lint 작업은 이 파일만 부른다.
+    tests_failed = 0 if argv else lint_vm_tests.main() + lint_limit_tests.main()
+    return 1 if problems or tests_failed else 0
 
 
 if __name__ == "__main__":

@@ -634,6 +634,8 @@ class TodayViewModelTest {
         runTest(dispatcher) {
             val (viewModel, scripted) = scripted()
             viewModel.openSkip(MockData.ID.DOSE_HEART_PM)
+            viewModel.onAction(TodayAction.ChangeSkipReason("가".repeat(199)))
+            assertTrue(viewModel.state.value.canConfirmSkip)
             viewModel.onAction(TodayAction.ChangeSkipReason("가".repeat(200)))
             assertTrue(viewModel.state.value.canConfirmSkip)
             viewModel.onAction(TodayAction.ChangeSkipReason("   "))
