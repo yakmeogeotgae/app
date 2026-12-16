@@ -275,27 +275,29 @@ private struct TodayFinished: View {
     }
 }
 
-#Preview("화이트") {
-    TodayScreenPreview()
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    TodayScreenPreview()
-        .preferredColorScheme(.dark)
-}
-
-private struct TodayScreenPreview: View {
-    @State private var toast = ToastCenter()
-    @State private var viewModel: TodayViewModel = {
-        let clock = FixedClock(MockData.designTime)
-        let api = MockApiClient(clock: clock)
-        let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: [])
-        return TodayViewModel(family: family, repository: TodayRepository(api: api), clock: clock)
-    }()
-
-    var body: some View {
-        TodayScreen(viewModel: viewModel, onFamilyTap: {})
-            .toastHost(toast)
+#if DEBUG
+    #Preview("화이트") {
+        TodayScreenPreview()
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        TodayScreenPreview()
+            .preferredColorScheme(.dark)
+    }
+
+    private struct TodayScreenPreview: View {
+        @State private var toast = ToastCenter()
+        @State private var viewModel: TodayViewModel = {
+            let clock = FixedClock(MockData.designTime)
+            let api = MockApiClient(clock: clock)
+            let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: [])
+            return TodayViewModel(family: family, repository: TodayRepository(api: api), clock: clock)
+        }()
+
+        var body: some View {
+            TodayScreen(viewModel: viewModel, onFamilyTap: {})
+                .toastHost(toast)
+        }
+    }
+#endif

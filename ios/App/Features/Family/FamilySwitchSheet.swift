@@ -72,28 +72,30 @@ struct FamilySwitchSheet: View {
     }
 }
 
-#Preview("화이트") {
-    Color.clear
-        .appSheet(isPresented: .constant(true)) {
-            FamilySwitchSheet(viewModel: .preview, onCreate: {}, onJoin: {})
-        }
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    Color.clear
-        .appSheet(isPresented: .constant(true)) {
-            FamilySwitchSheet(viewModel: .preview, onCreate: {}, onJoin: {})
-        }
-        .preferredColorScheme(.dark)
-}
-
-extension FamilySwitchViewModel {
-    static var preview: FamilySwitchViewModel {
-        FamilySwitchViewModel(
-            family: FamilyRepository(api: MockApiClient(), lastFamilyStore: InMemoryLastFamilyStore()),
-            currentFamilyId: MockData.ID.family,
-            onSelect: { _ in }
-        )
+#if DEBUG
+    #Preview("화이트") {
+        Color.clear
+            .appSheet(isPresented: .constant(true)) {
+                FamilySwitchSheet(viewModel: .preview, onCreate: {}, onJoin: {})
+            }
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        Color.clear
+            .appSheet(isPresented: .constant(true)) {
+                FamilySwitchSheet(viewModel: .preview, onCreate: {}, onJoin: {})
+            }
+            .preferredColorScheme(.dark)
+    }
+
+    extension FamilySwitchViewModel {
+        static var preview: FamilySwitchViewModel {
+            FamilySwitchViewModel(
+                family: FamilyRepository(api: MockApiClient(), lastFamilyStore: InMemoryLastFamilyStore()),
+                currentFamilyId: MockData.ID.family,
+                onSelect: { _ in }
+            )
+        }
+    }
+#endif

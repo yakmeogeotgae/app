@@ -100,23 +100,25 @@ private struct LoginActions: View {
     }
 }
 
-#Preview("화이트") {
-    LoginScreen(viewModel: .preview)
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    LoginScreen(viewModel: .preview)
-        .preferredColorScheme(.dark)
-}
-
-extension LoginViewModel {
-    static var preview: LoginViewModel {
-        LoginViewModel(
-            socialLogin: MockSocialLoginClient(),
-            auth: AuthRepository(api: MockApiClient(), tokenStore: InMemoryTokenStore()),
-            onSignedIn: { _ in },
-            onNeedsSignup: { _, _ in }
-        )
+#if DEBUG
+    #Preview("화이트") {
+        LoginScreen(viewModel: .preview)
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        LoginScreen(viewModel: .preview)
+            .preferredColorScheme(.dark)
+    }
+
+    extension LoginViewModel {
+        static var preview: LoginViewModel {
+            LoginViewModel(
+                socialLogin: MockSocialLoginClient(),
+                auth: AuthRepository(api: MockApiClient(), tokenStore: InMemoryTokenStore()),
+                onSignedIn: { _ in },
+                onNeedsSignup: { _, _ in }
+            )
+        }
+    }
+#endif

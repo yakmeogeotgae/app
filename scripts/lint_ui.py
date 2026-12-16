@@ -135,6 +135,48 @@ def date_pickers_without_time_zone(lines):
             and not (ALLOW.search(lines[index]) or (index > 0 and ALLOW.search(lines[index - 1])))]
 
 
+# Release 빌드에 목이 들어가지 않게 한다(#56). iOS는 `#if DEBUG` 안, Android는 debug 소스 세트에서만 쓴다. 테스트와 프리뷰는 된다.
+MOCK = re.compile(r"\b(MockApiClient|MockSocialLoginClient)\b")
+MOCK_DEFINITION = re.compile(r"(YakKit/Sources/YakCore/API|core/data/src/main/.*/api)/Mock\w+\.(swift|kt)$")
+ANDROID_DEBUG_ONLY = re.compile(r"/src/(debug|test|testDebug|androidTest)/")
+
+
+def release_lines(lines, suffix):
+    """Release에도 컴파일되는 코드의 (줄 번호, 코드). 주석, 문자열, Swift의 DEBUG 분기는 뺀다."""
+    # 문자열과 주석을 한 번에 훑어, 문자열 속의 `/*`나 `//`를 주석으로 보지 않는다. 줄 수는 그대로 둔다.
+    code = re.sub(r'"(\\.|[^"\\\n])*"|//[^\n]*|/\*.*?\*/', lambda m: '""' + "\n" * m.group().count("\n"),
+                  "\n".join(lines), flags=re.S).split("\n")
+    stack = []  # `#if`마다 [지금 분기가 DEBUG에서만인지, 조건이 `!DEBUG`인지]
+    for index, line in enumerate(code):
+        directive = re.match(r"\s*#(if|elseif|else|endif)\b(.*)", line) if suffix == ".swift" else None
+        if not directive:
+            if not any(debug for debug, _ in stack):
+                yield index, line
+            continue
+        keyword, condition = directive.group(1), directive.group(2).strip()
+        debug = bool(re.fullmatch(r"DEBUG(\s*&&[^|]*)?", condition))
+        if keyword == "if":
+            stack.append([debug, condition == "!DEBUG"])
+        elif stack and keyword == "elseif":
+            stack[-1] = [debug, False]
+        elif stack and keyword == "else":
+            stack[-1][0] = stack[-1][1]
+        elif stack:
+            stack.pop()
+
+
+def release_mocks(path, lines):
+    text = path.as_posix()
+    if path.suffix not in (".swift", ".kt") or is_test(path) or MOCK_DEFINITION.search(text) \
+            or (path.suffix == ".kt" and ANDROID_DEBUG_ONLY.search(text)):
+        return []
+    previews = preview_lines(lines)
+    return [(index + 1, "목 API", "목은 `#if DEBUG` 안(Android는 src/debug)이나 테스트·프리뷰에서만 쓴다")
+            for index, code in release_lines(lines, path.suffix)
+            if MOCK.search(code) and index not in previews
+            and not (ALLOW.search(lines[index]) or (index > 0 and ALLOW.search(lines[index - 1])))]
+
+
 def check(path):
     rules = rules_for(path)
     emoji = path.suffix in (".swift", ".kt", ".xml", ".xcstrings", ".strings") and not is_test(path)
@@ -158,6 +200,7 @@ def check(path):
             found.append((index + 1, "이모지", "UI에 이모지를 쓰지 않는다"))
     if rules is SWIFT:
         found.extend(date_pickers_without_time_zone(lines))
+    found.extend(release_mocks(path, lines))
     if rules is SWIFT or rules is KOTLIN:
         previews = preview_lines(lines)
         found = [f for f in found if not (f[1] == "기기 시간대" and f[0] - 1 in previews)]
