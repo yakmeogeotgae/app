@@ -22,6 +22,9 @@ final class ControlledApi: ApiClient {
         var nudgeGate: Gate?
         var nudgeCount = 0
         var lastNudge: (recipientIds: [String], message: String)?
+        var petError: (any Error)?
+        var petLoadError: (any Error)?
+        var petWriteCount = 0
     }
 
     let mock: MockApiClient
@@ -47,6 +50,29 @@ final class ControlledApi: ApiClient {
 
     var cancelCount: Int {
         state.withLock { $0.cancelCount }
+    }
+
+    /// 반려동물 저장, 삭제, 별로 보내기, 되돌리기의 횟수
+    var petWriteCount: Int {
+        state.withLock { $0.petWriteCount }
+    }
+
+    func failPetWrite(with error: (any Error)?) {
+        state.withLock { $0.petError = error }
+    }
+
+    func failLoadPets(with error: (any Error)?) {
+        state.withLock { $0.petLoadError = error }
+    }
+
+    private func petWrite() throws {
+        let error = state.withLock { state in
+            state.petWriteCount += 1
+            return state.petError
+        }
+        if let error {
+            throw error
+        }
     }
 
     func failGive(with error: (any Error)?) {
@@ -150,7 +176,10 @@ final class ControlledApi: ApiClient {
     }
 
     func pets(familyId: String) async throws -> [Pet] {
-        try await mock.pets(familyId: familyId)
+        if let error = state.withLock({ $0.petLoadError }) {
+            throw error
+        }
+        return try await mock.pets(familyId: familyId)
     }
 
     func medications(familyId: String) async throws -> [Medication] {
@@ -305,18 +334,22 @@ final class ControlledApi: ApiClient {
     func updatePet(
         familyId: String, petId: String, species: PetSpecies, name: String, icon: String
     ) async throws -> Pet {
-        try await mock.updatePet(familyId: familyId, petId: petId, species: species, name: name, icon: icon)
+        try petWrite()
+        return try await mock.updatePet(familyId: familyId, petId: petId, species: species, name: name, icon: icon)
     }
 
     func deletePet(familyId: String, petId: String) async throws {
+        try petWrite()
         try await mock.deletePet(familyId: familyId, petId: petId)
     }
 
     func starPet(familyId: String, petId: String) async throws {
+        try petWrite()
         try await mock.starPet(familyId: familyId, petId: petId)
     }
 
     func unstarPet(familyId: String, petId: String) async throws {
+        try petWrite()
         try await mock.unstarPet(familyId: familyId, petId: petId)
     }
 

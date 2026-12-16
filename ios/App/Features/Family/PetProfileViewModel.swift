@@ -24,8 +24,8 @@ enum PetProfileDialog: Equatable {
 final class PetProfileViewModel {
     let family: Family
     let petId: String
-    /// 별이 된 아이의 프로필은 읽기만 한다(AC-14)
-    let isReadOnly: Bool
+    /// 별이 된 아이의 프로필은 읽기만 한다(AC-14). 그새 별로 보낸 반려동물도 읽기만 한다
+    private(set) var isReadOnly: Bool
 
     private(set) var loadState: LoadState = .loading
     private(set) var profile: PetProfile?
@@ -138,6 +138,9 @@ final class PetProfileViewModel {
             guard !Task.isCancelled else { return }
             let keepsEdits = isChanged
             profile = loaded
+            if loaded.pet.starredAt != nil {
+                isReadOnly = true
+            }
             if !keepsEdits {
                 species = loaded.pet.species
                 selectedIcon = loaded.pet.icon

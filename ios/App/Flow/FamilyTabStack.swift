@@ -48,7 +48,7 @@ struct FamilyTabStack: View {
                             clock: dependencies.clock,
                             errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
                             onExit: { [flow, toastCenter] message in
-                                flow.popFamilyTab()
+                                flow.popFamilyTab(if: route)
                                 if let message {
                                     toastCenter.show(AppToastItem(icon: .check, message: message))
                                 }

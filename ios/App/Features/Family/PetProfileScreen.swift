@@ -8,6 +8,7 @@ struct PetProfileScreen: View {
     @State private var dialog: AppDialogContent?
     @State private var reloadKey = 0
     @Environment(ToastCenter.self) private var toastCenter
+    @Environment(\.scenePhase) private var scenePhase
     let onBack: () -> Void
     let onMedication: (String) -> Void
 
@@ -47,7 +48,12 @@ struct PetProfileScreen: View {
         .background(AppColor.page)
         .toolbar(.hidden, for: .navigationBar)
         .task(id: reloadKey) { await viewModel.load() }
+        // 서버에 보낸 저장, 보내기, 삭제는 멈추지 않는다. 늦은 결과는 이 화면이 맨 위일 때만 닫는다
         .onDisappear { viewModel.cancel() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            reloadKey += 1
+        }
         .onChange(of: viewModel.dialog, initial: true) { _, new in
             dialog = new.map(content)
         }
@@ -115,20 +121,22 @@ private struct PetProfileContent: View {
                     .disabled(viewModel.isReadOnly)
                 if viewModel.showsMedications {
                     PetSectionTitle(viewModel.medicationsTitle)
-                    ForEach(viewModel.medicationRows) { row in
-                        ListRow(
-                            title: row.title,
-                            subtitle: row.subtitle,
-                            showsDivider: row.id != viewModel.medicationRows.last?.id,
-                            action: {
-                                if let id = row.medicationId {
-                                    onMedication(id)
-                                } else {
-                                    viewModel.expandMedications()
-                                }
-                            },
-                            leading: { RowIcon(icon: .pill, color: AppColor.accent) }
-                        )
+                    LazyVStack(spacing: 0) {
+                        ForEach(viewModel.medicationRows) { row in
+                            ListRow(
+                                title: row.title,
+                                subtitle: row.subtitle,
+                                showsDivider: row.id != viewModel.medicationRows.last?.id,
+                                action: {
+                                    if let id = row.medicationId {
+                                        onMedication(id)
+                                    } else {
+                                        viewModel.expandMedications()
+                                    }
+                                },
+                                leading: { RowIcon(icon: .pill, color: AppColor.accent) }
+                            )
+                        }
                     }
                 }
                 if viewModel.showsLeaderSection {

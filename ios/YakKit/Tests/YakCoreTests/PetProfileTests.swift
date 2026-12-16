@@ -85,6 +85,8 @@ struct PetProfileTests {
         let today = LocalDate(DesignTime.now)
         let before = try await api.doses(familyId: ID.family, date: today).filter { $0.petId == ID.kongi }
 
+        #expect(before.contains { $0.activeRecord == nil && $0.status != .missed })
+
         try await api.starPet(familyId: ID.family, petId: ID.kongi)
 
         let pet = try #require(try await api.pets(familyId: ID.family).first { $0.id == ID.kongi })

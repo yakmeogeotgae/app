@@ -75,7 +75,6 @@ struct RootView<FamilyTab: View>: View {
             medication.path = [.detail(id)]
             selectedTab = .medication
             onMedicationOpened()
-            Task { await medication.load() }
         }
         #if DEBUG
         .fullScreenCover(item: $launchGalleryPage) { page in

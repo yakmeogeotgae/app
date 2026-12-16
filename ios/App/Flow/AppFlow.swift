@@ -243,6 +243,12 @@ final class AppFlow {
         familyTabPath.append(.starPets)
     }
 
+    /// `route`가 맨 위일 때만 닫는다. 늦게 끝난 요청이 그새 연 다른 화면을 닫지 않는다
+    func popFamilyTab(if route: FamilyTabRoute) {
+        guard familyTabPath.last == route else { return }
+        popFamilyTab()
+    }
+
     func popFamilyTab() {
         guard !familyTabPath.isEmpty else { return }
         familyTabPath.removeLast()

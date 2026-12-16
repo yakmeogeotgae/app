@@ -8,6 +8,7 @@ struct StarPetsScreen: View {
     @State private var dialog: AppDialogContent?
     @State private var reloadKey = 0
     @Environment(ToastCenter.self) private var toastCenter
+    @Environment(\.scenePhase) private var scenePhase
     let onBack: () -> Void
     let onPet: (String) -> Void
 
@@ -37,6 +38,10 @@ struct StarPetsScreen: View {
         .background(AppColor.page)
         .toolbar(.hidden, for: .navigationBar)
         .task(id: reloadKey) { await viewModel.load() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            reloadKey += 1
+        }
         .onChange(of: viewModel.restoreTarget) { _, pet in
             dialog = pet.map(restoreDialog)
         }
@@ -61,14 +66,16 @@ struct StarPetsScreen: View {
                         .foregroundStyle(AppColor.sub)
                         .multilineTextAlignment(.center)
                         .padding(.vertical, Space.s12)
-                    ForEach(viewModel.items) { item in
-                        StarPetCard(
-                            item: item,
-                            isLeader: viewModel.isLeader,
-                            isBusy: viewModel.isBusy,
-                            onOpen: { onPet(item.id) },
-                            onRestore: { viewModel.requestRestore(item.pet) }
-                        )
+                    LazyVStack(spacing: Space.s12) {
+                        ForEach(viewModel.items) { item in
+                            StarPetCard(
+                                item: item,
+                                isLeader: viewModel.isLeader,
+                                isBusy: viewModel.isBusy,
+                                onOpen: { onPet(item.id) },
+                                onRestore: { viewModel.requestRestore(item.pet) }
+                            )
+                        }
                     }
                     Text("star_pets_note")
                         .appFont(AppFont.waitNote)

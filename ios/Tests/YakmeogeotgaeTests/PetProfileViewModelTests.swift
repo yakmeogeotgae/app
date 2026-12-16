@@ -14,7 +14,7 @@ struct PetProfileViewModelTests {
 
     private func viewModel(
         _ petId: String = ID.kongi,
-        api: MockApiClient,
+        api: any ApiClient,
         readOnly: Bool = false,
         exits: Exits = Exits()
     ) -> PetProfileViewModel {
@@ -51,6 +51,14 @@ struct PetProfileViewModelTests {
     func duplicateNames() async {
         let viewModel = viewModel(api: api())
         await viewModel.load()
+
+        viewModel.name.text = "보리"
+        viewModel.save()
+        await viewModel.actionTask?.value
+        #expect(viewModel.errorMessage == "콩이네에 이미 보리가 있어요")
+
+        viewModel.name.text = "콩 이!"
+        #expect(!viewModel.canSave)
 
         viewModel.name.text = "초코"
         viewModel.save()
@@ -103,6 +111,7 @@ struct PetProfileViewModelTests {
         let count = viewModel.profile?.medications.count ?? 0
         #expect(count >= 3)
         #expect(viewModel.medicationRows.count == 2)
+        #expect(viewModel.medicationRows.first?.subtitle == "매일 오전 8:00 0.5정 · 오후 8:00 0.5정")
         #expect(viewModel.medicationRows.last?.title.hasSuffix("외 \(count - 2)개") == true)
 
         viewModel.expandMedications()
@@ -131,5 +140,108 @@ struct PetProfileViewModelTests {
         await viewModel.actionTask?.value
 
         #expect(viewModel.items.isEmpty)
+    }
+
+    @Test("구성원의 G7은 되돌리기를 받지 않고, 날짜 문구는 별로 보낸 날이다 [#64 AC-12]")
+    func starPetsForMember() async throws {
+        let viewModel = StarPetsViewModel(familyId: ID.family, pets: PetRepository(api: api(member: ID.mom)))
+        await viewModel.load()
+        let item = try #require(viewModel.items.first)
+        let day = try LocalDate(#require(item.pet.starredAt))
+
+        viewModel.requestRestore(item.pet)
+
+        #expect(!viewModel.isLeader)
+        #expect(viewModel.restoreTarget == nil)
+        #expect(item.subtitle == "\(day.month)월 \(day.day)일에 강아지별로 갔어요")
+    }
+
+    @Test("저장에 성공하면 토스트 없이 나가고, 실패하면 저장 실패 다이얼로그다 [#64 AC-3]")
+    func save() async {
+        let exits = Exits()
+        let controlled = ControlledApi(mock: api())
+        let viewModel = viewModel(api: controlled, exits: exits)
+        await viewModel.load()
+        viewModel.name.text = "콩콩"
+
+        controlled.failPetWrite(with: ApiError.server)
+        viewModel.save()
+        await viewModel.actionTask?.value
+        #expect(viewModel.dialog == .saveFailure)
+        #expect(exits.messages.isEmpty)
+
+        controlled.failPetWrite(with: nil)
+        viewModel.save()
+        await viewModel.actionTask?.value
+        #expect(exits.messages == [nil])
+    }
+
+    @Test("보내기 실패는 다시 시도 토스트이고, 다시 시도하면 보낸다. 두 번 눌러도 요청은 하나다 [#64 AC-15]")
+    func starFailureAndRetry() async {
+        let exits = Exits()
+        let controlled = ControlledApi(mock: api())
+        let viewModel = viewModel(api: controlled, exits: exits)
+        await viewModel.load()
+
+        controlled.failPetWrite(with: ApiError.server)
+        viewModel.confirmStar()
+        viewModel.confirmStar()
+        await viewModel.actionTask?.value
+        #expect(controlled.petWriteCount == 1)
+        #expect(viewModel.consumeToast()?.retry == true)
+
+        controlled.failPetWrite(with: nil)
+        viewModel.retryLastAction()
+        await viewModel.actionTask?.value
+        #expect(exits.messages.count == 1)
+    }
+
+    @Test("403은 가족장 아님 토스트다 [#64 AC-15]")
+    func forbidden() async {
+        let controlled = ControlledApi(mock: api())
+        let viewModel = viewModel(api: controlled)
+        await viewModel.load()
+
+        controlled.failPetWrite(with: ApiError.forbidden)
+        viewModel.confirmStar()
+        await viewModel.actionTask?.value
+
+        #expect(viewModel.consumeToast()?.message == "가족장만 할 수 있어요")
+    }
+
+    @Test("삭제는 확인 뒤 나간다. 서버가 기록이 있다고 거절하면 알림이다 [#64 AC-9]")
+    func delete() async throws {
+        let mock = api()
+        let pet = try await mock.registerPet(familyId: ID.family, species: .dog, name: "두부", icon: "dog2")
+        let controlled = ControlledApi(mock: mock)
+        let exits = Exits()
+        let viewModel = viewModel(pet.id, api: controlled, exits: exits)
+        await viewModel.load()
+        viewModel.deleteTapped()
+        #expect(viewModel.dialog == .confirmDelete)
+
+        controlled.failPetWrite(with: ApiError.petHasRecords)
+        viewModel.confirmDelete()
+        await viewModel.actionTask?.value
+        #expect(viewModel.dialog == .cannotDelete)
+
+        controlled.failPetWrite(with: nil)
+        viewModel.confirmDelete()
+        await viewModel.actionTask?.value
+        #expect(exits.messages == [nil])
+    }
+
+    @Test("불러오지 못하면 G3와 G7은 전체 화면 오류다 [#64 AC-16]")
+    func loadFailure() async {
+        let controlled = ControlledApi(mock: api())
+        controlled.failLoadPets(with: ApiError.server)
+        let profile = viewModel(api: controlled)
+        let starred = StarPetsViewModel(familyId: ID.family, pets: PetRepository(api: controlled))
+
+        await profile.load()
+        await starred.load()
+
+        #expect(profile.loadState == .failed)
+        #expect(starred.loadState == .failed)
     }
 }
