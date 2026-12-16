@@ -246,13 +246,69 @@ public actor MockApiClient: ApiClient {
 
     // MARK: - 약
 
-    public func deleteMedication(medicationId: String) throws {
+    public func createMedication(familyId: String, name: String, unit: DoseUnit, memo: String?) throws -> Medication {
+        try failIfSimulated()
+        try requireMember(of: familyId)
+        let normalized = try validated(name: name, memo: memo, familyId: familyId, excluding: nil)
+        let medication = Medication(
+            id: newId("medication"),
+            familyId: familyId,
+            name: normalized,
+            unit: unit,
+            memo: memo
+        )
+        seed.medications.append(medication)
+        return medication
+    }
+
+    public func updateMedication(
+        medicationId: String,
+        name: String,
+        unit: DoseUnit,
+        memo: String?
+    ) throws -> Medication {
+        try failIfSimulated()
         guard let index = seed.medications.firstIndex(where: { $0.id == medicationId }) else { throw ApiError.notFound }
-        guard currentMemberId == kongine.leaderId else { throw ApiError.forbidden }
-        guard !seed.prescriptions.contains(where: { $0.medicationId == medicationId }) else {
+        let old = seed.medications[index]
+        try requireMember(of: old.familyId)
+        let normalized = try validated(name: name, memo: memo, familyId: old.familyId, excluding: medicationId)
+        guard !isPrescribed(medicationId) || (normalized == old.name && unit == old.unit) else {
             throw ApiError.conflict(.stale)
         }
+        let medication = Medication(
+            id: old.id,
+            familyId: old.familyId,
+            name: normalized,
+            unit: unit,
+            memo: memo
+        )
+        seed.medications[index] = medication
+        return medication
+    }
+
+    public func deleteMedication(medicationId: String) throws {
+        try failIfSimulated()
+        guard let index = seed.medications.firstIndex(where: { $0.id == medicationId }) else { throw ApiError.notFound }
+        try requireLeader(of: seed.medications[index].familyId)
+        guard !isPrescribed(medicationId) else { throw ApiError.conflict(.stale) }
         seed.medications.remove(at: index)
+    }
+
+    private func isPrescribed(_ medicationId: String) -> Bool {
+        seed.prescriptions.contains { $0.medicationId == medicationId }
+    }
+
+    /// 이름과 메모의 규칙(RX-10, RX-16). 줄인 이름을 돌려준다.
+    private func validated(name: String, memo: String?, familyId: String, excluding: String?) throws -> String {
+        guard MedicationRules.validate(name: name) == nil, MedicationRules.isValid(memo: memo ?? "") else {
+            throw ApiError.badRequest
+        }
+        let normalized = MedicationRules.normalize(name)
+        let duplicated = seed.medications.contains {
+            $0.familyId == familyId && $0.id != excluding && MedicationRules.isSameName($0.name, normalized)
+        }
+        guard !duplicated else { throw ApiError.medicationNameDuplicated }
+        return normalized
     }
 
     // MARK: - 가족과 반려동물

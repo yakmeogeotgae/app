@@ -57,7 +57,7 @@ struct MockApiClientReadTests {
         #expect(ear.endDate == LocalDate(year: 2026, month: 12, day: 10))
     }
 
-    @Test("처방 5개의 약, 반려동물, 반복, 시각과 양이 D1-MedList와 같다 [#15 AC-11, D1-MedList]")
+    @Test("먹이는 중인 처방 5개의 약, 반려동물, 반복, 시각과 양이 D1-MedList와 같다 [#15 AC-11, D1-MedList]")
     func allPrescriptions() async throws {
         let prescriptions = try await api.prescriptions(familyId: ID.family)
         func time(_ hour: Int, _ amount: Double) -> DoseTime {
@@ -65,6 +65,7 @@ struct MockApiClientReadTests {
         }
 
         let summary = prescriptions
+            .filter { $0.endedAt == nil } // 끝난 처방은 D2-MedDetail의 것이다(#25)
             .map { "\($0.medicationId) \($0.petId) \($0.repeat) \($0.times) \($0.endDate.map(\.description) ?? "-")" }
 
         #expect(summary == [
@@ -74,7 +75,6 @@ struct MockApiClientReadTests {
             "\(ID.eyeDrop) \(ID.bori) \(RepeatRule.daily) \([time(8, 1)]) -",
             "\(ID.earDrop) \(ID.bori) \(RepeatRule.everyNDays(2)) \([time(19, 3)]) 2026-12-10",
         ])
-        #expect(prescriptions.allSatisfy { $0.endedAt == nil })
     }
 
     @Test("시안의 시각에 오늘 복용 6개 중 3개는 먹임, 귀약은 놓침, 나머지는 아직이다 [#15 AC-12, App-2-Home, DOSE-5]")

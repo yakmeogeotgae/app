@@ -9,6 +9,9 @@ final class ControlledApi: ApiClient {
         var cancelError: (any Error)?
         var skipError: (any Error)?
         var skipReasons: [String?] = []
+        var medicationError: (any Error)?
+        var deleteCount = 0
+        var medicationsError: (any Error)?
         var loadError: (any Error)?
         var giveGate: Gate?
         var loadGate: Gate?
@@ -60,6 +63,20 @@ final class ControlledApi: ApiClient {
 
     func failSkip(with error: (any Error)?) {
         state.withLock { $0.skipError = error }
+    }
+
+    /// 약 저장과 삭제가 던질 오류
+    func failMedicationWrite(with error: (any Error)?) {
+        state.withLock { $0.medicationError = error }
+    }
+
+    /// 약 목록 읽기가 던질 오류
+    func failLoadMedications(with error: (any Error)?) {
+        state.withLock { $0.medicationsError = error }
+    }
+
+    var deleteCount: Int {
+        state.withLock { $0.deleteCount }
     }
 
     func failLoad(with error: (any Error)?) {
@@ -130,7 +147,10 @@ final class ControlledApi: ApiClient {
     }
 
     func medications(familyId: String) async throws -> [Medication] {
-        try await mock.medications(familyId: familyId)
+        if let error = state.withLock({ $0.medicationsError }) {
+            throw error
+        }
+        return try await mock.medications(familyId: familyId)
     }
 
     func prescriptions(familyId: String) async throws -> [Prescription] {
@@ -186,7 +206,33 @@ final class ControlledApi: ApiClient {
         try await mock.nudge(doseId: doseId, recipientIds: recipientIds, message: message)
     }
 
+    func createMedication(familyId: String, name: String, unit: DoseUnit, memo: String?) async throws -> Medication {
+        if let error = state.withLock({ $0.medicationError }) {
+            throw error
+        }
+        return try await mock.createMedication(familyId: familyId, name: name, unit: unit, memo: memo)
+    }
+
+    func updateMedication(
+        medicationId: String,
+        name: String,
+        unit: DoseUnit,
+        memo: String?
+    ) async throws -> Medication {
+        if let error = state.withLock({ $0.medicationError }) {
+            throw error
+        }
+        return try await mock.updateMedication(medicationId: medicationId, name: name, unit: unit, memo: memo)
+    }
+
     func deleteMedication(medicationId: String) async throws {
+        let error = state.withLock { state in
+            state.deleteCount += 1
+            return state.medicationError
+        }
+        if let error {
+            throw error
+        }
         try await mock.deleteMedication(medicationId: medicationId)
     }
 

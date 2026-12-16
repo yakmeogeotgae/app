@@ -5,6 +5,7 @@ import YakDesign
 /// 로그인한 뒤의 뿌리 화면. 켜진 탭의 화면 하나만 그린다.
 struct RootView<FamilyTab: View>: View {
     let today: TodayViewModel
+    let medication: MedicationListViewModel
     let onFamilyTap: () -> Void
     /// 가족 탭의 화면. 지금 가족과 흐름을 아는 쪽이 만든다
     let familyTab: FamilyTab
@@ -14,12 +15,14 @@ struct RootView<FamilyTab: View>: View {
 
     init(
         today: TodayViewModel,
+        medication: MedicationListViewModel,
         initialTab: AppTab = .today,
         isFamilyTabPushed: Bool = false,
         onFamilyTap: @escaping () -> Void,
         @ViewBuilder familyTab: () -> FamilyTab
     ) {
         self.today = today
+        self.medication = medication
         self.onFamilyTap = onFamilyTap
         self.familyTab = familyTab()
         self.isFamilyTabPushed = isFamilyTabPushed
@@ -31,21 +34,31 @@ struct RootView<FamilyTab: View>: View {
         @State private var launchGalleryPage = GalleryPage.fromLaunchArguments(ProcessInfo.processInfo.arguments)
     #endif
 
+    private var hidesTabBar: Bool {
+        (selectedTab == .family && isFamilyTabPushed) || (selectedTab == .medication && !medication.path.isEmpty)
+    }
+
     var body: some View {
         GeometryReader { proxy in
-            TabScreen(tab: selectedTab, today: today, onFamilyTap: onFamilyTap, familyTab: familyTab)
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if !(selectedTab == .family && isFamilyTabPushed) {
-                        AppTabBar(
-                            items: AppTab.items,
-                            selection: $selectedTab,
-                            bottomInset: proxy.safeAreaInsets.bottom
-                        )
-                    }
+            TabScreen(
+                tab: selectedTab,
+                today: today,
+                medication: medication,
+                onFamilyTap: onFamilyTap,
+                familyTab: familyTab
+            )
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !hidesTabBar {
+                    AppTabBar(
+                        items: AppTab.items,
+                        selection: $selectedTab,
+                        bottomInset: proxy.safeAreaInsets.bottom
+                    )
                 }
+            }
         }
-        // 키보드 높이가 탭 바 아래 여백에 들어가지 않게 한다.
-        .ignoresSafeArea(.keyboard, edges: .bottom)
+        // 키보드 높이가 탭 바 아래 여백에 들어가지 않게 한다. 탭 바가 없는 입력 화면은 키보드를 피한다(#25 AC-17).
+        .ignoresSafeArea(hidesTabBar ? [] : .keyboard, edges: .bottom)
         #if DEBUG
             .fullScreenCover(item: $launchGalleryPage) { page in
                 ComponentGallery(initialPage: page) { launchGalleryPage = nil }
@@ -57,13 +70,14 @@ struct RootView<FamilyTab: View>: View {
 private struct TabScreen<FamilyTab: View>: View {
     let tab: AppTab
     let today: TodayViewModel
+    let medication: MedicationListViewModel
     let onFamilyTap: () -> Void
     let familyTab: FamilyTab
 
     var body: some View {
         switch tab {
         case .today: TodayScreen(viewModel: today, onFamilyTap: onFamilyTap)
-        case .medication: MedicationListScreen()
+        case .medication: MedicationTabStack(viewModel: medication, onFamilyTap: onFamilyTap)
         case .history: HistoryScreen()
         case .family: familyTab
         }
@@ -71,13 +85,13 @@ private struct TabScreen<FamilyTab: View>: View {
 }
 
 #Preview("화이트") {
-    RootView(today: .preview, onFamilyTap: {}) { Color.clear }
+    RootView(today: .preview, medication: .preview, onFamilyTap: {}) { Color.clear }
         .toastHost(ToastCenter())
         .preferredColorScheme(.light)
 }
 
 #Preview("다크") {
-    RootView(today: .preview, onFamilyTap: {}) { Color.clear }
+    RootView(today: .preview, medication: .preview, onFamilyTap: {}) { Color.clear }
         .toastHost(ToastCenter())
         .preferredColorScheme(.dark)
 }
