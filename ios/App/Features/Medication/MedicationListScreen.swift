@@ -7,13 +7,15 @@ struct MedicationListScreen: View {
     @Bindable var viewModel: MedicationListViewModel
     let onFamilyTap: () -> Void
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
             MedicationHeader(familyName: viewModel.familyName, onFamilyTap: onFamilyTap, onAdd: viewModel.add)
             switch viewModel.phase {
             case .loading:
-                Spacer(minLength: 0)
+                SkeletonList()
+                    .transition(.opacity)
             case .failed:
                 FullScreenError(
                     title: TodayText.errorTitle,
@@ -24,8 +26,13 @@ struct MedicationListScreen: View {
                 }
             case .loaded:
                 MedicationListContent(viewModel: viewModel)
+                    .transition(.opacity)
             }
         }
+        .animation(
+            Motion.resolve(Motion.enter(ComponentMotion.contentFade), reduceMotion: reduceMotion),
+            value: viewModel.phase
+        )
         .background(AppColor.page.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityElement(children: .contain)

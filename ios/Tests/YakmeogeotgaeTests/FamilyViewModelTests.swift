@@ -353,7 +353,9 @@ struct JoinCodeViewModelTests {
         store: InMemoryLastFamilyStore = InMemoryLastFamilyStore(),
         gate: Gate = Gate(),
         onFound: @escaping @MainActor (InviteCheck, String) -> Void = { _, _ in },
-        onEnter: @escaping @MainActor (Family) -> Void = { _ in }
+        onEnter: @escaping @MainActor (Family) -> Void = { _ in },
+        hold: Gate? = nil,
+        onHold: @escaping @MainActor (Duration) -> Void = { _ in }
     ) -> JoinCodeViewModel {
         JoinCodeViewModel(
             family: repository(api: api, store: store),
@@ -363,8 +365,49 @@ struct JoinCodeViewModelTests {
                 clock.advance(1)
             },
             onFound: onFound,
-            onEnter: onEnter
+            onEnter: onEnter,
+            hold: { duration in
+                await onHold(duration)
+                try await hold?.wait()
+            }
         )
+    }
+
+    @Test("틀린 코드는 0.6초 동안 보인 뒤 비운다 [#38 AC-8]")
+    func clearsAfterHold() async {
+        let hold = Gate()
+        var held: [Duration] = []
+        let viewModel = makeViewModel(
+            api: MockApiClient(clock: FixedClock(start)), hold: hold, onHold: { held.append($0) }
+        )
+        viewModel.code = "ZZZZZZ"
+
+        viewModel.submit("ZZZZZZ")
+        await viewModel.checkTask?.value
+        #expect(viewModel.code == "ZZZZZZ")
+        #expect(viewModel.error == .invalidCode)
+
+        hold.open()
+        await viewModel.clearTask?.value
+        #expect(held == [.milliseconds(600)])
+        #expect(viewModel.code.isEmpty)
+        #expect(viewModel.error == .invalidCode)
+    }
+
+    @Test("비우기 전에 글자를 고치면 비우지 않는다 [#38 AC-8]")
+    func editedDuringHold() async {
+        let hold = Gate()
+        let viewModel = makeViewModel(api: MockApiClient(clock: FixedClock(start)), hold: hold)
+        viewModel.code = "ZZZZZZ"
+
+        viewModel.submit("ZZZZZZ")
+        await viewModel.checkTask?.value
+        viewModel.code = "ZZZZZ"
+
+        hold.open()
+        await viewModel.clearTask?.value
+        #expect(viewModel.code == "ZZZZZ")
+        #expect(viewModel.error == nil)
     }
 
     @Test("6자리가 차면 확인하고, 참여하지 않은 가족이면 참여 확인으로 간다 [#18 AC-20·24]")
@@ -421,6 +464,7 @@ struct JoinCodeViewModelTests {
 
         viewModel.submit("ZZZZZZ")
         await viewModel.checkTask?.value
+        await viewModel.clearTask?.value
         #expect(viewModel.error == .invalidCode)
         #expect(viewModel.isError)
         #expect(viewModel.code.isEmpty)
@@ -434,11 +478,17 @@ struct JoinCodeViewModelTests {
     func banned() async {
         let api = MockApiClient(clock: FixedClock(start))
         await api.simulateRemoval(familyId: ID.parents)
-        let viewModel = makeViewModel(api: api)
+        let hold = Gate()
+        let viewModel = makeViewModel(api: api, hold: hold)
+        viewModel.code = Code.parents
 
         viewModel.submit(Code.parents)
         await viewModel.checkTask?.value
+        #expect(viewModel.code == Code.parents)
+        hold.open()
+        await viewModel.clearTask?.value
 
+        #expect(viewModel.code.isEmpty)
         #expect(viewModel.error == .banned)
         #expect(viewModel.errorMessage == "이 가족에 참여할 수 없어요. 가족장에게 확인해 주세요.")
     }

@@ -199,23 +199,26 @@ final class FamilyViewModel {
     }
 
     /// 가족 탭을 불러온다. 이미 보이는 내용이 있으면 불러오는 동안 그대로 둔다(AC-24).
-    func load() async {
+    @discardableResult
+    func load() async -> Bool {
         if overview == nil {
             loadState = .loading
         }
         do {
             let loaded = try await family.overview(familyId: familyId, today: LocalDate(clock.now))
             // 화면이 사라진 뒤 끝난 불러오기는 버린다. 카운트다운을 다시 켜지 않는다.
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return false }
             overview = loaded
             loadState = .loaded
             showInvite(loaded.invite)
             performLaunchAction()
+            return true
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return false }
             if overview == nil {
                 loadState = .failed
             }
+            return false
         }
     }
 

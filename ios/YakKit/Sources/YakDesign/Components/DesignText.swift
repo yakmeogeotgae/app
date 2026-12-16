@@ -2,6 +2,10 @@ import Foundation
 
 /// 부품 안의 고정 문구. 값은 `Resources/Localizable.xcstrings`에 있고, Android `strings.xml`과 키가 같다.
 public enum DesignText {
+    public static var refreshDone: String {
+        string("refresh_done")
+    }
+
     public static var doseGive: String {
         string("dose_give")
     }

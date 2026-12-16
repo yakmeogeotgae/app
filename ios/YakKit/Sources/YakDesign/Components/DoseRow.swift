@@ -240,7 +240,8 @@ public struct DoseRow: View {
 
     /// 오른쪽 영역과 그 위에 얹는 완료 효과. 영역이 바뀌어도 효과의 자리는 그대로다.
     private func effectTrailing(stacked: Bool) -> some View {
-        ZStack {
+        let draws = MotionRule.moves(reduceMotion: reduceMotion)
+        return ZStack {
             trailing(stacked: stacked)
                 .transition(.opacity)
                 .id(layout.trailingKind)
@@ -249,6 +250,13 @@ public struct DoseRow: View {
             Motion.resolve(Motion.swapCurve(layout.swapDuration), reduceMotion: reduceMotion),
             value: layout.trailing
         )
+        // M1 ③ 방금 기록한 배지의 체크를 0.3초에 긋는다. 동작 줄이기면 다 그린 채로 페이드만 한다
+        .keyframeAnimator(initialValue: CGFloat(1), trigger: flashCount) { content, progress in
+            content.environment(\.badgeCheckProgress, draws ? progress : 1)
+        } keyframes: { _ in
+            MoveKeyframe(0)
+            CubicKeyframe(1, duration: ComponentMotion.checkDraw)
+        }
         .overlay { PawBurst(trigger: pawCount) }
         .overlay(alignment: .top) { DoneMascotPop(trigger: mascotCount) }
     }

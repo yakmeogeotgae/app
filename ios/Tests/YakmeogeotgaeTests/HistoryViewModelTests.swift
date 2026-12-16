@@ -135,10 +135,12 @@ struct HistoryViewModelTests {
     func failureOnRefresh() async throws {
         let (viewModel, api) = try await make()
         let before = viewModel.content
+        #expect(await viewModel.load())
         api.failLoad(with: URLError(.notConnectedToInternet))
 
-        await viewModel.load()
+        let refreshed = await viewModel.load()
 
+        #expect(!refreshed)
         #expect(viewModel.phase == .loaded)
         #expect(viewModel.content == before)
     }
@@ -154,7 +156,7 @@ struct HistoryViewModelTests {
         viewModel.selectDay(today.adding(days: -2))
         await viewModel.selectionTask?.value
         gate.open()
-        await first.value
+        _ = await first.value
 
         #expect(viewModel.content?.list?.title == "12월 2일 수요일")
     }

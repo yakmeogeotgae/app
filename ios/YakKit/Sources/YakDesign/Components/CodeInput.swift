@@ -30,6 +30,33 @@ enum CodeFilter {
     }
 }
 
+/// 반복하거나 이동·크기가 바뀌는 움직임을 켤지 정한다. 동작 줄이기면 끈다(12-motion 0절).
+public enum MotionRule {
+    public static func moves(reduceMotion: Bool) -> Bool {
+        !reduceMotion
+    }
+}
+
+/// 초대 코드 글자가 들어오는 모양(M12). 동작 줄이기면 페이드만 한다.
+enum CodePop: Equatable {
+    case scale
+    case fade
+
+    static func of(reduceMotion: Bool) -> CodePop {
+        reduceMotion ? .fade : .scale
+    }
+
+    var transition: AnyTransition {
+        switch self {
+        case .scale: .asymmetric(
+                insertion: .scale(scale: ComponentMotion.codePopScale).combined(with: .opacity),
+                removal: .identity
+            )
+        case .fade: .opacity
+        }
+    }
+}
+
 /// 초대 코드 칸의 오류 신호. 오류가 될 때만 세기를 올려 흔들림과 햅틱을 한 번씩 일으킨다(12-motion M12).
 enum CodeErrorTrigger {
     static func next(count: Int, isError: Bool) -> Int {
@@ -57,6 +84,7 @@ public struct CodeInput: View {
     @FocusState private var isFocused: Bool
     /// 오류가 될 때마다 1씩 늘려 흔들림과 햅틱을 한 번씩 일으킨다.
     @State private var errorCount = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// - Parameters:
     ///   - isLocked: 입력을 막는다(FAM-21 잠금, 다이얼로그). 막는 동안 키보드를 내리고 칸을 꺼진 모양으로 그린다. 풀리면 다시 올린다.
@@ -124,16 +152,23 @@ public struct CodeInput: View {
         let isCurrent = isFocused && index == min(characters.count, CodeFilter.length - 1)
         let border = CodeCellStyle.border(isError: isError, isCurrent: isCurrent)
         let shape = RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
-        return Text(index < characters.count ? String(characters[index]) : "")
-            .appFont(AppFont.code)
-            .foregroundStyle(isLocked ? AppColor.sub : AppColor.text)
-            .frame(maxWidth: .infinity, minHeight: Size.codeCell)
-            .background(AppColor.field, in: shape)
-            .overlay {
-                if let border {
-                    shape.strokeBorder(border, lineWidth: Stroke.outline)
-                }
+        let character = index < characters.count ? String(characters[index]) : ""
+        // M12: 채운 글자는 0.12초에 0.8→1배로 들어온다
+        return ZStack {
+            Text(character)
+                .id(character)
+                .transition(CodePop.of(reduceMotion: reduceMotion).transition)
+        }
+        .animation(Motion.resolve(Motion.enter(ComponentMotion.codePop), reduceMotion: reduceMotion), value: character)
+        .appFont(AppFont.code)
+        .foregroundStyle(isLocked ? AppColor.sub : AppColor.text)
+        .frame(maxWidth: .infinity, minHeight: Size.codeCell)
+        .background(AppColor.field, in: shape)
+        .overlay {
+            if let border {
+                shape.strokeBorder(border, lineWidth: Stroke.outline)
             }
+        }
     }
 }
 

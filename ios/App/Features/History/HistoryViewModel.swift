@@ -59,7 +59,8 @@ final class HistoryViewModel {
         }
     }
 
-    func load() async {
+    @discardableResult
+    func load() async -> Bool {
         followToday()
         loadToken += 1
         let token = loadToken
@@ -69,11 +70,10 @@ final class HistoryViewModel {
             let snapshot = try await repository.load(
                 family: family, month: target.month, date: target.date, petId: target.petId, today: today
             )
-            guard token == loadToken else { return }
+            guard token == loadToken else { return false }
             // 고른 반려동물이 별이 됐으면 `전체`로 돌아간다(PET-10).
             if let petId = target.petId, !snapshot.day.pets.contains(where: { $0.id == petId && $0.starredAt == nil }) {
-                await selectAllAfterLoss()
-                return
+                return await selectAllAfterLoss()
             }
             loaded = (target, snapshot)
             phase = .loaded
@@ -81,16 +81,17 @@ final class HistoryViewModel {
                 boundaries = snapshot.todayScheduledAts
             }
             rebuild()
+            return true
         } catch {
-            guard token == loadToken, !Task.isCancelled else { return }
+            guard token == loadToken, !Task.isCancelled else { return false }
             // 고른 반려동물이 지워졌다(백엔드 spec 168 AC-14)
             if error == .notFound, target.petId != nil {
-                await selectAllAfterLoss()
-                return
+                return await selectAllAfterLoss()
             }
             if loaded?.selection != target {
                 phase = .failed
             }
+            return false
         }
     }
 
@@ -147,10 +148,10 @@ final class HistoryViewModel {
         }
     }
 
-    private func selectAllAfterLoss() async {
+    private func selectAllAfterLoss() async -> Bool {
         selection = HistoryContent.Selection(month: selection.month, date: selection.date, petId: nil)
         rebuild()
-        await load()
+        return await load()
     }
 
     private func nextRefreshDelay() -> Duration {
