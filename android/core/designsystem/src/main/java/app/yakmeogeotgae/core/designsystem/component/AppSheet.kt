@@ -20,10 +20,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -92,6 +95,7 @@ object SheetDrag {
 fun AppSheet(
     isPresented: Boolean,
     onDismiss: () -> Unit,
+    handleSpacing: Dp = Space.s20,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduceMotion = rememberReduceMotion()
@@ -119,9 +123,9 @@ fun AppSheet(
             visibleState = visible,
             enter = entrance.enter(),
             exit = entrance.exit(),
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter).statusBarsPadding(),
         ) {
-            SheetPanel(onDismiss = { dismiss() }, content = content)
+            SheetPanel(onDismiss = { dismiss() }, handleSpacing = handleSpacing, content = content)
         }
     }
 }
@@ -129,6 +133,7 @@ fun AppSheet(
 @Composable
 private fun SheetPanel(
     onDismiss: () -> Unit,
+    handleSpacing: Dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = YakTheme.colors
@@ -147,7 +152,12 @@ private fun SheetPanel(
             isPast = SheetDrag.shouldDismiss(next, 0f, height.toFloat())
             scope.launch { offset.snapTo(next) }
         }
-    val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    // 키보드가 올라오면 내비게이션 바 대신 키보드 위에 붙는다(건너뛰기 사유 입력).
+    val navigationBar =
+        WindowInsets.navigationBars
+            .union(WindowInsets.ime)
+            .asPaddingValues()
+            .calculateBottomPadding()
     val sheetInset = ComponentInset.sheet
     Column(
         modifier =
@@ -181,7 +191,7 @@ private fun SheetPanel(
     ) {
         Box(
             Modifier
-                .padding(bottom = Space.s20)
+                .padding(bottom = handleSpacing)
                 .size(Sizes.sheetHandle)
                 .background(colors.line, CircleShape)
                 .align(Alignment.CenterHorizontally)

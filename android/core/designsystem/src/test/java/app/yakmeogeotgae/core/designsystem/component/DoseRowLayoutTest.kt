@@ -73,26 +73,27 @@ class DoseRowLayoutTest {
         val layout = layout(DoseRowState.Done(null, "알 수 없음", "오후 8:09"))
 
         val detail = (layout.trailing as DoseRowLayout.Trailing.Badge).detail
-        assertEquals(DoseRowLayout.Detail.Member(null, "알 수 없음", "오후 8:09"), detail)
+        assertEquals(DoseRowLayout.Detail(null, "알 수 없음", "오후 8:09"), detail)
     }
 
     @Test
-    fun `skip은 건너뜀 배지와 사유를 보인다 #14 AC-5 AC-8`() {
-        val layout = layout(DoseRowState.Skip("병원에서 쉬래요"))
+    fun `skip은 건너뜀 배지와 건너뛴 사람, 사유를 보인다 #14 AC-5 AC-8`() {
+        val layout = layout(DoseRowState.Skip(MemberIcon.Sun, "누나", "오후 8:09", "병원에서 쉬래요"))
 
         val badge = layout.trailing as DoseRowLayout.Trailing.Badge
         assertEquals(StatusBadgeKind.Skip, badge.kind)
         assertEquals(AppIcons.skip, badge.icon)
-        assertEquals("병원에서 쉬래요", layout.detailText)
-        assertEquals("심장약 0.5정, 콩이, 오후 8:00, 건너뜀, 병원에서 쉬래요", layout.accessibilityText)
+        assertEquals("누나 · 오후 8:09", layout.detailText)
+        assertEquals("병원에서 쉬래요", layout.reasonText)
+        assertEquals("심장약 0.5정, 콩이, 오후 8:00, 건너뜀, 누나, 오후 8:09, 병원에서 쉬래요", layout.accessibilityText)
     }
 
     @Test
-    fun `사유 없는 skip은 아래 줄이 없다 #14 AC-5`() {
-        val layout = layout(DoseRowState.Skip(null))
+    fun `사유 없는 skip은 사유 줄이 없다 #14 AC-5`() {
+        val layout = layout(DoseRowState.Skip(MemberIcon.Sun, "누나", "오후 8:09", null))
 
-        assertNull(layout.detailText)
-        assertEquals("심장약 0.5정, 콩이, 오후 8:00, 건너뜀", layout.accessibilityText)
+        assertNull(layout.reasonText)
+        assertEquals("심장약 0.5정, 콩이, 오후 8:00, 건너뜀, 누나, 오후 8:09", layout.accessibilityText)
     }
 
     @Test

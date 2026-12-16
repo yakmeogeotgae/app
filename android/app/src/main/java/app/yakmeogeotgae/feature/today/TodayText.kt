@@ -87,6 +87,62 @@ class TodayText
         /** `오후 7:00 약을 늦게 기록했어요` */
         fun lateToast(time: String): String = string(R.string.today_late_toast, time)
 
+        fun sheetSubtitle(
+            pet: String,
+            time: String,
+        ): String = string(R.string.dose_sheet_subtitle, pet, time)
+
+        fun sheetMissed(subtitle: String): String = string(R.string.dose_sheet_missed, subtitle)
+
+        fun sheetWait(time: String): String = string(R.string.dose_sheet_wait, time)
+
+        /** `콩이 심장약 0.5정 · 오후 8:00` */
+        fun skipSummary(
+            name: String,
+            time: String,
+        ): String = sheetSubtitle(name, time)
+
+        fun recordOthers(nickname: String): String = string(R.string.record_sheet_others, nickname)
+
+        val cancelTitle: String get() = string(R.string.dose_cancel_title)
+
+        fun cancelMessage(
+            name: String,
+            time: String,
+        ): String = string(R.string.dose_cancel_message, name, time)
+
+        val cancelMissedTitle: String get() = string(R.string.dose_cancel_missed_title)
+
+        val cancelMissedMessage: String get() = string(R.string.dose_cancel_missed_message)
+
+        val cancelConfirm: String get() = string(R.string.dose_cancel_confirm)
+
+        val cancelSkipTitle: String get() = string(R.string.dose_cancel_skip_title)
+
+        /** `콩이 관절 영양제 (오후 1:00)를 …`. 조사는 괄호 앞의 말을 따른다. */
+        fun cancelSkipMessage(
+            name: String,
+            time: String,
+        ): String {
+            val particle = Josa.attach(name, Josa.Particle.EUL_REUL).removePrefix(name)
+            return string(R.string.dose_cancel_skip_message, name, time, particle)
+        }
+
+        val cancelSkipConfirm: String get() = string(R.string.dose_cancel_skip_confirm)
+
+        fun alreadyGivenTitle(nickname: String): String =
+            string(R.string.dose_conflict_given_title, Josa.attach(nickname, Josa.Particle.I_GA))
+
+        fun alreadyGivenMessage(
+            name: String,
+            time: String,
+        ): String = string(R.string.dose_conflict_given_message, Josa.attach(name, Josa.Particle.EUL_REUL), time)
+
+        fun alreadySkippedTitle(nickname: String): String =
+            string(R.string.dose_conflict_skipped_title, Josa.attach(nickname, Josa.Particle.I_GA))
+
+        fun alreadySkippedMessage(nickname: String): String = string(R.string.dose_conflict_skipped_message, nickname)
+
         private fun unitText(unit: DoseUnit): String =
             string(
                 when (unit) {
