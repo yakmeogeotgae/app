@@ -68,9 +68,10 @@ class KickedViewModel
                         _state.update { it.copy(notices = it.notices.drop(1)) }
                     } else {
                         // 마지막 안내는 갈 가족을 읽은 뒤에 지운다. 읽지 못하면 안내를 남겨 `다시 시도`가 처음부터 다시 한다.
+                        val session = flow.session
                         val next = family.currentFamily()
                         _state.update { it.copy(notices = emptyList()) }
-                        flow.finishRemovalNotices(next)
+                        if (flow.session == session) flow.finishRemovalNotices(next)
                     }
                 } catch (e: AppError) {
                     _state.update { it.copy(showsSaveFailure = true) }

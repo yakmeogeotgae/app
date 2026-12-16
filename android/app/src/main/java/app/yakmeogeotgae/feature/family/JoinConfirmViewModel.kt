@@ -89,12 +89,13 @@ class JoinConfirmViewModel
         private fun join() {
             if (!_state.value.canJoin) return
             _state.update { it.copy(isJoining = true) }
+            val session = flow.session
             val started =
                 requests.run {
                     try {
                         when (val outcome = family.join(route.check, route.code)) {
                             // 서버에서 이미 참여했으므로 화면을 떠났어도 그 가족으로 들어간다(AC-28).
-                            is JoinOutcome.Joined -> flow.joined(outcome.family)
+                            is JoinOutcome.Joined -> if (flow.session == session) flow.joined(outcome.family)
                             JoinOutcome.InvalidCode -> reject(JoinRejection.InvalidCode)
                             JoinOutcome.Banned -> reject(JoinRejection.Banned)
                             is JoinOutcome.Limited -> reject(JoinRejection.Limited(outcome.until))

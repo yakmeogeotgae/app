@@ -41,7 +41,7 @@ import app.yakmeogeotgae.core.designsystem.pressScale
 fun FamilyStartScreen(
     onCreate: () -> Unit,
     onJoin: () -> Unit,
-    /** 오른쪽 위 설정. 설정 화면은 #36에서 연결한다 */
+    /** 오른쪽 위 톱니바퀴. 설정(G1)을 연다 */
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

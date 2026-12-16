@@ -1,6 +1,5 @@
 package app.yakmeogeotgae.feature.start
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,16 +18,13 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -38,17 +34,15 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.yakmeogeotgae.R
-import app.yakmeogeotgae.core.designsystem.AppIcons
+import app.yakmeogeotgae.RoundCheck
 import app.yakmeogeotgae.core.designsystem.AppShapes
 import app.yakmeogeotgae.core.designsystem.AppType
 import app.yakmeogeotgae.core.designsystem.Haptic
 import app.yakmeogeotgae.core.designsystem.Sizes
 import app.yakmeogeotgae.core.designsystem.Space
-import app.yakmeogeotgae.core.designsystem.Strokes
 import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.component.AppButton
 import app.yakmeogeotgae.core.designsystem.component.AppTopBar
@@ -232,31 +226,6 @@ private fun TermsRow(
                 contentAlignment = Alignment.CenterEnd,
             ) {
                 Text(viewLabel, style = AppType.sub14.copy(textDecoration = TextDecoration.Underline), color = colors.sub)
-            }
-        }
-    }
-}
-
-/** A1의 둥근 체크. 켜짐 accent 원 + 흰 체크, 꺼짐 line 2 테두리. 장식이라 읽지 않는다(줄이 상태를 읽는다). */
-@Composable
-private fun RoundCheck(
-    isOn: Boolean,
-    size: Dp,
-) {
-    val colors = YakTheme.colors
-    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-        if (isOn) {
-            Canvas(Modifier.size(size)) { drawCircle(colors.accent) }
-            Icon(
-                painter = painterResource(AppIcons.check),
-                contentDescription = null,
-                tint = colors.onAccent,
-                modifier = Modifier.size(size * StartLayout.CHECK_MARK_RATIO),
-            )
-        } else {
-            Canvas(Modifier.size(size)) {
-                val stroke = Strokes.checkOff.toPx()
-                drawCircle(colors.line, radius = (this.size.minDimension - stroke) / 2, style = Stroke(stroke))
             }
         }
     }

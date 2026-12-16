@@ -72,6 +72,9 @@ sealed interface FamilyNavRequest {
 
 /** 탭 화면에 들어가며 보여 줄 토스트. 문구는 화면이 문자열 자원으로 만든다. */
 sealed interface FamilyToast {
+    /** `탈퇴했어요. 그동안 함께해 줘서 고마워요`. 로그인 화면이 보여 준다(AC-25) */
+    data object Withdrawn : FamilyToast
+
     /** `{가족}에 참여했어요`(AC-28) */
     data class Joined(
         val familyName: String,

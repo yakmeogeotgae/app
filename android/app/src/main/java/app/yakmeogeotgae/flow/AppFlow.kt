@@ -5,7 +5,9 @@ import app.yakmeogeotgae.core.data.auth.LaunchDestination
 import app.yakmeogeotgae.core.domain.auth.SocialProvider
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.model.InviteCheck
+import app.yakmeogeotgae.core.domain.model.Member
 import app.yakmeogeotgae.core.domain.model.RemovalNotice
+import app.yakmeogeotgae.core.domain.model.WithdrawDraft
 import app.yakmeogeotgae.launch.LaunchScreen
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import kotlinx.coroutines.channels.Channel
@@ -67,6 +69,31 @@ class AppFlow
         var signupDraft: SignupDraft? = null
             private set
 
+        /**
+         * 로그인 세션의 세대 값. 로그아웃과 탈퇴에서 하나 올린다. 가족 요청을 보내기 전에 읽어 두고,
+         * 결과가 왔을 때 값이 다르면 화면을 열지 않는다(spec #36 AC-15).
+         */
+        var session = 0
+            private set
+
+        /** 설정이 내 프로필에 넘기는 지금 회원. 닉네임을 저장 상태에 남기지 않으려고 메모리에만 둔다 */
+        var profileToEdit: Member? = null
+            private set
+
+        /** 탈퇴 흐름에서 지금까지 고른 값(FAM-22) */
+        var withdrawDraft: WithdrawDraft? = null
+            private set
+
+        private val settingsChannel = Channel<SettingsNavRequest>(Channel.BUFFERED)
+
+        /** 설정과 그 위 화면의 이동 요청. 지금 단계의 호스트가 받는다 */
+        val settingsNavRequests: Flow<SettingsNavRequest> = settingsChannel.receiveAsFlow()
+
+        /** 디버그 시작 화면이 설정을 불러온 뒤 갈 곳. 한 번만 쓴다 */
+        private var settingsLaunchAction: LaunchScreen? = null
+
+        fun consumeSettingsLaunchAction(): LaunchScreen? = settingsLaunchAction.also { settingsLaunchAction = null }
+
         /** 시작 경로가 처음 그려질 때 로그인 위에 쌓을 경로. 디버그 시작 화면만 쓴다 */
         var initialPath: List<OnboardingRoute> = emptyList()
             private set
@@ -112,9 +139,9 @@ class AppFlow
         private var familyTabForbidden = false
 
         /** 가족 탭이 처음 그려질 때 탭 화면 위에 쌓을 경로. 디버그 시작 화면만 쓴다 */
-        private var initialFamilyTabPath: List<FamilyTabRoute> = emptyList()
+        private var initialFamilyTabPath: List<Any> = emptyList()
 
-        fun consumeInitialFamilyTabPath(): List<FamilyTabRoute> = initialFamilyTabPath.also { initialFamilyTabPath = emptyList() }
+        fun consumeInitialFamilyTabPath(): List<Any> = initialFamilyTabPath.also { initialFamilyTabPath = emptyList() }
 
         /** 디버그 시작 화면이 가족 탭이면 처음 켤 탭이 가족 탭이다 */
         private var opensFamilyTab = false
@@ -192,6 +219,12 @@ class AppFlow
                     LaunchScreen.BLOCKED -> {
                         opensFamilyTab = true
                         initialFamilyTabPath = listOf(FamilyTabRoute.Blocked)
+                        return
+                    }
+                    LaunchScreen.SETTINGS, LaunchScreen.MY_PROFILE, LaunchScreen.NEXT_LEADER, LaunchScreen.WITHDRAW -> {
+                        opensFamilyTab = true
+                        initialFamilyTabPath = listOf(SettingsRoute.Settings)
+                        settingsLaunchAction = screen
                         return
                     }
                 }
@@ -327,6 +360,44 @@ class AppFlow
         }
 
         fun consumeFamilyTabForbidden(): Boolean = familyTabForbidden.also { familyTabForbidden = false }
+
+        // 설정 (#36)
+
+        fun showMyProfile(member: Member) {
+            profileToEdit = member
+            settingsChannel.trySend(SettingsNavRequest.ShowMyProfile)
+        }
+
+        /** 내 프로필을 저장했다. 맨 위가 내 프로필일 때만 닫는다(AC-11) */
+        fun finishMyProfile() {
+            settingsChannel.trySend(SettingsNavRequest.ProfileSaved)
+        }
+
+        /** 고를 가족이 있으면 다음 G5, 없으면 G6(AC-16, AC-17, AC-21) */
+        fun showWithdraw(draft: WithdrawDraft) {
+            withdrawDraft = draft
+            settingsChannel.trySend(SettingsNavRequest.ShowWithdraw(draft))
+        }
+
+        /** 그사이 구성원이 바뀌었다(409). 탈퇴 화면을 지우고 처음부터 쌓는다(AC-26) */
+        fun restartWithdraw(draft: WithdrawDraft) {
+            withdrawDraft = draft
+            settingsChannel.trySend(SettingsNavRequest.RestartWithdraw(draft))
+        }
+
+        /** 로그아웃하거나 탈퇴했다. 세션 세대 값을 올려 그 전 요청의 결과를 버리고 로그인 화면으로 간다(AC-14, AC-25) */
+        fun signOut(toast: FamilyToast? = null) {
+            session += 1
+            profileToEdit = null
+            withdrawDraft = null
+            settingsLaunchAction = null
+            removalNotices = emptyList()
+            familyTabForbidden = false
+            while (familyTabChannel.tryReceive().isSuccess) Unit
+            while (settingsChannel.tryReceive().isSuccess) Unit
+            go(LaunchDestination.LOGIN)
+            pendingToast = toast
+        }
 
         /** 가족 흐름이 열려 있다. 닫힌 흐름의 늦은 결과는 버린다 */
         private val isFamilyFlowOpen: Boolean

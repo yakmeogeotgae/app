@@ -82,6 +82,7 @@ fun FamilyScreen(
     onFamilyTap: () -> Unit,
     onBlocked: () -> Unit,
     onPetRegister: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FamilyViewModel =
         hiltViewModel<FamilyViewModel, FamilyViewModel.Factory>(key = "family-tab-${family.id}") { it.create(family) },
@@ -98,6 +99,7 @@ fun FamilyScreen(
         onFamilyTap = onFamilyTap,
         onBlocked = onBlocked,
         onPetRegister = onPetRegister,
+        onSettings = onSettings,
         modifier = modifier,
     )
     // 시트가 닫히며 내려가는 동안에도 마지막 내용을 그린다. 상태가 아닌 보관함이라 써도 다시 그리지 않는다.
@@ -162,6 +164,7 @@ fun FamilyContent(
     onBlocked: () -> Unit,
     onPetRegister: () -> Unit,
     modifier: Modifier = Modifier,
+    onSettings: () -> Unit = {},
 ) {
     Column(
         modifier
@@ -170,7 +173,7 @@ fun FamilyContent(
             // 상태 바 여백은 탭 화면의 Scaffold가 준다.
             .testTag("FamilyScreen"),
     ) {
-        FamilyHeader(name = state.familyName, onFamilyTap = onFamilyTap)
+        FamilyHeader(name = state.familyName, onFamilyTap = onFamilyTap, onSettings = onSettings)
         when (state.loadState) {
             LoadState.LOADING -> Spacer(Modifier.weight(1f))
             LoadState.FAILED ->
@@ -186,11 +189,12 @@ fun FamilyContent(
     }
 }
 
-/** 가족 이름과 아래 화살표, 오른쪽 톱니바퀴(App-5-Family). 설정은 #36에서 연결한다. */
+/** 가족 이름과 아래 화살표, 오른쪽 톱니바퀴(App-5-Family). */
 @Composable
 private fun FamilyHeader(
     name: String,
     onFamilyTap: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val colors = YakTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -220,15 +224,19 @@ private fun FamilyHeader(
             Icon(painterResource(AppIcons.chevD), contentDescription = null, tint = colors.text, modifier = Modifier.size(Sizes.iconButton))
         }
         Spacer(Modifier.weight(1f))
-        Box(Modifier.size(Sizes.touch), contentAlignment = Alignment.Center) {
+        val settingsSource = remember { MutableInteractionSource() }
+        // 디버그 빌드만: 길게 누르면 부품 갤러리가 열린다(#14 AC-1).
+        GalleryEntry(
+            onClick = onSettings,
+            interactionSource = settingsSource,
+            modifier = Modifier.size(Sizes.touch).pressScale(settingsSource),
+        ) {
             Icon(
                 painterResource(AppIcons.gear),
                 contentDescription = stringResource(R.string.family_start_settings),
                 tint = colors.sub,
                 modifier = Modifier.size(Sizes.icon),
             )
-            // 디버그 빌드만: 길게 누르면 부품 갤러리가 열린다(#14 AC-1).
-            GalleryEntry()
         }
     }
 }

@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import app.yakmeogeotgae.BuildConfig
+import app.yakmeogeotgae.core.data.account.AccountRepository
+import app.yakmeogeotgae.core.data.account.LoginProviderStore
 import app.yakmeogeotgae.core.data.api.ApiClient
 import app.yakmeogeotgae.core.data.api.MockData
 import app.yakmeogeotgae.core.data.auth.AuthRepository
@@ -22,11 +24,13 @@ import app.yakmeogeotgae.core.data.today.TodayRepository
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import app.yakmeogeotgae.platform.AesGcmTokenCipher
 import app.yakmeogeotgae.platform.DataStoreLastFamilyStore
+import app.yakmeogeotgae.platform.DataStoreLoginProviderStore
 import app.yakmeogeotgae.platform.InviteSender
 import app.yakmeogeotgae.platform.KeystoreKeys
 import app.yakmeogeotgae.platform.KeystoreTokenStore
 import app.yakmeogeotgae.platform.LegalLinks
 import app.yakmeogeotgae.platform.SystemInviteSender
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -39,6 +43,11 @@ import kotlinx.coroutines.SupervisorJob
 import java.time.Clock
 import javax.inject.Qualifier
 import javax.inject.Singleton
+
+/** 설정 DataStore(`yak_settings`) */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class SettingsStore
 
 /** 파일과 암호화처럼 메인 스레드 밖에서 할 일의 디스패처. 테스트는 바꿔 끼운다(.claude/rules/android.md). */
 @Qualifier
@@ -82,25 +91,47 @@ object AppModule {
     fun authRepository(
         api: ApiClient,
         tokenStore: TokenStore,
-    ): AuthRepository = AuthRepository(api, tokenStore)
+        providerStore: LoginProviderStore,
+    ): AuthRepository = AuthRepository(api, tokenStore, providerStore)
+
+    @Provides
+    fun accountRepository(
+        api: ApiClient,
+        tokenStore: TokenStore,
+        lastFamilyStore: LastFamilyStore,
+        providerStore: LoginProviderStore,
+    ): AccountRepository = AccountRepository(api, tokenStore, lastFamilyStore, providerStore)
+
+    /** 마지막 가족과 로그인 수단이 함께 쓰는 설정 파일. 한 파일에 DataStore는 하나여야 한다 */
+    @Provides
+    @Singleton
+    @SettingsStore
+    fun settingsDataStore(
+        @ApplicationContext context: Context,
+        @IoDispatcher io: CoroutineDispatcher,
+    ): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create(
+            // 파일이 망가지면 비운다. 첫 가족을 열면 된다.
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+            scope = CoroutineScope(io + SupervisorJob()),
+            produceFile = { context.preferencesDataStoreFile(DataStoreLastFamilyStore.FILE) },
+        )
+
+    @Provides
+    @Singleton
+    fun loginProviderStore(
+        @SettingsStore dataStore: Lazy<DataStore<Preferences>>,
+    ): LoginProviderStore = DataStoreLoginProviderStore(dataStore.get())
 
     @Provides
     @Singleton
     fun lastFamilyStore(
-        @ApplicationContext context: Context,
-        @IoDispatcher io: CoroutineDispatcher,
+        @SettingsStore dataStore: Lazy<DataStore<Preferences>>,
         launch: LaunchOptionsStore,
     ): LastFamilyStore {
         // 시나리오로 열면 그 시나리오의 가족(콩이네)에서 시작하고, 기기에 남은 마지막 가족을 쓰지도 바꾸지도 않는다.
         if (launch.options.scenario != null) return InMemoryLastFamilyStore(MockData.ID.FAMILY)
-        return DataStoreLastFamilyStore(
-            PreferenceDataStoreFactory.create(
-                // 파일이 망가지면 비운다. 첫 가족을 열면 된다.
-                corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
-                scope = CoroutineScope(io + SupervisorJob()),
-                produceFile = { context.preferencesDataStoreFile(DataStoreLastFamilyStore.FILE) },
-            ),
-        )
+        return DataStoreLastFamilyStore(dataStore.get())
     }
 
     @Provides

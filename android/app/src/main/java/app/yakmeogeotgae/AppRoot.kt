@@ -1,13 +1,21 @@
 package app.yakmeogeotgae
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.yakmeogeotgae.core.designsystem.AppIcons
+import app.yakmeogeotgae.core.designsystem.Space
+import app.yakmeogeotgae.core.designsystem.component.AppToastItem
+import app.yakmeogeotgae.core.designsystem.component.ToastHost
+import app.yakmeogeotgae.core.designsystem.component.rememberToastState
 import app.yakmeogeotgae.feature.family.KickedScreen
 import app.yakmeogeotgae.feature.start.SplashScreen
 import app.yakmeogeotgae.flow.AppFlow
 import app.yakmeogeotgae.flow.AppPhase
 import app.yakmeogeotgae.flow.FamilyHost
+import app.yakmeogeotgae.flow.FamilyToast
 import app.yakmeogeotgae.flow.MainHost
 import app.yakmeogeotgae.flow.OnboardingHost
 import app.yakmeogeotgae.flow.PetSetup
@@ -20,15 +28,30 @@ fun AppRoot(
     links: LegalLinks,
 ) {
     val phase by flow.phase.collectAsStateWithLifecycle()
-    when (phase) {
-        AppPhase.SPLASH -> SplashScreen()
-        AppPhase.ONBOARDING -> OnboardingHost(flow = flow, links = links)
-        AppPhase.KICKED -> KickedScreen()
-        AppPhase.FAMILY_START -> {
-            val petSetup by flow.petSetupFamily.collectAsStateWithLifecycle()
-            val family = petSetup
-            if (family != null) PetSetup(family = family, isCover = false) else FamilyHost(flow = flow)
+    if (phase == AppPhase.MAIN) {
+        // 탭 화면은 토스트 자리를 따로 갖는다(MainHost).
+        MainHost(flow = flow, links = links)
+        return
+    }
+    val toast = rememberToastState()
+    val withdrawn = stringResource(R.string.withdraw_done_toast)
+    LaunchedEffect(phase) {
+        if (phase == AppPhase.ONBOARDING && flow.consumeToast() == FamilyToast.Withdrawn) {
+            toast.show(AppToastItem(AppIcons.check, withdrawn))
         }
-        AppPhase.MAIN -> MainHost(flow = flow)
+    }
+    // 탭 바가 없는 화면이다(iOS와 같은 높이).
+    ToastHost(state = toast, bottomOffset = Space.s24) {
+        when (phase) {
+            AppPhase.SPLASH -> SplashScreen()
+            AppPhase.ONBOARDING -> OnboardingHost(flow = flow, links = links)
+            AppPhase.KICKED -> KickedScreen()
+            AppPhase.FAMILY_START -> {
+                val petSetup by flow.petSetupFamily.collectAsStateWithLifecycle()
+                val family = petSetup
+                if (family != null) PetSetup(family = family, isCover = false) else FamilyHost(flow = flow, links = links)
+            }
+            AppPhase.MAIN -> Unit
+        }
     }
 }

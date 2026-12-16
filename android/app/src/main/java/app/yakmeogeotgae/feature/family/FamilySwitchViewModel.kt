@@ -82,9 +82,10 @@ class FamilySwitchViewModel
             _state.update { it.copy(isSelecting = true) }
             val chosen = summary.family
             // 사용자가 고른 가족이라 저장한 뒤에는 시트가 닫혔어도 그 가족으로 간다. 저장과 화면이 어긋나지 않게 한다.
+            val session = flow.session
             requests.detach {
                 family.select(chosen)
-                flow.enterFamily(chosen)
+                if (flow.session == session) flow.enterFamily(chosen)
             }
         }
     }

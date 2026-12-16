@@ -2,6 +2,7 @@ package app.yakmeogeotgae.feature.start
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.yakmeogeotgae.core.data.account.LoginProviderStore
 import app.yakmeogeotgae.core.data.api.ApiClient
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.data.api.MockData
@@ -10,6 +11,7 @@ import app.yakmeogeotgae.core.data.auth.LaunchDestination
 import app.yakmeogeotgae.core.data.auth.TokenStore
 import app.yakmeogeotgae.core.data.family.FamilyRepository
 import app.yakmeogeotgae.core.domain.auth.AuthTokens
+import app.yakmeogeotgae.core.domain.auth.SocialProvider
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.model.RemovalNotice
 import app.yakmeogeotgae.flow.AppFlow
@@ -47,6 +49,7 @@ class SplashViewModel
         private val auth: AuthRepository,
         private val family: FamilyRepository,
         private val tokenStore: TokenStore,
+        private val providerStore: LoginProviderStore,
         private val api: ApiClient,
         private val flow: AppFlow,
         launch: LaunchOptionsStore,
@@ -89,7 +92,10 @@ class SplashViewModel
                 when (options.session) {
                     null -> Unit
                     LaunchSession.SIGNED_OUT -> tokenStore.clear()
-                    LaunchSession.MEMBER -> tokenStore.save(AuthTokens(accessToken = "mock-access", refreshToken = "mock-refresh"))
+                    LaunchSession.MEMBER -> {
+                        tokenStore.save(AuthTokens(accessToken = "mock-access", refreshToken = "mock-refresh"))
+                        providerStore.save(SocialProvider.KAKAO)
+                    }
                 }
                 if (options.screen == LaunchScreen.KICKED) api.simulateSampleRemoval()
                 if (options.screen?.opensFamilyTab == true || options.screen?.opensHistoryTab == true) {

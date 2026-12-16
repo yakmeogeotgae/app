@@ -38,6 +38,7 @@ import app.yakmeogeotgae.feature.today.TodayAction
 import app.yakmeogeotgae.feature.today.TodayScreen
 import app.yakmeogeotgae.feature.today.TodayViewModel
 import app.yakmeogeotgae.feature.today.showTodayToast
+import app.yakmeogeotgae.platform.LegalLinks
 
 /**
  * 탭 화면과 그 위의 가족 바꾸기 시트(B7), 덮어 연 가족 흐름, 토스트. iOS `MainView`와 같다.
@@ -46,6 +47,7 @@ import app.yakmeogeotgae.feature.today.showTodayToast
 @Composable
 fun MainHost(
     flow: AppFlow,
+    links: LegalLinks,
     todayViewModel: TodayViewModel = hiltViewModel(),
     historyViewModel: HistoryViewModel = hiltViewModel(),
 ) {
@@ -67,7 +69,8 @@ fun MainHost(
                 toast.show(
                     AppToastItem(AppIcons.check, resources.getString(R.string.join_done_toast, pending.familyName)),
                 )
-            null -> Unit
+            // 탈퇴 토스트는 로그인 화면(AppRoot)의 것이다.
+            FamilyToast.Withdrawn, null -> Unit
         }
     }
     LaunchedEffect(family) {
@@ -102,6 +105,7 @@ fun MainHost(
                     FamilyTabHost(
                         flow = flow,
                         family = current,
+                        links = links,
                         history = { modifier ->
                             if (history.familyId == current.id) {
                                 HistoryScreen(history, historyViewModel::onAction, flow::openFamilySwitch, modifier)
@@ -128,7 +132,7 @@ fun MainHost(
             StatusBarIcons(light = YakTheme.colors.isDark)
             Box(Modifier.fillMaxSize().background(YakTheme.colors.page).testTag("FamilyCover")) {
                 val setup = petSetup
-                if (setup != null) PetSetup(family = setup, isCover = true) else FamilyHost(flow = flow, entry = entry)
+                if (setup != null) PetSetup(family = setup, isCover = true) else FamilyHost(flow = flow, links = links, entry = entry)
             }
         }
     }
