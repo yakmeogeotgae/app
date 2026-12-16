@@ -3,6 +3,7 @@ import YakCore
 import YakDesign
 
 /// 앱의 뿌리. 시작 흐름(04 6절)의 단계마다 화면을 바꾼다.
+// lint-ui: allow 화면 이동만 하는 앱의 뿌리라 혼자 그릴 모양이 없다
 struct AppRootView: View {
     @State private var flow: AppFlow
     @State private var alerts: AlertsViewModel

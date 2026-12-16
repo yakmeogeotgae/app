@@ -150,3 +150,25 @@ private struct InviteCodeCard: View {
         .accessibilityIdentifier("InviteRemaining")
     }
 }
+
+#if DEBUG
+    private struct InviteCardPreview: View {
+        @State private var viewModel = FamilyViewModel.preview
+
+        var body: some View {
+            InviteCard(viewModel: viewModel)
+                .padding(Space.s16)
+                .task { await viewModel.load() }
+        }
+    }
+
+    #Preview("화이트") {
+        InviteCardPreview()
+            .preferredColorScheme(.light)
+    }
+
+    #Preview("다크") {
+        InviteCardPreview()
+            .preferredColorScheme(.dark)
+    }
+#endif
