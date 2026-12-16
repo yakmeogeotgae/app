@@ -45,7 +45,7 @@ fun FamilyDialogHost(
                     is FamilyDialog.NewCode ->
                         AppDialogContent(
                             title = resources.getString(R.string.family_tab_new_code_title),
-                            message = resources.getString(R.string.family_tab_new_code_message, it.code),
+                            message = resources.getString(R.string.family_tab_new_code_message, it.codeTopic),
                             actions =
                                 AppDialogActions.Pair(
                                     cancel = cancel,

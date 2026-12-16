@@ -70,7 +70,7 @@ private struct FamilyTabModals: ViewModifier {
         case let .newCode(code):
             return AppDialogContent(
                 title: String(localized: "family_tab_new_code_title"),
-                message: String(localized: "family_tab_new_code_message \(code)"),
+                message: FamilyDialog.newCodeMessage(code),
                 actions: .pair(
                     cancel: cancel,
                     confirm: AppDialogButton(

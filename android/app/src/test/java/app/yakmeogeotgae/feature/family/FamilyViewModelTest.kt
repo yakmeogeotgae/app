@@ -54,6 +54,14 @@ class RecordingInviteSender : InviteSender {
 /** App-5-Family 가족 탭. iOS `FamilyTabViewModelTests`와 같다. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FamilyViewModelTest {
+    @Test
+    fun `새 코드 확인 문구의 조사는 코드의 끝 소리를 따른다 (#68)`() {
+        assertEquals("K7Q2MX는", FamilyDialog.NewCode("K7Q2MX").codeTopic)
+        assertEquals("K7Q2XM은", FamilyDialog.NewCode("K7Q2XM").codeTopic)
+        assertEquals("K7Q22G는", FamilyDialog.NewCode("K7Q22G").codeTopic)
+        assertEquals("K7Q4ML은", FamilyDialog.NewCode("K7Q4ML").codeTopic)
+    }
+
     @get:Rule
     val main = MainDispatcherRule(StandardTestDispatcher())
 

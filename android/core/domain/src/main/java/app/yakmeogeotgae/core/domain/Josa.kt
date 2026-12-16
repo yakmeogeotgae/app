@@ -34,8 +34,15 @@ object Josa {
         return trimmed + particle.text(hasFinalConsonant(trimmed))
     }
 
+    /** 초대 코드처럼 글자 하나씩 읽는 값에 붙인다. `K7Q22G`의 G는 단위(그램)가 아니라 `지`다. */
+    fun attachToCode(
+        code: String,
+        particle: Particle,
+    ): String = code + attach(code.takeLast(1), particle).drop(1)
+
     /** 끝 글자에 받침이 있는지. 영문과 숫자는 한국어로 읽은 소리를 따른다. */
     internal fun hasFinalConsonant(word: String): Boolean {
+        unitHasFinalConsonant(word)?.let { return it }
         val last = word.lastOrNull() ?: return false
         return if (last in HANGUL_FIRST..HANGUL_LAST) {
             (last - HANGUL_FIRST) % FINALS_PER_VOWEL != 0
@@ -43,6 +50,22 @@ object Josa {
             last.lowercaseChar() in finalConsonantEndings
         }
     }
+
+    /** 숫자에 붙은 단위(`5.4mg`)는 글자가 아니라 읽은 소리를 따른다: 밀리그램, 그램, 밀리리터. 단위가 아니면 null이다 */
+    private fun unitHasFinalConsonant(word: String): Boolean? {
+        val lowered = word.lowercase()
+        return units.entries
+            .firstOrNull { (unit, _) ->
+                lowered.endsWith(unit) &&
+                    lowered
+                        .dropLast(unit.length)
+                        .trimEnd()
+                        .lastOrNull()
+                        ?.isDigit() == true
+            }?.value
+    }
+
+    private val units: Map<String, Boolean> = mapOf("mcg" to true, "mg" to true, "kg" to true, "g" to true, "ml" to false)
 
     private const val HANGUL_FIRST = '가'
     private const val HANGUL_LAST = '힣'

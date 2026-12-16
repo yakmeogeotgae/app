@@ -1,6 +1,24 @@
+import Foundation
+import os
 import Testing
 @testable import YakCore
 @testable import Yakmeogeotgae
+
+private final class MovingClock: AppClock {
+    private let current: OSAllocatedUnfairLock<Date>
+
+    init(_ now: Date) {
+        current = OSAllocatedUnfairLock(initialState: now)
+    }
+
+    var now: Date {
+        current.withLock { $0 }
+    }
+
+    func set(_ date: Date) {
+        current.withLock { $0 = date }
+    }
+}
 
 @MainActor
 struct PetProfileViewModelTests {
@@ -283,5 +301,63 @@ struct PetProfileViewModelTests {
         await viewModel.actionTask?.value
         #expect(viewModel.consumeToast() == nil)
         #expect(viewModel.items.count == 1)
+    }
+
+    @Test("오늘 끝나는 처방이 있으면 자정에 다시 읽어 먹는 약에서 뺀다 [#68]")
+    func reloadsAtMidnight() async {
+        // 목의 귀약은 시드한 날부터 6일 뒤에 끝난다
+        let lastDay = MockData.designTime.addingTimeInterval(6 * 86400)
+        let nextMidnight = FamilyCalendar.calendar.startOfDay(for: lastDay.addingTimeInterval(86400))
+        let clock = MovingClock(lastDay)
+        let waited = OSAllocatedUnfairLock<[TimeInterval]>(initialState: [])
+        let viewModel = PetProfileViewModel(
+            family: family,
+            petId: ID.bori,
+            readOnly: false,
+            pets: PetRepository(api: api()),
+            clock: clock,
+            errorDelay: {},
+            sleep: { seconds in
+                waited.withLock { $0.append(seconds) }
+                clock.set(nextMidnight)
+            },
+            onExit: { _ in }
+        )
+
+        await viewModel.load()
+        viewModel.expandMedications()
+        let before = viewModel.medicationRows.compactMap(\.medicationId)
+        await viewModel.midnightTask?.value
+
+        #expect(waited.withLock { $0 } == [nextMidnight.timeIntervalSince(lastDay)])
+        #expect(before.contains(ID.earDrop))
+        #expect(viewModel.medicationRows.compactMap(\.medicationId) == before.filter { $0 != ID.earDrop })
+    }
+
+    @Test("화면을 떠나면 자정 기다림을 멈춘다 [#68]")
+    func cancelsMidnightWatch() async {
+        let viewModel = PetProfileViewModel(
+            family: family,
+            petId: ID.bori,
+            readOnly: false,
+            pets: PetRepository(api: api()),
+            clock: FixedClock(MockData.designTime.addingTimeInterval(6 * 86400)),
+            errorDelay: {},
+            onExit: { _ in }
+        )
+        await viewModel.load()
+
+        viewModel.cancel()
+
+        #expect(viewModel.midnightTask?.isCancelled == true)
+    }
+
+    @Test("오늘 끝나는 처방이 없으면 자정을 기다리지 않는다 [#68]")
+    func noMidnightWatch() async {
+        let viewModel = viewModel(api: api())
+
+        await viewModel.load()
+
+        #expect(viewModel.midnightTask == nil)
     }
 }

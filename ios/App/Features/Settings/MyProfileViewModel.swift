@@ -23,6 +23,8 @@ final class MyProfileViewModel {
     @ObservationIgnored private let onSaved: @MainActor (Member) -> Void
     @ObservationIgnored private(set) var validationTask: Task<Void, Never>?
     @ObservationIgnored private(set) var saveTask: Task<Void, Never>?
+    /// `다시 시도`가 그대로 다시 보낼 값
+    @ObservationIgnored private var lastRequest: (nickname: String, icon: String)?
 
     /// - Parameter errorDelay: 오류를 보여 주기 전에 기다리는 일. 앱은 0.4초, 테스트는 바로 끝난다.
     init(
@@ -65,9 +67,12 @@ final class MyProfileViewModel {
 
     func save() {
         guard canSave else { return }
+        send(nickname: nickname, icon: selectedIcon)
+    }
+
+    private func send(nickname: String, icon: String) {
+        lastRequest = (nickname, icon)
         isSaving = true
-        let nickname = nickname
-        let icon = selectedIcon
         saveTask = Task { [weak self] in
             await self?.performSave(nickname: nickname, icon: icon)
         }
@@ -79,7 +84,8 @@ final class MyProfileViewModel {
 
     func retry() {
         showsSaveFailure = false
-        save()
+        guard !isSaving, let lastRequest else { return }
+        send(nickname: lastRequest.nickname, icon: lastRequest.icon)
     }
 
     func cancel() {

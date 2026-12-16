@@ -71,6 +71,11 @@ enum FamilyDialog: Equatable, Identifiable {
         case .hasMembers: "hasMembers"
         }
     }
+
+    /// `지금 코드 {코드}는 바로 쓸 수 없게 돼요.` 조사는 코드의 끝 소리를 따른다
+    static func newCodeMessage(_ code: String) -> String {
+        String(localized: "family_tab_new_code_message \(Josa.attachToCode(code, .eunNeun))")
+    }
 }
 
 /// 디버그 시작 화면이 가족 탭을 불러온 뒤 여는 것. 대상은 마지막 구성원이다(시안의 아빠).

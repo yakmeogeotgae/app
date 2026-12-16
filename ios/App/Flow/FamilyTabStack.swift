@@ -67,16 +67,18 @@ struct FamilyTabStack: View {
                         onPet: { flow.showPetProfile($0, readOnly: true) }
                     )
                 case .rename:
+                    // 화면은 처음 만든 뷰모델을 들고 있어, 연 때의 값이 남는다
+                    let results = flow.familyRenameResults(family.id)
                     FamilyRenameScreen(
                         viewModel: FamilyRenameViewModel(
                             familyId: family.id,
                             familyName: family.name,
                             family: dependencies.family,
                             errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
-                            onRenamed: flow.scoped { [flow] in flow.familyRenamed($0) },
-                            onForbidden: flow.scoped { [flow, weak viewModel = session.family] in
+                            onRenamed: results.renamed,
+                            onForbidden: flow.scoped { [weak viewModel = session.family] in
                                 viewModel?.notifyForbidden()
-                                flow.closeFamilyRename(family.id)
+                                results.close()
                             },
                             onNotFound: flow.scoped { [flow] in flow.leaveFamily(family.id) }
                         ),
