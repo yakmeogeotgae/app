@@ -155,23 +155,25 @@ private struct PetIconButton: View {
     }
 }
 
-#Preview("화이트") {
-    PetRegisterScreen(viewModel: .preview)
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    PetRegisterScreen(viewModel: .preview)
-        .preferredColorScheme(.dark)
-}
-
-extension PetRegisterViewModel {
-    static var preview: PetRegisterViewModel {
-        PetRegisterViewModel(
-            family: Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: []),
-            pets: PetRepository(api: MockApiClient()),
-            errorDelay: {},
-            onFinished: {}
-        )
+#if DEBUG
+    #Preview("화이트") {
+        PetRegisterScreen(viewModel: .preview)
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        PetRegisterScreen(viewModel: .preview)
+            .preferredColorScheme(.dark)
+    }
+
+    extension PetRegisterViewModel {
+        static var preview: PetRegisterViewModel {
+            PetRegisterViewModel(
+                family: Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: []),
+                pets: PetRepository(api: MockApiClient()),
+                errorDelay: {},
+                onFinished: {}
+            )
+        }
+    }
+#endif

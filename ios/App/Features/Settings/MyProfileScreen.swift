@@ -95,23 +95,25 @@ private struct FieldLabel: View {
     }
 }
 
-#Preview("화이트") {
-    MyProfileScreen(viewModel: .preview, onBack: {})
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    MyProfileScreen(viewModel: .preview, onBack: {})
-        .preferredColorScheme(.dark)
-}
-
-extension MyProfileViewModel {
-    static var preview: MyProfileViewModel {
-        MyProfileViewModel(
-            member: Member(id: MockData.ID.taepung, nickname: "태풍", icon: "cloud"),
-            account: .preview,
-            errorDelay: {},
-            onSaved: { _ in }
-        )
+#if DEBUG
+    #Preview("화이트") {
+        MyProfileScreen(viewModel: .preview, onBack: {})
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        MyProfileScreen(viewModel: .preview, onBack: {})
+            .preferredColorScheme(.dark)
+    }
+
+    extension MyProfileViewModel {
+        static var preview: MyProfileViewModel {
+            MyProfileViewModel(
+                member: Member(id: MockData.ID.taepung, nickname: "태풍", icon: "cloud"),
+                account: .preview,
+                errorDelay: {},
+                onSaved: { _ in }
+            )
+        }
+    }
+#endif

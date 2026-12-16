@@ -101,18 +101,20 @@ private struct MedicationForm: View {
     }
 }
 
-#Preview("화이트") {
-    AddMedicationScreen(viewModel: .preview)
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    AddMedicationScreen(viewModel: .preview)
-        .preferredColorScheme(.dark)
-}
-
-private extension AddMedicationViewModel {
-    static var preview: AddMedicationViewModel {
-        AddMedicationViewModel(mode: .add, list: .preview, errorDelay: {})
+#if DEBUG
+    #Preview("화이트") {
+        AddMedicationScreen(viewModel: .preview)
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        AddMedicationScreen(viewModel: .preview)
+            .preferredColorScheme(.dark)
+    }
+
+    private extension AddMedicationViewModel {
+        static var preview: AddMedicationViewModel {
+            AddMedicationViewModel(mode: .add, list: .preview, errorDelay: {})
+        }
+    }
+#endif

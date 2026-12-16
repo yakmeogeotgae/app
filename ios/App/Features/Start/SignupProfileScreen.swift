@@ -70,23 +70,28 @@ struct SignupProfileScreen: View {
     }
 }
 
-#Preview("화이트") {
-    SignupProfileScreen(viewModel: .preview)
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    SignupProfileScreen(viewModel: .preview)
-        .preferredColorScheme(.dark)
-}
-
-extension SignupProfileViewModel {
-    static var preview: SignupProfileViewModel {
-        SignupProfileViewModel(
-            draft: SignupDraft(provider: .kakao, providerToken: "preview"),
-            auth: AuthRepository(api: MockApiClient(socialAccountSignedUp: false), tokenStore: InMemoryTokenStore()),
-            errorDelay: {},
-            onSignedUp: { _ in }
-        )
+#if DEBUG
+    #Preview("화이트") {
+        SignupProfileScreen(viewModel: .preview)
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        SignupProfileScreen(viewModel: .preview)
+            .preferredColorScheme(.dark)
+    }
+
+    extension SignupProfileViewModel {
+        static var preview: SignupProfileViewModel {
+            SignupProfileViewModel(
+                draft: SignupDraft(provider: .kakao, providerToken: "preview"),
+                auth: AuthRepository(
+                    api: MockApiClient(socialAccountSignedUp: false),
+                    tokenStore: InMemoryTokenStore()
+                ),
+                errorDelay: {},
+                onSignedUp: { _ in }
+            )
+        }
+    }
+#endif
