@@ -9,11 +9,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import app.yakmeogeotgae.flow.SituationRunner
 
 /** 릴리스 빌드에는 갤러리가 없다(spec #14 AC-2). 앱 화면만 그린다. */
 @Composable
 fun GalleryHost(
     @Suppress("UNUSED_PARAMETER") intent: Intent?,
+    @Suppress("UNUSED_PARAMETER") situations: SituationRunner? = null,
     content: @Composable () -> Unit,
 ) {
     content()

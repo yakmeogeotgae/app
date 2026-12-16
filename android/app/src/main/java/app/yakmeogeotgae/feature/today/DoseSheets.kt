@@ -54,6 +54,7 @@ import app.yakmeogeotgae.core.designsystem.component.ButtonKind
 import app.yakmeogeotgae.core.designsystem.component.ChoiceChip
 import app.yakmeogeotgae.core.designsystem.component.LARGE_FONT_SCALE
 import app.yakmeogeotgae.core.designsystem.component.ListRow
+import app.yakmeogeotgae.core.designsystem.component.LocalRecordingDisabled
 import app.yakmeogeotgae.core.designsystem.component.MemberAvatar
 import app.yakmeogeotgae.core.designsystem.component.PetAvatar
 import app.yakmeogeotgae.core.designsystem.component.StatusBadge
@@ -240,14 +241,16 @@ private fun DoseActionRows(
     onAction: (TodayAction) -> Unit,
 ) {
     val colors = YakTheme.colors
+    val disabled = LocalRecordingDisabled.current
     when (val give = actions.give) {
         DoseSheetContent.Give.Available ->
             ActionRow(
                 title = stringResource(R.string.dose_sheet_give),
                 note = stringResource(R.string.dose_sheet_give_note),
                 icon = AppIcons.check,
-                color = colors.accent,
-                titleColor = colors.accent,
+                color = if (disabled) colors.hint else colors.accent,
+                titleColor = if (disabled) colors.hint else colors.accent,
+                enabled = !disabled,
                 tag = "DoseSheetGive",
                 onClick = { onAction(TodayAction.GiveFromSheet) },
             )
@@ -260,6 +263,9 @@ private fun DoseActionRows(
             title = stringResource(R.string.dose_sheet_skip),
             note = stringResource(R.string.dose_sheet_skip_note),
             icon = AppIcons.skip,
+            color = if (disabled) colors.hint else colors.text,
+            titleColor = if (disabled) colors.hint else colors.text,
+            enabled = !disabled,
             tag = "DoseSheetSkip",
             onClick = { onAction(TodayAction.OpenSkip) },
         )
@@ -284,8 +290,10 @@ private fun ActionRow(
     onClick: () -> Unit,
     color: Color = YakTheme.colors.text,
     titleColor: Color = YakTheme.colors.text,
+    enabled: Boolean = true,
 ) {
     ListRow(
+        enabled = enabled,
         title = title,
         titleColor = titleColor,
         subtitle = note,
@@ -343,6 +351,7 @@ private fun ColumnScope.SkipForm(
             isMultiline = true,
         )
     }
+    val recordingDisabled = LocalRecordingDisabled.current
     val cancel: @Composable (Modifier) -> Unit = {
         AppButton(
             stringResource(R.string.common_cancel),
@@ -357,7 +366,7 @@ private fun ColumnScope.SkipForm(
             { onAction(TodayAction.ConfirmSkip) },
             modifier = it.testTag("SkipConfirm"),
             kind = ButtonKind.Dark,
-            enabled = canConfirm,
+            enabled = canConfirm && !recordingDisabled,
         )
     }
     // 큰 글자에서는 버튼 글자가 낱말 가운데에서 끊기지 않게 위아래로 놓는다.

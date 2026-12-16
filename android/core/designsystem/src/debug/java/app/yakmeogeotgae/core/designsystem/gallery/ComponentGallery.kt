@@ -45,6 +45,9 @@ enum class GalleryPage(
     Toasts("토스트 (Z4)"),
     Frames("앱 바, 제목, 목록 줄, 카드, 시트"),
     Images("그림, 빈 상태, 오류 (Z7, Z6b)"),
+
+    /** 앱의 상황을 일으키는 디버그 메뉴. 항목은 앱이 넘긴다 */
+    Situations("상황 일으키기"),
     ;
 
     companion object {
@@ -52,6 +55,13 @@ enum class GalleryPage(
         fun fromName(name: String?): GalleryPage? = entries.firstOrNull { it.name == name }
     }
 }
+
+/** `상황` 쪽의 한 줄 */
+@Immutable
+data class GallerySituation(
+    val id: String,
+    val title: String,
+)
 
 /**
  * 갤러리를 여는 방법 (실행 인자, spec #14 "AI가 정한 것").
@@ -74,12 +84,20 @@ fun ComponentGallery(
     onClose: () -> Unit,
     launch: GalleryLaunch = GalleryLaunch(),
     modifier: Modifier = Modifier,
+    situations: List<GallerySituation> = emptyList(),
+    onSituation: (String) -> Unit = {},
 ) {
     var page by rememberSaveable { mutableStateOf(launch.page) }
     BackHandler { if (page != null) page = null else onClose() }
     Box(modifier = modifier.fillMaxSize().background(YakTheme.colors.page).testTag("ComponentGallery")) {
         when (val current = page) {
             null -> GalleryList(onOpen = { page = it }, onClose = onClose)
+            GalleryPage.Situations ->
+                GalleryScaffold(current.title, launch, onBack = { page = null }, background = YakTheme.colors.page) {
+                    situations.forEach { situation ->
+                        ListRow(title = situation.title, subtitle = situation.id, onClick = { onSituation(situation.id) })
+                    }
+                }
             else -> GalleryPageContent(current, launch, onBack = { page = null })
         }
     }
@@ -121,6 +139,7 @@ private fun GalleryPageContent(
         GalleryPage.Toasts -> GalleryToastsPage(launch, onBack)
         GalleryPage.Frames -> GalleryFramesPage(launch, onBack)
         GalleryPage.Images -> GalleryImagesPage(launch, onBack)
+        GalleryPage.Situations -> Unit
     }
 }
 

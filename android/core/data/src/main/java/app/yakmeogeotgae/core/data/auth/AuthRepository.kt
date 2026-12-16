@@ -7,7 +7,9 @@ import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.domain.auth.AuthTokens
 import app.yakmeogeotgae.core.domain.auth.SignupRequest
 import app.yakmeogeotgae.core.domain.auth.SocialProvider
+import app.yakmeogeotgae.core.domain.model.AppNotice
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 
 /** 앱을 열거나 로그인한 뒤 갈 곳(04 6절). */
 enum class LaunchDestination {
@@ -40,6 +42,12 @@ class AuthRepository(
     private val tokenStore: TokenStore,
     private val providerStore: LoginProviderStore? = null,
 ) {
+    /** 최소 버전과 약관 변경 */
+    suspend fun appNotice(): AppNotice = mapping { api.appNotice() }
+
+    /** 로그인이 만료될 때마다 하나를 준다(NOTI-8) */
+    fun sessionExpirations(): Flow<Unit> = api.sessionExpiry.events()
+
     /** 저장된 토큰으로 갈 곳을 정한다. 401이면 토큰을 지우고 로그인으로 간다(04 9절). 저장소를 읽지 못하면 토큰이 없는 것으로 본다. */
     suspend fun restore(): LaunchDestination {
         if (quietly { tokenStore.load() } == null) return LaunchDestination.LOGIN

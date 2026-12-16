@@ -418,4 +418,26 @@
     <string name="star_pets_restore">되돌리기</string>
     <string name="star_pets_restore_message">%1$s 평소 화면에 다시 보여요. 끝난 처방은 필요한 것만 직접 다시 먹이기를 해 주세요.</string>
     <string name="star_pets_restore_title">%1$s 다시 데려올까요?</string>
+
+    <!-- 얼럿, 예외, 빈 상태, 알림 권한 (#39) -->
+    <string name="offline_banner">인터넷 연결이 끊겼어요. 기록하려면 연결해 주세요</string>
+    <string name="update_title">새 버전이 나왔어요</string>
+    <string name="update_message">더 안전하게 쓰려면 업데이트가 필요해요.</string>
+    <string name="update_action">업데이트하기</string>
+    <string name="session_expired_title">다시 로그인해 주세요</string>
+    <string name="session_expired_message">로그인이 만료됐어요. 알림은 계속 받고 있었어요.</string>
+    <string name="session_expired_action">로그인하기</string>
+    <string name="terms_changed_title">약관이 바뀌어요</string>
+    <string name="terms_changed_message">%1$s부터 이용약관이 바뀌어요. 바뀐 내용을 확인해 주세요.</string>
+    <string name="notification_off_title">알림이 꺼져 있어요</string>
+    <string name="notification_off_message">약 먹일 시간과 잔소리를 받으려면 휴대폰 설정에서 알림을 켜 주세요.</string>
+    <string name="notification_off_settings">설정 열기</string>
+    <string name="notification_ask_title">약 먹일 시간을 알려 드릴게요</string>
+    <string name="notification_ask_message">먹일 시간, 놓친 약, 가족이 먹인 소식, 잔소리를 알림으로 받아요. 알림은 나중에 휴대폰 설정에서 끌 수 있어요.</string>
+    <string name="notification_ask_allow">알림 받기</string>
+    <string name="common_later">나중에</string>
+    <string name="today_empty_action">약 등록하기</string>
+    <string name="today_empty_no_pet_title">반려동물을 먼저 등록해요</string>
+    <string name="today_empty_no_pet_message">약을 걸 반려동물이 있어야 해요</string>
+    <string name="today_empty_no_pet_action">반려동물 등록하기</string>
 </resources>

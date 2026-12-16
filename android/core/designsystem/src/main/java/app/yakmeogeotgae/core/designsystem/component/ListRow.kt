@@ -49,6 +49,7 @@ fun ListRow(
     showsDivider: Boolean = true,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
     val colors = YakTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -59,8 +60,13 @@ fun ListRow(
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = Sizes.touch)
                 .pressScale(interactionSource)
-                .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
-                .drawBehind {
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                ).drawBehind {
                     if (showsDivider) {
                         val stroke = Strokes.card.toPx()
                         drawLine(line, Offset(0f, size.height - stroke / 2), Offset(size.width, size.height - stroke / 2), stroke)

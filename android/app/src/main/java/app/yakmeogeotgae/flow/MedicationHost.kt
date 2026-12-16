@@ -2,9 +2,11 @@ package app.yakmeogeotgae.flow
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -25,6 +27,7 @@ import app.yakmeogeotgae.core.designsystem.component.AppToastItem
 import app.yakmeogeotgae.core.designsystem.component.ButtonKind
 import app.yakmeogeotgae.core.designsystem.component.LocalToastState
 import app.yakmeogeotgae.core.domain.model.Family
+import app.yakmeogeotgae.feature.alerts.ReloadEffect
 import app.yakmeogeotgae.feature.medication.MedicationListAction
 import app.yakmeogeotgae.feature.medication.MedicationListViewModel
 import app.yakmeogeotgae.feature.medication.MedicationNotice
@@ -34,10 +37,18 @@ import app.yakmeogeotgae.feature.medication.MedicationNotice
 fun medicationListViewModel(
     family: Family,
     owner: ViewModelStoreOwner,
-): MedicationListViewModel =
-    hiltViewModel<MedicationListViewModel, MedicationListViewModel.Factory>(owner, key = "medication-${family.id}") {
-        it.create(family)
-    }
+): MedicationListViewModel {
+    val viewModel =
+        hiltViewModel<MedicationListViewModel, MedicationListViewModel.Factory>(owner, key = "medication-${family.id}") {
+            it.create(family)
+        }
+    val onPrescribed = LocalOnPrescribed.current
+    SideEffect { viewModel.onPrescribed = onPrescribed }
+    return viewModel
+}
+
+/** 처방을 건 뒤의 일. 앱의 뿌리가 알림 권한 시트를 단다. */
+val LocalOnPrescribed = staticCompositionLocalOf<() -> Unit> { {} }
 
 /** 맨 위의 약 화면. 약 화면이 아니면 null이다 */
 private fun NavBackStackEntry.medicationRoute(): MedicationRoute? =
@@ -60,6 +71,8 @@ fun MedicationHost(
     val tabs = remember(entry) { runCatching { navController.getBackStackEntry<FamilyTabRoute.Tabs>() }.getOrNull() } ?: return
     val list = medicationListViewModel(family, tabs)
     val state by list.state.collectAsStateWithLifecycle()
+    // 상세나 처방 화면이 위에 쌓여도 다시 읽게 여기서 부른다(#39 AC-2, AC-4)
+    ReloadEffect { list.onAction(MedicationListAction.Load) }
     LaunchedEffect(list, entry) {
         val route = entry.medicationRoute()
         list.onAction(MedicationListAction.RouteChanged(route))

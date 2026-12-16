@@ -1,5 +1,6 @@
 package app.yakmeogeotgae.core.designsystem.component
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
@@ -24,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -64,6 +66,11 @@ sealed interface AppDialogIcon {
 
     data class Symbol(
         val icon: Int,
+    ) : AppDialogIcon
+
+    /** tint 칸의 accent 아이콘(Z6d 강제 업데이트) */
+    data class AccentSymbol(
+        @DrawableRes val icon: Int,
     ) : AppDialogIcon
 }
 
@@ -252,14 +259,23 @@ private fun DialogIcon(
             is AppDialogIcon.Member ->
                 MemberAvatar(icon.icon, if (isProminent) ComponentSize.dialogProminentIcon else ComponentSize.dialogIcon)
             is AppDialogIcon.Pet -> PetAvatar(icon.icon, size = ComponentSize.dialogIcon)
-            is AppDialogIcon.Symbol ->
-                Box(
-                    modifier = Modifier.size(ComponentSize.dialogSymbolBox).background(colors.soft, AppShapes.field),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(painterResource(icon.icon), null, tint = colors.sub, modifier = Modifier.size(Sizes.icon))
-                }
+            is AppDialogIcon.Symbol -> SymbolBox(icon.icon, colors.sub, colors.soft)
+            is AppDialogIcon.AccentSymbol -> SymbolBox(icon.icon, colors.accent, colors.tint)
         }
+    }
+}
+
+@Composable
+private fun SymbolBox(
+    @DrawableRes icon: Int,
+    color: Color,
+    background: Color,
+) {
+    Box(
+        modifier = Modifier.size(ComponentSize.dialogSymbolBox).background(background, AppShapes.field),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), null, tint = color, modifier = Modifier.size(Sizes.icon))
     }
 }
 

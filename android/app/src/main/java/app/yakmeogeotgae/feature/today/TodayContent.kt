@@ -27,8 +27,15 @@ data class TodayContent(
     val groups: List<Group>,
     val dawn: Dawn?,
     val finished: Finished?,
-    val isEmpty: Boolean,
+    /** 오늘 먹일 약이 없는 까닭(Z7) */
+    val empty: Empty?,
 ) {
+    enum class Empty {
+        /** 함께 있는 반려동물이 없다 */
+        NO_PET,
+        NO_PRESCRIPTION,
+    }
+
     val isAllDone: Boolean get() = header.done == header.total
 
     data class Header(
@@ -181,7 +188,12 @@ data class TodayContent(
                     } else {
                         null
                     },
-                isEmpty = total == 0,
+                empty =
+                    when {
+                        total > 0 -> null
+                        snapshot.pets.any { it.starredAt == null } -> TodayContent.Empty.NO_PRESCRIPTION
+                        else -> TodayContent.Empty.NO_PET
+                    },
             )
         }
     }

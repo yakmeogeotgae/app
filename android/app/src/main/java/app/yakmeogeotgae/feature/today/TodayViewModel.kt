@@ -61,6 +61,9 @@ sealed interface TodayRetry {
 }
 
 sealed interface TodayToast {
+    /** 그사이 지워진 복용(404) */
+    data object Deleted : TodayToast
+
     /** `누나, 엄마에게 잔소리를 보냈어요` */
     data class Nudged(
         val message: String,
@@ -733,7 +736,7 @@ class TodayViewModel
                 show(current, TodayToast.Failed(retry))
                 render(current)
             } else {
-                show(current, TodayToast.Dismiss)
+                show(current, if (error == AppError.NotFound) TodayToast.Deleted else TodayToast.Dismiss)
                 if (error is AppError.Conflict) explain(current, error.conflict, dose)
                 render(current)
                 load(current)

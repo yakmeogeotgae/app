@@ -2,6 +2,7 @@ package app.yakmeogeotgae
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,9 +16,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.component.AppTabBar
+import app.yakmeogeotgae.core.designsystem.component.LocalRecordingDisabled
+import app.yakmeogeotgae.core.designsystem.component.OfflineBanner
 
 /** 로그인한 뒤의 뿌리 화면. 켜진 탭의 화면 하나만 그린다. iOS `RootView`와 같다. */
 @Composable
@@ -31,6 +35,7 @@ fun RootScreen(
     requestedTab: AppTab? = null,
     onRequestedTabShown: () -> Unit = {},
     onSelectTab: (AppTab) -> Unit = {},
+    isOffline: Boolean = LocalRecordingDisabled.current,
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(initialTab) }
     // 다른 탭의 화면을 열 때 그 탭을 켠다(#66: 반려동물의 먹는 약 → 약 탭)
@@ -45,10 +50,13 @@ fun RootScreen(
         modifier = modifier,
         containerColor = YakTheme.colors.page,
         bottomBar = {
-            AppTabBar(items = items, selected = selectedTab, onSelect = {
-                selectedTab = it
-                onSelectTab(it)
-            })
+            Column {
+                if (isOffline) OfflineBanner(stringResource(R.string.offline_banner))
+                AppTabBar(items = items, selected = selectedTab, onSelect = {
+                    selectedTab = it
+                    onSelectTab(it)
+                })
+            }
         },
     ) { innerPadding ->
         val tabModifier = Modifier.padding(innerPadding)

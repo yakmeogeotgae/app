@@ -1,24 +1,31 @@
 package app.yakmeogeotgae
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.yakmeogeotgae.core.designsystem.AppIcons
 import app.yakmeogeotgae.core.designsystem.Space
 import app.yakmeogeotgae.core.designsystem.component.AppToastItem
 import app.yakmeogeotgae.core.designsystem.component.ToastHost
 import app.yakmeogeotgae.core.designsystem.component.rememberToastState
+import app.yakmeogeotgae.feature.alerts.AlertsAction
+import app.yakmeogeotgae.feature.alerts.AlertsViewModel
+import app.yakmeogeotgae.feature.alerts.SystemAlertsHost
 import app.yakmeogeotgae.feature.family.KickedScreen
 import app.yakmeogeotgae.feature.start.SplashScreen
 import app.yakmeogeotgae.flow.AppFlow
 import app.yakmeogeotgae.flow.AppPhase
 import app.yakmeogeotgae.flow.FamilyHost
 import app.yakmeogeotgae.flow.FamilyToast
+import app.yakmeogeotgae.flow.LocalOnPrescribed
 import app.yakmeogeotgae.flow.MainHost
 import app.yakmeogeotgae.flow.OnboardingHost
 import app.yakmeogeotgae.flow.PetSetup
+import app.yakmeogeotgae.flow.SituationRunner
 import app.yakmeogeotgae.platform.LegalLinks
 
 /** 앱의 뿌리. 시작 흐름(04 6절)의 단계마다 화면을 바꾼다. iOS `AppRootView`와 같다. */
@@ -26,11 +33,28 @@ import app.yakmeogeotgae.platform.LegalLinks
 fun AppRoot(
     flow: AppFlow,
     links: LegalLinks,
+    situations: SituationRunner,
+    alerts: AlertsViewModel = hiltViewModel(),
+) {
+    // 오프라인 값, 알림 권한 시트, 다이얼로그는 어느 단계에서도 뜬다(#39).
+    SystemAlertsHost(alerts, links, LegalLinks.url(BuildConfig.STORE_URL)) {
+        CompositionLocalProvider(LocalOnPrescribed provides { alerts.onAction(AlertsAction.PrescriptionCreated) }) {
+            AppPhaseContent(flow, links, situations, alerts)
+        }
+    }
+}
+
+@Composable
+private fun AppPhaseContent(
+    flow: AppFlow,
+    links: LegalLinks,
+    situations: SituationRunner,
+    alerts: AlertsViewModel,
 ) {
     val phase by flow.phase.collectAsStateWithLifecycle()
     if (phase == AppPhase.MAIN) {
         // 탭 화면은 토스트 자리를 따로 갖는다(MainHost).
-        MainHost(flow = flow, links = links)
+        MainHost(flow = flow, links = links, situations = situations, alerts = alerts)
         return
     }
     val toast = rememberToastState()

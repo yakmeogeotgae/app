@@ -5,6 +5,7 @@ import app.yakmeogeotgae.core.data.auth.SignupResult
 import app.yakmeogeotgae.core.domain.auth.SignupRequest
 import app.yakmeogeotgae.core.domain.auth.SocialProvider
 import app.yakmeogeotgae.core.domain.medication.PrescriptionDraft
+import app.yakmeogeotgae.core.domain.model.AppNotice
 import app.yakmeogeotgae.core.domain.model.BannedMember
 import app.yakmeogeotgae.core.domain.model.Dose
 import app.yakmeogeotgae.core.domain.model.DoseDayMark
@@ -29,6 +30,12 @@ import java.time.YearMonth
  * 실패하면 [ApiError]를 던진다.
  */
 interface ApiClient {
+    /** 로그인 만료(401)를 알리는 곳 */
+    val sessionExpiry: SessionExpiry
+
+    /** 최소 버전과 약관 변경. 로그인하지 않아도 읽는다 */
+    suspend fun appNotice(): AppNotice
+
     /** 소셜 토큰으로 로그인. 가입한 회원이 없으면 [LoginResult.NeedsSignup]이다(MEM-1, MEM-3) */
     suspend fun login(
         provider: SocialProvider,

@@ -16,7 +16,8 @@ data class LegalLinks(
             privacy: String,
         ): LegalLinks = LegalLinks(terms = url(terms), privacy = url(privacy))
 
-        private fun url(text: String): String? {
+        /** 비었거나 임시 값이거나 https가 아니면 null */
+        fun url(text: String): String? {
             if (text.startsWith("PLACEHOLDER_")) return null
             val uri = runCatching { URI(text) }.getOrNull() ?: return null
             return text.takeIf { uri.scheme == "https" && !uri.host.isNullOrEmpty() }

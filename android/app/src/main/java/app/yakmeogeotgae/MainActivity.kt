@@ -9,10 +9,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.flow.AppFlow
+import app.yakmeogeotgae.flow.SituationRunner
 import app.yakmeogeotgae.gallery.GalleryHost
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import app.yakmeogeotgae.launch.readLaunchOptions
 import app.yakmeogeotgae.platform.LegalLinks
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -24,6 +26,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var legalLinks: LegalLinks
 
+    /** 목 API와 시계를 쓰므로 시작 인자를 읽은 뒤에 만든다 */
+    @Inject lateinit var situationRunner: Lazy<SituationRunner>
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // 상태 바와 내비게이션 바 뒤까지 그린다. 아이콘 색은 시스템 모드를 따른다(화이트는 어둡게, 다크는 밝게).
         enableEdgeToEdge(navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT))
@@ -32,15 +37,17 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             launchOptions.options = readLaunchOptions(intent)
             flow.start(launchOptions.options.screen)
+            launchOptions.options.situation?.let { situationRunner.get().request(it) }
         }
         // 탭 바가 내비게이션 바 자리를 덮으므로 시스템이 반투명 막을 따로 그리지 않게 한다.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
+        val situations = situationRunner.get()
         setContent {
             YakTheme {
                 // 디버그 빌드는 부품 갤러리를 덮을 수 있고, 릴리스 빌드는 앱 화면만 그린다(src/debug, src/release).
-                GalleryHost(intent) { AppRoot(flow = flow, links = legalLinks) }
+                GalleryHost(intent, situations) { AppRoot(flow = flow, links = legalLinks, situations = situations) }
             }
         }
     }

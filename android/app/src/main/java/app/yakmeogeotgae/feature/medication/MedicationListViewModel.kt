@@ -160,6 +160,9 @@ class MedicationListViewModel
             fun create(family: Family): MedicationListViewModel
         }
 
+        /** 처방을 건 뒤. 알림 권한을 묻는 데 쓴다(#39 AC-7) */
+        var onPrescribed: () -> Unit = {}
+
         private val _state = MutableStateFlow(MedicationListUiState())
         val state: StateFlow<MedicationListUiState> = _state.asStateFlow()
 
@@ -299,6 +302,7 @@ class MedicationListViewModel
         /** 처방을 건 뒤 그 약의 상세로 간다(#26 AC-8). */
         suspend fun prescribed(from: MedicationRoute) {
             if (currentRoute == from) move(MedicationNavRequest.Pop(from))
+            onPrescribed()
             load()
         }
 
