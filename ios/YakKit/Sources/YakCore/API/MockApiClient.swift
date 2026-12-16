@@ -133,6 +133,32 @@ public actor MockApiClient: ApiClient {
             .map { withCurrentStatus($0, now: now) }
     }
 
+    public func doseMarks(familyId: String, month: YearMonth, petId: String?) throws -> [DoseDayMark] {
+        try failIfSimulated()
+        if let petId {
+            guard seed.pets.contains(where: { $0.id == petId && $0.familyId == familyId }) else {
+                throw ApiError.notFound
+            }
+        }
+        guard try hasSeed(familyId) else { return [] }
+        let now = clock.now
+        let starred = Set(seed.pets.filter { $0.starredAt != nil }.map(\.id))
+        let doses = seed.doses.filter { dose in
+            YearMonth(LocalDate(dose.scheduledAt)) == month
+                && (petId.map { dose.petId == $0 } ?? !starred.contains(dose.petId))
+        }
+        return Dictionary(grouping: doses) { LocalDate($0.scheduledAt) }
+            .compactMap { date, doses -> DoseDayMark? in
+                let statuses = doses.map { withCurrentStatus($0, now: now).status }
+                if statuses.contains(.missed) {
+                    return DoseDayMark(date: date, mark: .missed)
+                }
+                return statuses.allSatisfy { $0 == .given || $0 == .skipped }
+                    ? DoseDayMark(date: date, mark: .completed) : nil
+            }
+            .sorted { $0.date < $1.date }
+    }
+
     /// 가족장만 본다. 만료된 코드는 nil이다(FAM-9, 백엔드 spec 89 AC-2).
     public func invite(familyId: String) throws -> Invite? {
         try failIfSimulated()

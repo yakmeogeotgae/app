@@ -153,7 +153,7 @@ private fun TodayList(
     val row: @Composable (DoseRowItem, Boolean) -> Unit = { item, isLast ->
         DoseRow(
             dose = item,
-            onTap = {},
+            onTap = { onAction(TodayAction.RowTapped(item.id)) },
             onGive = { onAction(TodayAction.Give(item.id)) },
             onNudge = {},
             effect = state.celebration?.takeIf { it.doseId == item.id }?.let { DoseRowEffect(it.id, it.kind) },

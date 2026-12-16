@@ -6,6 +6,7 @@ import YakDesign
 struct RootView<FamilyTab: View>: View {
     let today: TodayViewModel
     let medication: MedicationListViewModel
+    let history: HistoryViewModel
     let onFamilyTap: () -> Void
     /// 가족 탭의 화면. 지금 가족과 흐름을 아는 쪽이 만든다
     let familyTab: FamilyTab
@@ -16,6 +17,7 @@ struct RootView<FamilyTab: View>: View {
     init(
         today: TodayViewModel,
         medication: MedicationListViewModel,
+        history: HistoryViewModel,
         initialTab: AppTab = .today,
         isFamilyTabPushed: Bool = false,
         onFamilyTap: @escaping () -> Void,
@@ -23,6 +25,7 @@ struct RootView<FamilyTab: View>: View {
     ) {
         self.today = today
         self.medication = medication
+        self.history = history
         self.onFamilyTap = onFamilyTap
         self.familyTab = familyTab()
         self.isFamilyTabPushed = isFamilyTabPushed
@@ -44,6 +47,7 @@ struct RootView<FamilyTab: View>: View {
                 tab: selectedTab,
                 today: today,
                 medication: medication,
+                history: history,
                 onFamilyTap: onFamilyTap,
                 familyTab: familyTab
             )
@@ -71,6 +75,7 @@ private struct TabScreen<FamilyTab: View>: View {
     let tab: AppTab
     let today: TodayViewModel
     let medication: MedicationListViewModel
+    let history: HistoryViewModel
     let onFamilyTap: () -> Void
     let familyTab: FamilyTab
 
@@ -78,7 +83,7 @@ private struct TabScreen<FamilyTab: View>: View {
         switch tab {
         case .today: TodayScreen(viewModel: today, onFamilyTap: onFamilyTap)
         case .medication: MedicationTabStack(viewModel: medication, onFamilyTap: onFamilyTap)
-        case .history: HistoryScreen()
+        case .history: HistoryScreen(viewModel: history, onFamilyTap: onFamilyTap)
         case .family: familyTab
         }
     }
@@ -86,13 +91,13 @@ private struct TabScreen<FamilyTab: View>: View {
 
 #if DEBUG
     #Preview("화이트") {
-        RootView(today: .preview, medication: .preview, onFamilyTap: {}) { Color.clear }
+        RootView(today: .preview, medication: .preview, history: .preview, onFamilyTap: {}) { Color.clear }
             .toastHost(ToastCenter())
             .preferredColorScheme(.light)
     }
 
     #Preview("다크") {
-        RootView(today: .preview, medication: .preview, onFamilyTap: {}) { Color.clear }
+        RootView(today: .preview, medication: .preview, history: .preview, onFamilyTap: {}) { Color.clear }
             .toastHost(ToastCenter())
             .preferredColorScheme(.dark)
     }

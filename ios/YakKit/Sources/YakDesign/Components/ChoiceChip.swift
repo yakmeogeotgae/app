@@ -3,11 +3,13 @@ import SwiftUI
 /// 고르는 칩 (14-components.md 5절). 꺼짐 soft/text, 켜짐 tint/accent + accent 1.5 테두리.
 public struct ChoiceChip: View {
     private let title: String
+    private let petIcon: PetIcon?
     private let isSelected: Bool
     private let action: () -> Void
 
-    public init(_ title: String, isSelected: Bool, action: @escaping () -> Void) {
+    public init(_ title: String, petIcon: PetIcon? = nil, isSelected: Bool, action: @escaping () -> Void) {
         self.title = title
+        self.petIcon = petIcon
         self.isSelected = isSelected
         self.action = action
     }
@@ -19,18 +21,24 @@ public struct ChoiceChip: View {
             }
             action()
         } label: {
-            Text(title)
-                .appFont(AppFont.banner)
-                .foregroundStyle(isSelected ? AppColor.accent : AppColor.text)
-                .padding(ComponentInset.chip)
-                .background(isSelected ? AppColor.tint : AppColor.soft, in: Capsule())
-                .overlay {
-                    if isSelected {
-                        Capsule().strokeBorder(AppColor.accent, lineWidth: Stroke.outline)
-                    }
+            HStack(spacing: Space.s6) {
+                if let petIcon {
+                    PetAvatar(icon: petIcon, size: ComponentSize.chipAvatar)
+                        .accessibilityHidden(true)
                 }
-                .frame(minHeight: Size.touch)
-                .contentShape(Capsule())
+                Text(title)
+                    .appFont(AppFont.banner)
+                    .foregroundStyle(isSelected ? AppColor.accent : AppColor.text)
+            }
+            .padding(ComponentInset.chip)
+            .background(isSelected ? AppColor.tint : AppColor.soft, in: Capsule())
+            .overlay {
+                if isSelected {
+                    Capsule().strokeBorder(AppColor.accent, lineWidth: Stroke.outline)
+                }
+            }
+            .frame(minHeight: Size.touch)
+            .contentShape(Capsule())
         }
         .buttonStyle(PressScaleStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])

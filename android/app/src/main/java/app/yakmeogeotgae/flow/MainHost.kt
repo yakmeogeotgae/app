@@ -30,6 +30,7 @@ import app.yakmeogeotgae.feature.family.FamilyLoadViewModel
 import app.yakmeogeotgae.feature.family.FamilySwitchAction
 import app.yakmeogeotgae.feature.family.FamilySwitchSheet
 import app.yakmeogeotgae.feature.family.FamilySwitchViewModel
+import app.yakmeogeotgae.feature.today.DoseSheetHost
 import app.yakmeogeotgae.feature.today.TodayAction
 import app.yakmeogeotgae.feature.today.TodayScreen
 import app.yakmeogeotgae.feature.today.TodayViewModel
@@ -101,6 +102,8 @@ fun MainHost(
         }
         // 가족을 불러온 뒤에 시트를 연다. 디버그 시작 화면(familySwitch)이 불러오기 전에 열어도 기다린다.
         FamilySwitchHost(flow = flow, isPresented = showsSwitch && family != null)
+        // 복용 시트와 다이얼로그는 탭 바 위에 띄운다. 가족을 바꾸면 상태가 새로 만들어져 닫힌다(#22 AC-23).
+        DoseSheetHost(state = today, onAction = todayViewModel::onAction)
         cover?.let { entry ->
             // 덮은 화면은 page 바탕이라 상태 바 아이콘을 모드에 맞춘다.
             StatusBarIcons(light = YakTheme.colors.isDark)

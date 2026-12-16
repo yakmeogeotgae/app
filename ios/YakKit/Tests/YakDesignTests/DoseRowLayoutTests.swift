@@ -109,4 +109,11 @@ struct DoseRowLayoutTests {
     func accessibilityText(state: DoseRowState, expected: String) {
         #expect(DoseRowLayout(item: item(state)).accessibilityText == expected)
     }
+
+    @Test("기록 탭의 놓침 전 줄은 오른쪽이 비어 있고 버튼이 없다 [#31 AC-12]")
+    func upcomingHasNoTrailing() {
+        let layout = DoseRowLayout(item: item(.upcoming))
+        #expect(layout.trailing == .empty)
+        #expect(!layout.hasActions)
+    }
 }
