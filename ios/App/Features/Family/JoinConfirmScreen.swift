@@ -67,24 +67,26 @@ struct JoinConfirmScreen: View {
     }
 }
 
-#Preview("화이트") {
-    JoinConfirmScreen(viewModel: .preview, onBack: {})
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    JoinConfirmScreen(viewModel: .preview, onBack: {})
-        .preferredColorScheme(.dark)
-}
-
-extension JoinConfirmViewModel {
-    static var preview: JoinConfirmViewModel {
-        JoinConfirmViewModel(
-            check: InviteCheck(familyId: MockData.ID.parents, familyName: "콩이네", joined: false),
-            code: MockData.Code.parents,
-            family: FamilyRepository(api: MockApiClient(), lastFamilyStore: InMemoryLastFamilyStore()),
-            onJoined: { _ in },
-            onRejected: { _ in }
-        )
+#if DEBUG
+    #Preview("화이트") {
+        JoinConfirmScreen(viewModel: .preview, onBack: {})
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        JoinConfirmScreen(viewModel: .preview, onBack: {})
+            .preferredColorScheme(.dark)
+    }
+
+    extension JoinConfirmViewModel {
+        static var preview: JoinConfirmViewModel {
+            JoinConfirmViewModel(
+                check: InviteCheck(familyId: MockData.ID.parents, familyName: "콩이네", joined: false),
+                code: MockData.Code.parents,
+                family: FamilyRepository(api: MockApiClient(), lastFamilyStore: InMemoryLastFamilyStore()),
+                onJoined: { _ in },
+                onRejected: { _ in }
+            )
+        }
+    }
+#endif

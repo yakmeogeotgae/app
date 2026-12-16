@@ -45,12 +45,14 @@ struct AppDependencies: Sendable {
 
     /// 디버그 빌드의 `-YakCodeOnBackground`. 앱이 뒤로 가면 다른 기기가 새 코드를 만든 것처럼 바꾼다.
     func applyBackgroundSample() async {
-        guard launch.changesCodeOnBackground, let mock = api as? MockApiClient else { return }
-        await mock.simulateInvite(
-            familyId: MockData.ID.family,
-            code: Self.backgroundSampleCode,
-            expiresAt: clock.now.addingTimeInterval(3 * 3600)
-        )
+        #if DEBUG
+            guard launch.changesCodeOnBackground, let mock = api as? MockApiClient else { return }
+            await mock.simulateInvite(
+                familyId: MockData.ID.family,
+                code: Self.backgroundSampleCode,
+                expiresAt: clock.now.addingTimeInterval(3 * 3600)
+            )
+        #endif
     }
 
     static let backgroundSampleCode = "N3WC0D"
@@ -78,24 +80,26 @@ struct AppDependencies: Sendable {
         {
             await lastFamilyStore.save(MockData.ID.family)
         }
-        guard let mock = api as? MockApiClient else { return }
-        switch launch.screen {
-        case .kicked:
-            // 내보내짐 화면(B6)을 찍으려고 지금 회원을 콩이네에서 내보낸다.
-            await mock.simulateRemoval(familyId: MockData.ID.family)
-        case .familyNew:
-            await mock.simulateFreshFamily()
-        default:
-            break
-        }
-        // 가족 탭 시안의 코드 KG4A2P와 남은 시간 23시간 12분(App-5-Family).
-        if launch.screen?.opensFamilyTab == true, launch.fillsDesignSample, launch.screen != .familyNew {
-            await mock.simulateInvite(
-                familyId: MockData.ID.family,
-                code: MockData.Code.parents,
-                expiresAt: clock.now.addingTimeInterval(23 * 3600 + 12 * 60)
-            )
-        }
+        #if DEBUG
+            guard let mock = api as? MockApiClient else { return }
+            switch launch.screen {
+            case .kicked:
+                // 내보내짐 화면(B6)을 찍으려고 지금 회원을 콩이네에서 내보낸다.
+                await mock.simulateRemoval(familyId: MockData.ID.family)
+            case .familyNew:
+                await mock.simulateFreshFamily()
+            default:
+                break
+            }
+            // 가족 탭 시안의 코드 KG4A2P와 남은 시간 23시간 12분(App-5-Family).
+            if launch.screen?.opensFamilyTab == true, launch.fillsDesignSample, launch.screen != .familyNew {
+                await mock.simulateInvite(
+                    familyId: MockData.ID.family,
+                    code: MockData.Code.parents,
+                    expiresAt: clock.now.addingTimeInterval(23 * 3600 + 12 * 60)
+                )
+            }
+        #endif
     }
 
     /// 앱이 쓰는 의존성. 백엔드가 준비되기 전에는 목 API와 목 소셜 로그인이다.
@@ -106,28 +110,29 @@ struct AppDependencies: Sendable {
     ) -> AppDependencies {
         let launch = LaunchOptions(arguments: arguments)
         let container = SharedContainer(infoDictionary: infoDictionary)
-        #if !DEBUG
+        #if DEBUG
+            let member = launch.member.map { "member-\($0)" } ?? MockData.ID.taepung
+            let clock = launch.clock()
+            return AppDependencies(
+                api: MockApiClient(
+                    clock: clock,
+                    currentMemberId: member,
+                    socialAccountSignedUp: launch.socialAccountSignedUp,
+                    failure: launch.failsRequests ? ApiError.server : nil,
+                    scenario: launch.scenario ?? .design
+                ),
+                tokenStore: KeychainStore(accessGroup: container?.keychainAccessGroup),
+                socialLogin: MockSocialLoginClient(),
+                launch: launch,
+                legalLinks: LegalLinks(infoDictionary: infoDictionary),
+                lastFamilyStore: launch.lastFamilyStore(appGroup: container?.appGroupID),
+                providerStore: UserDefaultsLoginProviderStore(suiteName: container?.appGroupID),
+                clock: clock,
+                session: SessionCounter()
+            )
+        #else
             #error("실제 ApiClient와 소셜 로그인(#41, #42, #44)을 붙이기 전에는 Release를 만들 수 없다")
         #endif
-        let member = launch.member.map { "member-\($0)" } ?? MockData.ID.taepung
-        let clock = launch.clock()
-        return AppDependencies(
-            api: MockApiClient(
-                clock: clock,
-                currentMemberId: member,
-                socialAccountSignedUp: launch.socialAccountSignedUp,
-                failure: launch.failsRequests ? ApiError.server : nil,
-                scenario: launch.scenario ?? .design
-            ),
-            tokenStore: KeychainStore(accessGroup: container?.keychainAccessGroup),
-            socialLogin: MockSocialLoginClient(),
-            launch: launch,
-            legalLinks: LegalLinks(infoDictionary: infoDictionary),
-            lastFamilyStore: launch.lastFamilyStore(appGroup: container?.appGroupID),
-            providerStore: UserDefaultsLoginProviderStore(suiteName: container?.appGroupID),
-            clock: clock,
-            session: SessionCounter()
-        )
     }
 }
 

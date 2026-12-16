@@ -217,23 +217,25 @@ private struct PrescriptionRow<Trailing: View>: View {
     }
 }
 
-#Preview("화이트") {
-    MedicationDetailPreview()
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    MedicationDetailPreview()
-        .preferredColorScheme(.dark)
-}
-
-private struct MedicationDetailPreview: View {
-    @State private var list = MedicationListViewModel.preview
-
-    var body: some View {
-        MedicationDetailScreen(
-            viewModel: MedicationDetailViewModel(medicationId: MockData.ID.heart, list: list),
-            list: list
-        )
+#if DEBUG
+    #Preview("화이트") {
+        MedicationDetailPreview()
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        MedicationDetailPreview()
+            .preferredColorScheme(.dark)
+    }
+
+    private struct MedicationDetailPreview: View {
+        @State private var list = MedicationListViewModel.preview
+
+        var body: some View {
+            MedicationDetailScreen(
+                viewModel: MedicationDetailViewModel(medicationId: MockData.ID.heart, list: list),
+                list: list
+            )
+        }
+    }
+#endif

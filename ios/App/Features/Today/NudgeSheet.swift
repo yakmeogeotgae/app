@@ -143,36 +143,38 @@ private struct NudgeRecipientRow: View {
     }
 }
 
-#Preview("화이트") {
-    NudgePreview()
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    NudgePreview()
-        .preferredColorScheme(.dark)
-}
-
-/// 시안(C2)의 심장약과, 6분이 남은 아빠
-private struct NudgePreview: View {
-    @State private var viewModel: TodayViewModel = {
-        let clock = FixedClock(MockData.designTime)
-        let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: [])
-        let repository = TodayRepository(api: MockApiClient(clock: clock, scenario: .nudgeWaiting))
-        return TodayViewModel(family: family, repository: repository, clock: clock)
-    }()
-
-    var body: some View {
-        AppColor.page
-            .ignoresSafeArea()
-            .appSheet(isPresented: .constant(viewModel.sheet != nil), handleSpacing: Space.s12) {
-                if let content = viewModel.sheet {
-                    DoseSheetView(content: content, viewModel: viewModel)
-                }
-            }
-            .task {
-                await viewModel.load()
-                viewModel.openNudge(MockData.ID.doseHeartPM)
-            }
+#if DEBUG
+    #Preview("화이트") {
+        NudgePreview()
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        NudgePreview()
+            .preferredColorScheme(.dark)
+    }
+
+    /// 시안(C2)의 심장약과, 6분이 남은 아빠
+    private struct NudgePreview: View {
+        @State private var viewModel: TodayViewModel = {
+            let clock = FixedClock(MockData.designTime)
+            let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: [])
+            let repository = TodayRepository(api: MockApiClient(clock: clock, scenario: .nudgeWaiting))
+            return TodayViewModel(family: family, repository: repository, clock: clock)
+        }()
+
+        var body: some View {
+            AppColor.page
+                .ignoresSafeArea()
+                .appSheet(isPresented: .constant(viewModel.sheet != nil), handleSpacing: Space.s12) {
+                    if let content = viewModel.sheet {
+                        DoseSheetView(content: content, viewModel: viewModel)
+                    }
+                }
+                .task {
+                    await viewModel.load()
+                    viewModel.openNudge(MockData.ID.doseHeartPM)
+                }
+        }
+    }
+#endif

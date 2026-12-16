@@ -79,22 +79,24 @@ private struct SuggestionChips: View {
     }
 }
 
-#Preview("화이트") {
-    FamilyNameScreen(viewModel: .preview, onBack: {})
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    FamilyNameScreen(viewModel: .preview, onBack: {})
-        .preferredColorScheme(.dark)
-}
-
-extension FamilyNameViewModel {
-    static var preview: FamilyNameViewModel {
-        FamilyNameViewModel(
-            family: FamilyRepository(api: MockApiClient(), lastFamilyStore: InMemoryLastFamilyStore()),
-            errorDelay: {},
-            onCreated: { _ in }
-        )
+#if DEBUG
+    #Preview("화이트") {
+        FamilyNameScreen(viewModel: .preview, onBack: {})
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        FamilyNameScreen(viewModel: .preview, onBack: {})
+            .preferredColorScheme(.dark)
+    }
+
+    extension FamilyNameViewModel {
+        static var preview: FamilyNameViewModel {
+            FamilyNameViewModel(
+                family: FamilyRepository(api: MockApiClient(), lastFamilyStore: InMemoryLastFamilyStore()),
+                errorDelay: {},
+                onCreated: { _ in }
+            )
+        }
+    }
+#endif

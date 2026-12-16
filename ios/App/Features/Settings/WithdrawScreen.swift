@@ -117,25 +117,27 @@ private struct ConfirmCheck: View {
     }
 }
 
-#Preview("화이트") {
-    WithdrawScreen(viewModel: .preview, onBack: {}, onCancel: {})
-        .toastHost(ToastCenter())
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    WithdrawScreen(viewModel: .preview, onBack: {}, onCancel: {})
-        .toastHost(ToastCenter())
-        .preferredColorScheme(.dark)
-}
-
-extension WithdrawViewModel {
-    static var preview: WithdrawViewModel {
-        WithdrawViewModel(
-            draft: WithdrawDraft(plan: WithdrawalPlan(choices: [])),
-            account: .preview,
-            onWithdrawn: { _ in },
-            onRestart: { _ in }
-        )
+#if DEBUG
+    #Preview("화이트") {
+        WithdrawScreen(viewModel: .preview, onBack: {}, onCancel: {})
+            .toastHost(ToastCenter())
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        WithdrawScreen(viewModel: .preview, onBack: {}, onCancel: {})
+            .toastHost(ToastCenter())
+            .preferredColorScheme(.dark)
+    }
+
+    extension WithdrawViewModel {
+        static var preview: WithdrawViewModel {
+            WithdrawViewModel(
+                draft: WithdrawDraft(plan: WithdrawalPlan(choices: [])),
+                account: .preview,
+                onWithdrawn: { _ in },
+                onRestart: { _ in }
+            )
+        }
+    }
+#endif

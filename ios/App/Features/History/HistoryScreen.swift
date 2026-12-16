@@ -174,25 +174,27 @@ private struct HistoryDayList: View {
     }
 }
 
-#Preview("화이트") {
-    HistoryScreen(viewModel: .preview, onFamilyTap: {})
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    HistoryScreen(viewModel: .preview, onFamilyTap: {})
-        .preferredColorScheme(.dark)
-}
-
-extension HistoryViewModel {
-    /// 프리뷰: 시안 시각의 콩이네
-    static var preview: HistoryViewModel {
-        let clock = FixedClock(MockData.designTime)
-        let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: [])
-        return HistoryViewModel(
-            family: family,
-            repository: HistoryRepository(api: MockApiClient(clock: clock)),
-            clock: clock
-        )
+#if DEBUG
+    #Preview("화이트") {
+        HistoryScreen(viewModel: .preview, onFamilyTap: {})
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        HistoryScreen(viewModel: .preview, onFamilyTap: {})
+            .preferredColorScheme(.dark)
+    }
+
+    extension HistoryViewModel {
+        /// 프리뷰: 시안 시각의 콩이네
+        static var preview: HistoryViewModel {
+            let clock = FixedClock(MockData.designTime)
+            let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: [])
+            return HistoryViewModel(
+                family: family,
+                repository: HistoryRepository(api: MockApiClient(clock: clock)),
+                clock: clock
+            )
+        }
+    }
+#endif

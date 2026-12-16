@@ -89,27 +89,29 @@ private struct TabScreen<FamilyTab: View>: View {
     }
 }
 
-#Preview("화이트") {
-    RootView(today: .preview, medication: .preview, history: .preview, onFamilyTap: {}) { Color.clear }
-        .toastHost(ToastCenter())
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    RootView(today: .preview, medication: .preview, history: .preview, onFamilyTap: {}) { Color.clear }
-        .toastHost(ToastCenter())
-        .preferredColorScheme(.dark)
-}
-
-private extension TodayViewModel {
-    /// 프리뷰: 시안 시각의 콩이네
-    static var preview: TodayViewModel {
-        let clock = FixedClock(MockData.designTime)
-        let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: [])
-        return TodayViewModel(
-            family: family,
-            repository: TodayRepository(api: MockApiClient(clock: clock)),
-            clock: clock
-        )
+#if DEBUG
+    #Preview("화이트") {
+        RootView(today: .preview, medication: .preview, history: .preview, onFamilyTap: {}) { Color.clear }
+            .toastHost(ToastCenter())
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        RootView(today: .preview, medication: .preview, history: .preview, onFamilyTap: {}) { Color.clear }
+            .toastHost(ToastCenter())
+            .preferredColorScheme(.dark)
+    }
+
+    private extension TodayViewModel {
+        /// 프리뷰: 시안 시각의 콩이네
+        static var preview: TodayViewModel {
+            let clock = FixedClock(MockData.designTime)
+            let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: [])
+            return TodayViewModel(
+                family: family,
+                repository: TodayRepository(api: MockApiClient(clock: clock)),
+                clock: clock
+            )
+        }
+    }
+#endif

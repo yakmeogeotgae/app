@@ -326,36 +326,38 @@ extension TodayDialog {
     }
 }
 
-#Preview("화이트") {
-    DoseSheetPreview()
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    DoseSheetPreview()
-        .preferredColorScheme(.dark)
-}
-
-/// 시안의 놓친 귀약(R0)에서 시작한다. 시트 안에서 건너뛰기 시트와 기록 시트로 넘어갈 수 있다.
-private struct DoseSheetPreview: View {
-    @State private var viewModel: TodayViewModel = {
-        let clock = FixedClock(MockData.designTime)
-        let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: [])
-        let repository = TodayRepository(api: MockApiClient(clock: clock))
-        return TodayViewModel(family: family, repository: repository, clock: clock)
-    }()
-
-    var body: some View {
-        AppColor.page
-            .ignoresSafeArea()
-            .appSheet(isPresented: .constant(viewModel.sheet != nil), handleSpacing: Space.s12) {
-                if let content = viewModel.sheet {
-                    DoseSheetView(content: content, viewModel: viewModel)
-                }
-            }
-            .task {
-                await viewModel.load()
-                viewModel.rowTapped(MockData.ID.doseEarDrop)
-            }
+#if DEBUG
+    #Preview("화이트") {
+        DoseSheetPreview()
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        DoseSheetPreview()
+            .preferredColorScheme(.dark)
+    }
+
+    /// 시안의 놓친 귀약(R0)에서 시작한다. 시트 안에서 건너뛰기 시트와 기록 시트로 넘어갈 수 있다.
+    private struct DoseSheetPreview: View {
+        @State private var viewModel: TodayViewModel = {
+            let clock = FixedClock(MockData.designTime)
+            let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: [])
+            let repository = TodayRepository(api: MockApiClient(clock: clock))
+            return TodayViewModel(family: family, repository: repository, clock: clock)
+        }()
+
+        var body: some View {
+            AppColor.page
+                .ignoresSafeArea()
+                .appSheet(isPresented: .constant(viewModel.sheet != nil), handleSpacing: Space.s12) {
+                    if let content = viewModel.sheet {
+                        DoseSheetView(content: content, viewModel: viewModel)
+                    }
+                }
+                .task {
+                    await viewModel.load()
+                    viewModel.rowTapped(MockData.ID.doseEarDrop)
+                }
+        }
+    }
+#endif

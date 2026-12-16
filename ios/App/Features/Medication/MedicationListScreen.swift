@@ -172,33 +172,35 @@ private struct MedicationRow: View {
     }
 }
 
-#Preview("화이트") {
-    MedicationListPreview()
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    MedicationListPreview()
-        .preferredColorScheme(.dark)
-}
-
-private struct MedicationListPreview: View {
-    @State private var viewModel = MedicationListViewModel.preview
-
-    var body: some View {
-        MedicationListScreen(viewModel: viewModel, onFamilyTap: {})
+#if DEBUG
+    #Preview("화이트") {
+        MedicationListPreview()
+            .preferredColorScheme(.light)
     }
-}
 
-extension MedicationListViewModel {
-    /// 프리뷰: 시안 시각의 콩이네
-    static var preview: MedicationListViewModel {
-        let clock = FixedClock(MockData.designTime)
-        return MedicationListViewModel(
-            familyId: MockData.ID.family,
-            familyName: "콩이네",
-            repository: MedicationRepository(api: MockApiClient(clock: clock)),
-            clock: clock
-        )
+    #Preview("다크") {
+        MedicationListPreview()
+            .preferredColorScheme(.dark)
     }
-}
+
+    private struct MedicationListPreview: View {
+        @State private var viewModel = MedicationListViewModel.preview
+
+        var body: some View {
+            MedicationListScreen(viewModel: viewModel, onFamilyTap: {})
+        }
+    }
+
+    extension MedicationListViewModel {
+        /// 프리뷰: 시안 시각의 콩이네
+        static var preview: MedicationListViewModel {
+            let clock = FixedClock(MockData.designTime)
+            return MedicationListViewModel(
+                familyId: MockData.ID.family,
+                familyName: "콩이네",
+                repository: MedicationRepository(api: MockApiClient(clock: clock)),
+                clock: clock
+            )
+        }
+    }
+#endif

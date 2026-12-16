@@ -86,21 +86,23 @@ enum SplashPop {
     }
 }
 
-#Preview("화이트") {
-    SplashScreen(viewModel: .preview, holds: true)
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    SplashScreen(viewModel: .preview, holds: true)
-        .preferredColorScheme(.dark)
-}
-
-extension SplashViewModel {
-    static var preview: SplashViewModel {
-        SplashViewModel(
-            auth: AuthRepository(api: MockApiClient(), tokenStore: InMemoryTokenStore()),
-            onFinish: { _ in }
-        )
+#if DEBUG
+    #Preview("화이트") {
+        SplashScreen(viewModel: .preview, holds: true)
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        SplashScreen(viewModel: .preview, holds: true)
+            .preferredColorScheme(.dark)
+    }
+
+    extension SplashViewModel {
+        static var preview: SplashViewModel {
+            SplashViewModel(
+                auth: AuthRepository(api: MockApiClient(), tokenStore: InMemoryTokenStore()),
+                onFinish: { _ in }
+            )
+        }
+    }
+#endif
