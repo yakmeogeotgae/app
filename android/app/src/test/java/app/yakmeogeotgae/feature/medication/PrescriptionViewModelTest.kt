@@ -509,7 +509,8 @@ class PrescriptionViewModelTest {
             assertEquals(2, change(-1))
             assertEquals(3, change(1))
             assertEquals(364, change(361))
-            assertEquals(365, change(1))
+            assertEquals(365, change(366 - 364))
+            assertEquals(364, change(-1))
             assertEquals(365, change(1))
         }
 

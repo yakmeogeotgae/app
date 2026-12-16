@@ -58,6 +58,22 @@ struct PrescriptionViewModelTests {
         #expect(list.snapshot?.prescription(MockData.ID.rxEarDrop)?.intervalStartDate == form.nextDoseDate)
     }
 
+    @Test("며칠마다의 일수는 2일과 365일 밖으로 가지 않는다 [#26 AC-3]")
+    func intervalLimit() async {
+        let form = await addForm(loadedList(), medication: MockData.ID.apoquel)
+
+        func change(_ delta: Int) -> Int {
+            form.changeInterval(by: delta)
+            return form.interval
+        }
+        #expect(change(-1) == 2)
+        #expect(change(1) == 3)
+        #expect(change(361) == 364)
+        #expect(change(366 - 364) == 365)
+        #expect(change(-1) == 364)
+        #expect(change(1) == 365)
+    }
+
     @Test("시작일을 뒤로 옮기면 앞선 끝나는 날을 비우고, 시각을 고치면 양은 남는다 [#26 AC-4, AC-6, AC-7]")
     func dates() async {
         let form = await addForm(loadedList(), medication: MockData.ID.apoquel)
