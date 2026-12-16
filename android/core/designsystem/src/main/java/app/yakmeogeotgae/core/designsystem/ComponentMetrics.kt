@@ -6,6 +6,7 @@
 package app.yakmeogeotgae.core.designsystem
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
 object ComponentSize {
@@ -32,6 +33,13 @@ object ComponentSize {
     val finishedTop = 52.dp // lint-ui: allow H4-AllDone 접힌 줄과 `오늘 약은 끝났어요` 사이
     val bottomCTA = 34.dp // lint-ui: allow 8절 BottomCTA 아래 (제스처 막대 자리 포함)
     val planeFlight = 96.dp // lint-ui: allow 12-motion M6 종이비행기가 가는 거리
+    val refreshMascot = 32.dp // lint-ui: allow 12-motion M10 (영상)
+    val refreshGap = 56.dp // lint-ui: allow 12-motion M10 새로고침 중에 목록을 내려 둔 자리
+    val skeletonAvatar = 44.dp // lint-ui: allow 12-motion M11 (영상) 줄 아바타 자리
+    val skeletonTitle = DpSize(120.dp, 14.dp) // lint-ui: allow 12-motion M11 (영상)
+    val skeletonSubtitle = DpSize(76.dp, 12.dp) // lint-ui: allow 12-motion M11 (영상)
+    val skeletonButton = DpSize(76.dp, 40.dp) // lint-ui: allow 12-motion M11 (영상)
+    val splashDot = 7.dp // lint-ui: allow 12-motion M13 (영상) 점 지름
     const val WAITING_ALPHA = 0.5f // C2 대기 중인 사람의 아바타
     val hairlineGap = 2.dp // lint-ui: allow 제목과 보조 줄 사이, 점선 둘레 (Space에 2가 없다)
     const val PROGRESS_TRACK_ALPHA = 0.3f // App-2-Home 진행바 바탕(흰색 30%)
@@ -61,4 +69,15 @@ object ComponentMotion {
     const val PAW_STAGGER = 100 // 12-motion 3절 발도장 두 개 차이 (ms)
     const val PAW_FADE = 600 // 12-motion 3절 발도장이 사라지는 시간 (ms)
     const val PAW_START_SCALE = 0.6f // 발도장이 찍힐 때의 시작 배율 (12-motion M13 팝의 시작 배율과 같게)
+    const val CHECK_DRAW = 300 // 12-motion M1 ③ 체크 선 그리기 (ms)
+    const val CODE_POP_SCALE = 0.8f // 12-motion M12 글자가 0.8→1배
+    const val CODE_POP = 120 // 12-motion M12 (ms)
+    const val CODE_ERROR_HOLD = 600L // 12-motion M12 틀린 코드를 보이는 시간 (ms)
+    const val REFRESH_DONE = 1_000L // 12-motion M10 `방금 새로 불러왔어요` (ms)
+    const val REFRESH_SWAY = 8f // 12-motion M10 마스코트 ±8°
+    const val SKELETON_PULSE = 1_200 // 12-motion M11 깜빡임 주기 (ms)
+    const val SKELETON_DIM = 0.4f // 12-motion M11 옅어진 뼈대의 불투명도
+    const val CONTENT_FADE = 250 // 12-motion M11 내용이 오면 페이드 (ms)
+    const val SPLASH_DOT_PERIOD = 900 // 12-motion M13 점 세 개가 한 바퀴 도는 시간(영상, ms)
+    const val SPLASH_DOT_DIM = 0.4f // M13 영상의 옅은 점
 }

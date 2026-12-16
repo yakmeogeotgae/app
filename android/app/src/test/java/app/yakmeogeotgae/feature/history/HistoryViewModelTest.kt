@@ -7,6 +7,7 @@ import app.yakmeogeotgae.core.data.api.MockData
 import app.yakmeogeotgae.core.data.history.HistoryRepository
 import app.yakmeogeotgae.core.designsystem.MemberIcon
 import app.yakmeogeotgae.core.designsystem.component.DoseRowState
+import app.yakmeogeotgae.core.designsystem.component.MascotRefreshState
 import app.yakmeogeotgae.core.domain.model.Dose
 import app.yakmeogeotgae.core.domain.model.DoseMark
 import app.yakmeogeotgae.core.domain.model.Family
@@ -395,5 +396,45 @@ class HistoryViewModelTest {
                     ).timeText,
                 )
             }
+        }
+
+    @Test
+    fun `당겨서 새로고침이 성공하면 1초 동안 알리고 돌아온다 (#40 AC-2)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+
+            act(viewModel, HistoryAction.Refresh)
+            assertEquals(MascotRefreshState.DONE, viewModel.state.value.refresh)
+
+            testScheduler.advanceTimeBy(999)
+            testScheduler.runCurrent()
+            assertEquals(MascotRefreshState.DONE, viewModel.state.value.refresh)
+            testScheduler.advanceTimeBy(1)
+            testScheduler.runCurrent()
+            assertEquals(MascotRefreshState.IDLE, viewModel.state.value.refresh)
+        }
+
+    @Test
+    fun `화면을 떠나면 새로고침 표시를 거둔다 (#40 AC-2)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            viewModel.onAction(HistoryAction.Refresh)
+            testScheduler.runCurrent()
+
+            viewModel.onAction(HistoryAction.Stop)
+
+            assertEquals(MascotRefreshState.IDLE, viewModel.state.value.refresh)
+        }
+
+    @Test
+    fun `당겨서 새로고침이 실패하면 보던 화면을 두고 바로 돌아온다 (#40 AC-3)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            api.failure = IOException()
+
+            act(viewModel, HistoryAction.Refresh)
+
+            assertEquals(MascotRefreshState.IDLE, viewModel.state.value.refresh)
+            assertEquals(HistoryPhase.LOADED, viewModel.state.value.phase)
         }
 }

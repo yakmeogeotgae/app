@@ -12,6 +12,7 @@ import app.yakmeogeotgae.core.data.today.TodaySnapshot
 import app.yakmeogeotgae.core.designsystem.MascotMood
 import app.yakmeogeotgae.core.designsystem.component.DoseRowEffectKind
 import app.yakmeogeotgae.core.designsystem.component.DoseRowState
+import app.yakmeogeotgae.core.designsystem.component.MascotRefreshState
 import app.yakmeogeotgae.core.domain.model.Dose
 import app.yakmeogeotgae.core.domain.model.DoseRecordKind
 import app.yakmeogeotgae.core.domain.model.Family
@@ -36,6 +37,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -803,4 +805,46 @@ class TodayViewModelTest {
     private companion object {
         const val FIFTY_MINUTES_MS = 50L * 60 * 1000
     }
+
+    @Test
+    fun `당겨서 새로고침이 성공하면 1초 동안 알리고 돌아온다 (#40 AC-2)`() =
+        runTest(dispatcher) {
+            val (viewModel, _) = scripted()
+
+            viewModel.onAction(TodayAction.Refresh)
+            testScheduler.runCurrent()
+            assertEquals(MascotRefreshState.DONE, viewModel.state.value.refresh)
+
+            testScheduler.advanceTimeBy(999)
+            testScheduler.runCurrent()
+            assertEquals(MascotRefreshState.DONE, viewModel.state.value.refresh)
+            testScheduler.advanceTimeBy(1)
+            testScheduler.runCurrent()
+            assertEquals(MascotRefreshState.IDLE, viewModel.state.value.refresh)
+        }
+
+    @Test
+    fun `화면을 떠나면 새로고침 표시를 거둔다 (#40 AC-2)`() =
+        runTest(dispatcher) {
+            val (viewModel, _) = scripted()
+            viewModel.onAction(TodayAction.Refresh)
+            testScheduler.runCurrent()
+
+            viewModel.onAction(TodayAction.Stop)
+
+            assertEquals(MascotRefreshState.IDLE, viewModel.state.value.refresh)
+        }
+
+    @Test
+    fun `당겨서 새로고침이 실패하면 보던 목록을 두고 바로 돌아온다 (#40 AC-3)`() =
+        runTest(dispatcher) {
+            val (viewModel, api) = scripted()
+            api.readError = IOException()
+
+            viewModel.onAction(TodayAction.Refresh)
+            testScheduler.runCurrent()
+
+            assertEquals(MascotRefreshState.IDLE, viewModel.state.value.refresh)
+            assertEquals(TodayPhase.LOADED, viewModel.state.value.phase)
+        }
 }

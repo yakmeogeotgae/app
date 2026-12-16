@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 부품 안의 고정 문구. 키 이름은 iOS YakDesign Localizable.xcstrings와 같다(architecture.md). -->
 <resources>
+    <string name="refresh_done">방금 새로 불러왔어요</string>
     <string name="dose_give">먹였어요</string>
     <string name="dose_nudge">잔소리</string>
     <string name="dose_wait_from">%1$s부터</string>

@@ -1,6 +1,7 @@
 package app.yakmeogeotgae.feature.today
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -40,6 +41,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import app.yakmeogeotgae.R
 import app.yakmeogeotgae.core.designsystem.AppIcons
 import app.yakmeogeotgae.core.designsystem.AppType
+import app.yakmeogeotgae.core.designsystem.ComponentMotion
 import app.yakmeogeotgae.core.designsystem.ComponentSize
 import app.yakmeogeotgae.core.designsystem.Haptic
 import app.yakmeogeotgae.core.designsystem.MascotMood
@@ -56,6 +58,8 @@ import app.yakmeogeotgae.core.designsystem.component.EmptyState
 import app.yakmeogeotgae.core.designsystem.component.FullScreenError
 import app.yakmeogeotgae.core.designsystem.component.InfoBanner
 import app.yakmeogeotgae.core.designsystem.component.InfoBannerKind
+import app.yakmeogeotgae.core.designsystem.component.MascotRefresh
+import app.yakmeogeotgae.core.designsystem.component.SkeletonList
 import app.yakmeogeotgae.core.designsystem.component.StatusBadge
 import app.yakmeogeotgae.core.designsystem.component.StatusBadgeKind
 import app.yakmeogeotgae.core.designsystem.component.TimeHeader
@@ -104,20 +108,59 @@ private fun TodayContentView(
 ) {
     val colors = YakTheme.colors
     Box(modifier.fillMaxSize().background(colors.page).testTag("TodayScreen")) {
-        val content = state.content
-        when {
-            state.phase == TodayPhase.FAILED ->
-                FullScreenError(
-                    title = stringResource(R.string.today_error_title),
-                    message = stringResource(R.string.today_error_message),
-                    retryTitle = stringResource(R.string.common_retry),
-                    onRetry = { onAction(TodayAction.RetryLoad) },
-                )
-            // 가족을 바꾸면 접힌 줄의 펼침 같은 화면 상태를 처음으로 돌린다(spec #21 "AI가 정한 것").
-            state.phase == TodayPhase.LOADED && content != null ->
-                key(state.familyId) { TodayLoaded(state, content, onAction, onFamilyTap, onAddMedication, onRegisterPet) }
+        // 화이트는 상태 바 뒤가 코랄이라 밝은 아이콘이다. 뼈대와 내용이 겹치는 동안 되돌리지 않게 Crossfade 밖에 하나만 둔다.
+        if (!colors.isDark && state.phase != TodayPhase.FAILED) StatusBarIcons(light = true)
+        // M11: 뼈대에서 내용으로 0.25초 페이드
+        Crossfade(
+            targetState = state.phase,
+            animationSpec = Motion.resolve(Motion.enter(ComponentMotion.CONTENT_FADE), rememberReduceMotion()),
+            label = "todayPhase",
+        ) { phase ->
+            val content = state.content
+            when {
+                phase == TodayPhase.FAILED ->
+                    FullScreenError(
+                        title = stringResource(R.string.today_error_title),
+                        message = stringResource(R.string.today_error_message),
+                        retryTitle = stringResource(R.string.common_retry),
+                        onRetry = { onAction(TodayAction.RetryLoad) },
+                    )
+                // 가족을 바꾸면 접힌 줄의 펼침 같은 화면 상태를 처음으로 돌린다(spec #21 "AI가 정한 것").
+                phase == TodayPhase.LOADED && content != null ->
+                    key(state.familyId) { TodayLoaded(state, content, onAction, onFamilyTap, onAddMedication, onRegisterPet) }
+                phase == TodayPhase.LOADING -> TodayLoading(state.familyName, onFamilyTap)
+            }
         }
     }
+}
+
+/** 처음 불러오는 화면(M11). 머리 영역은 가족 이름만 두고 아래에 뼈대를 보인다. */
+@Composable
+private fun TodayLoading(
+    familyName: String,
+    onFamilyTap: () -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        TodayHeaderArea {
+            TodayHeader(
+                familyName = familyName,
+                dateText = " ",
+                countText = " ",
+                statusText = " ",
+                progress = 0f,
+                mood = MascotMood.Happy,
+                onFamilyTap = onFamilyTap,
+                familyHint = stringResource(R.string.family_switch_open_hint),
+            )
+        }
+        SkeletonList()
+    }
+}
+
+@Composable
+private fun TodayHeaderArea(header: @Composable () -> Unit) {
+    val colors = YakTheme.colors
+    Box(Modifier.background(if (colors.isDark) colors.page else colors.accent).statusBarsPadding()) { header() }
 }
 
 /** 불러온 뒤의 화면. 머리 영역은 그대로 두고 아래 목록이 스크롤된다. */
@@ -130,11 +173,8 @@ private fun TodayLoaded(
     onAddMedication: () -> Unit,
     onRegisterPet: () -> Unit,
 ) {
-    val colors = YakTheme.colors
-    // 화이트는 상태 바 뒤가 코랄이라 밝은 아이콘이다.
-    if (!colors.isDark) StatusBarIcons(light = true)
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.background(if (colors.isDark) colors.page else colors.accent).statusBarsPadding()) {
+        TodayHeaderArea {
             TodayHeader(
                 familyName = state.familyName,
                 dateText = content.header.dateText,
@@ -146,7 +186,9 @@ private fun TodayLoaded(
                 familyHint = stringResource(R.string.family_switch_open_hint),
             )
         }
-        TodayList(state, content, onAction, onAddMedication, onRegisterPet)
+        MascotRefresh(state.refresh, { onAction(TodayAction.Refresh) }) {
+            TodayList(state, content, onAction, onAddMedication, onRegisterPet)
+        }
     }
 }
 
@@ -243,7 +285,11 @@ private fun MissedBanner(
     AnimatedVisibility(
         visible = banner != null,
         enter = if (reduceMotion) fadeIn(fade) else fadeIn(fade) + expandVertically(Motion.enter(Motion.NORMAL)),
-        exit = if (reduceMotion) fadeOut(fade) else fadeOut(fade) + shrinkVertically(Motion.exit()),
+        // 접힐 때는 0.2초(12-motion "배너")
+        exit =
+            fadeOut(Motion.resolve(Motion.exit(), reduceMotion)).let {
+                if (reduceMotion) it else it + shrinkVertically(Motion.exit())
+            },
     ) {
         InfoBanner(
             text = shown.orEmpty(),

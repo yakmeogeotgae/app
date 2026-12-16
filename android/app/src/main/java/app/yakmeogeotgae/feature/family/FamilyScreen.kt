@@ -1,6 +1,7 @@
 package app.yakmeogeotgae.feature.family
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -47,7 +48,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.yakmeogeotgae.R
 import app.yakmeogeotgae.core.designsystem.AppIcons
 import app.yakmeogeotgae.core.designsystem.AppType
+import app.yakmeogeotgae.core.designsystem.ComponentMotion
 import app.yakmeogeotgae.core.designsystem.MemberIcon
+import app.yakmeogeotgae.core.designsystem.Motion
 import app.yakmeogeotgae.core.designsystem.PetIcon
 import app.yakmeogeotgae.core.designsystem.Radius
 import app.yakmeogeotgae.core.designsystem.Sizes
@@ -61,11 +64,14 @@ import app.yakmeogeotgae.core.designsystem.component.EmptyState
 import app.yakmeogeotgae.core.designsystem.component.FullScreenError
 import app.yakmeogeotgae.core.designsystem.component.ListRow
 import app.yakmeogeotgae.core.designsystem.component.LocalToastState
+import app.yakmeogeotgae.core.designsystem.component.MascotRefresh
 import app.yakmeogeotgae.core.designsystem.component.MemberAvatar
 import app.yakmeogeotgae.core.designsystem.component.PetAvatar
+import app.yakmeogeotgae.core.designsystem.component.SkeletonList
 import app.yakmeogeotgae.core.designsystem.component.StatusBadge
 import app.yakmeogeotgae.core.designsystem.component.StatusBadgeKind
 import app.yakmeogeotgae.core.designsystem.pressScale
+import app.yakmeogeotgae.core.designsystem.rememberReduceMotion
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.model.FamilyMember
 import app.yakmeogeotgae.core.domain.model.PetSpecies
@@ -187,18 +193,26 @@ fun FamilyContent(
             .testTag("FamilyScreen"),
     ) {
         FamilyHeader(name = state.familyName, onFamilyTap = onFamilyTap, onSettings = onSettings)
-        when (state.loadState) {
-            LoadState.LOADING -> Spacer(Modifier.weight(1f))
-            LoadState.FAILED ->
-                FullScreenError(
-                    title = stringResource(R.string.load_failed_title),
-                    message = stringResource(R.string.load_failed_message),
-                    retryTitle = stringResource(R.string.common_retry),
-                    onRetry = { onAction(FamilyAction.Load) },
-                    modifier = Modifier.weight(1f),
-                )
-            LoadState.LOADED ->
-                FamilyLoaded(state, onAction, onBlocked, onRename, onPetRegister, onPet, onStarPets, Modifier.weight(1f))
+        Crossfade(
+            targetState = state.loadState,
+            modifier = Modifier.weight(1f),
+            animationSpec = Motion.resolve(Motion.enter(ComponentMotion.CONTENT_FADE), rememberReduceMotion()),
+            label = "familyPhase",
+        ) { loadState ->
+            when (loadState) {
+                LoadState.LOADING -> SkeletonList()
+                LoadState.FAILED ->
+                    FullScreenError(
+                        title = stringResource(R.string.load_failed_title),
+                        message = stringResource(R.string.load_failed_message),
+                        retryTitle = stringResource(R.string.common_retry),
+                        onRetry = { onAction(FamilyAction.Load) },
+                    )
+                LoadState.LOADED ->
+                    MascotRefresh(state.refresh, { onAction(FamilyAction.Refresh) }) {
+                        FamilyLoaded(state, onAction, onBlocked, onRename, onPetRegister, onPet, onStarPets, Modifier.fillMaxSize())
+                    }
+            }
         }
     }
 }

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.data.family.FamilyOverview
 import app.yakmeogeotgae.core.data.family.FamilyRepository
+import app.yakmeogeotgae.core.designsystem.component.MascotRefreshState
 import app.yakmeogeotgae.core.domain.Josa
 import app.yakmeogeotgae.core.domain.family.InviteCountdown
 import app.yakmeogeotgae.core.domain.family.InviteRemaining
@@ -20,6 +21,7 @@ import app.yakmeogeotgae.launch.LaunchDialog
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import app.yakmeogeotgae.launch.LaunchScreen
 import app.yakmeogeotgae.platform.InviteSender
+import app.yakmeogeotgae.runRefresh
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -191,6 +193,8 @@ data class FamilyUiState(
     val menu: MemberMenuItem? = null,
     val dialog: FamilyDialog? = null,
     val toast: FamilyTabToast? = null,
+    /** 당겨서 새로고침(M10) */
+    val refresh: MascotRefreshState = MascotRefreshState.IDLE,
 ) {
     /** 가족 이름과 닉네임을 로그에 남기지 않는다. */
     override fun toString(): String = "FamilyUiState(load=$loadState, leader=$isLeader, invite=$invite, dialog=$dialog)"
@@ -199,6 +203,9 @@ data class FamilyUiState(
 sealed interface FamilyAction {
     /** 탭을 열 때, 앱이 앞으로 올 때, 다른 화면에서 돌아올 때, 다시 시도(AC-23, AC-24) */
     data object Load : FamilyAction
+
+    /** 목록을 당김(M10) */
+    data object Refresh : FamilyAction
 
     data object CreateInvite : FamilyAction
 
@@ -277,6 +284,7 @@ class FamilyViewModel
         private var familyName = family.name
         private var overview: FamilyOverview? = null
         private var loadJob: Job? = null
+        private var pullJob: Job? = null
         private var countdownJob: Job? = null
         private var lastAction: LastAction? = null
         private var nextToastId = 0L
@@ -306,6 +314,7 @@ class FamilyViewModel
         fun onAction(action: FamilyAction) {
             when (action) {
                 FamilyAction.Load -> load()
+                FamilyAction.Refresh -> pull()
                 FamilyAction.CreateInvite -> createInvite()
                 FamilyAction.RequestDelete -> requestDelete()
                 is FamilyAction.FamilyRenamed -> {
@@ -333,15 +342,26 @@ class FamilyViewModel
             loadJob = viewModelScope.launch { reload() }
         }
 
-        private suspend fun reload() {
+        /** 당겨서 새로고침. 이미 하고 있으면 무시한다. */
+        private fun pull() {
+            if (pullJob?.isActive == true) return
+            pullJob =
+                viewModelScope.launch {
+                    runRefresh({ state -> _state.update { it.copy(refresh = state) } }, ::reload)
+                }
+        }
+
+        private suspend fun reload(): Boolean {
             try {
                 val loaded = repository.overview(family.id, FamilyCalendar.date(clock.instant()))
                 show(loaded)
                 _state.update { it.copy(loadState = LoadState.LOADED) }
                 showInvite(loaded.invite)
                 performLaunchAction()
+                return true
             } catch (e: AppError) {
                 if (overview == null) _state.update { it.copy(loadState = LoadState.FAILED) }
+                return false
             }
         }
 

@@ -1,6 +1,12 @@
 package app.yakmeogeotgae.core.designsystem.component
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import app.yakmeogeotgae.core.designsystem.AppColors
 import app.yakmeogeotgae.core.designsystem.AppShapes
 import app.yakmeogeotgae.core.designsystem.AppType
+import app.yakmeogeotgae.core.designsystem.ComponentMotion
 import app.yakmeogeotgae.core.designsystem.Haptic
 import app.yakmeogeotgae.core.designsystem.Motion
 import app.yakmeogeotgae.core.designsystem.Sizes
@@ -85,6 +92,17 @@ object CodeFilter {
 /** 흔들지 정한다. 동작 줄이기면 흔들지 않는다(M12). */
 object ShakeRule {
     fun plays(reduceMotion: Boolean): Boolean = !reduceMotion
+}
+
+/** 초대 코드 글자가 들어오는 모양(M12). 동작 줄이기면 페이드만 한다. */
+internal enum class CodePop {
+    SCALE,
+    FADE,
+    ;
+
+    companion object {
+        fun of(reduceMotion: Boolean): CodePop = if (reduceMotion) FADE else SCALE
+    }
 }
 
 /** 초대 코드 칸 하나의 테두리 (14-components 6절, M12). 오류면 miss, 지금 칸이면 accent, 아니면 없음. */
@@ -201,12 +219,28 @@ fun CodeInput(
                             .then(if (border != null) Modifier.border(Strokes.outline, border, AppShapes.field) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = code.getOrNull(index)?.toString() ?: "",
-                        style = AppType.code,
-                        color = if (isLocked) colors.sub else colors.text,
-                        textAlign = TextAlign.Center,
-                    )
+                    // M12: 채운 글자는 0.12초에 0.8→1배로 들어온다. 동작 줄이기면 페이드만 한다
+                    AnimatedContent(
+                        targetState = code.getOrNull(index)?.toString() ?: "",
+                        transitionSpec = {
+                            val fade = Motion.resolve(Motion.enter<Float>(ComponentMotion.CODE_POP), reduceMotion)
+                            val enter =
+                                when (CodePop.of(reduceMotion)) {
+                                    CodePop.FADE -> fadeIn(fade)
+                                    CodePop.SCALE -> fadeIn(fade) + scaleIn(fade, initialScale = ComponentMotion.CODE_POP_SCALE)
+                                }
+                            (enter togetherWith ExitTransition.None).using(SizeTransform(clip = false))
+                        },
+                        contentAlignment = Alignment.Center,
+                        label = "codeCell",
+                    ) { character ->
+                        Text(
+                            text = character,
+                            style = AppType.code,
+                            color = if (isLocked) colors.sub else colors.text,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
         }

@@ -11,6 +11,7 @@ import app.yakmeogeotgae.core.designsystem.ComponentMotion
 import app.yakmeogeotgae.core.designsystem.Motion
 import app.yakmeogeotgae.core.designsystem.component.DoseRowEffectKind
 import app.yakmeogeotgae.core.designsystem.component.FieldCounter
+import app.yakmeogeotgae.core.designsystem.component.MascotRefreshState
 import app.yakmeogeotgae.core.domain.DoseRowTiming
 import app.yakmeogeotgae.core.domain.TimeRules
 import app.yakmeogeotgae.core.domain.model.Dose
@@ -19,6 +20,7 @@ import app.yakmeogeotgae.core.domain.model.DoseRecordKind
 import app.yakmeogeotgae.core.domain.model.DoseStatus
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.time.KoreanTime
+import app.yakmeogeotgae.runRefresh
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -109,6 +111,8 @@ data class TodayUiState(
     val nudge: NudgeUiState? = null,
     /** 잔소리를 서버가 받을 때마다 커진다. 화면이 햅틱을 한 번 울린다(M6) */
     val nudgeSent: Int? = null,
+    /** 당겨서 새로고침(M10) */
+    val refresh: MascotRefreshState = MascotRefreshState.IDLE,
 ) {
     val canConfirmSkip: Boolean get() = !FieldCounter.of(skipReason, SKIP_REASON_LIMIT).isOver
 }
@@ -137,6 +141,9 @@ sealed interface TodayAction {
     data object Close : TodayAction
 
     data object RetryLoad : TodayAction
+
+    /** 목록을 당김(M10) */
+    data object Refresh : TodayAction
 
     data class Give(
         val doseId: String,
@@ -263,6 +270,7 @@ class TodayViewModel
 
         private var session: Session? = null
         private var refreshJob: Job? = null
+        private var pullJob: Job? = null
         private var eventId = 0
 
         fun onAction(action: TodayAction) {
@@ -270,6 +278,7 @@ class TodayViewModel
             if (action == TodayAction.Close) return close()
             if (action == TodayAction.Stop) {
                 refreshJob?.cancel()
+                stopPull()
                 return
             }
             if (action is TodayAction.ToastShown) {
@@ -280,6 +289,7 @@ class TodayViewModel
             when (action) {
                 TodayAction.Start -> start(current)
                 TodayAction.RetryLoad -> viewModelScope.launch { load(current) }
+                TodayAction.Refresh -> pull(current)
                 is TodayAction.Give -> give(current, action.doseId)
                 is TodayAction.Undo -> viewModelScope.launch { undo(current, action.doseId) }
                 is TodayAction.RetryRecord ->
@@ -315,6 +325,7 @@ class TodayViewModel
                 return
             }
             refreshJob?.cancel()
+            stopPull()
             current?.recentJob?.cancel()
             current?.countDownJob?.cancel()
             session = Session(family)
@@ -325,10 +336,25 @@ class TodayViewModel
         /** 로그인한 화면을 벗어남. 다시 들어오면 처음부터 불러온다 */
         private fun close() {
             refreshJob?.cancel()
+            stopPull()
             session?.recentJob?.cancel()
             session?.countDownJob?.cancel()
             session = null
             _state.update { TodayUiState() }
+        }
+
+        /** 당겨서 새로고침. 이미 하고 있으면 무시한다. */
+        private fun pull(current: Session) {
+            if (pullJob?.isActive == true) return
+            pullJob =
+                viewModelScope.launch {
+                    runRefresh({ state -> _state.update { it.copy(refresh = state) } }) { load(current) }
+                }
+        }
+
+        private fun stopPull() {
+            pullJob?.cancel()
+            _state.update { it.copy(refresh = MascotRefreshState.IDLE) }
         }
 
         private fun start(current: Session) {
@@ -355,12 +381,12 @@ class TodayViewModel
 
         /** 서버 값으로 다시 그린다. 실패하면 처음이면 오류 화면, 아니면 보던 목록을 둔다(AC-27). */
         @Suppress("SwallowedException")
-        private suspend fun load(current: Session) {
+        private suspend fun load(current: Session): Boolean {
             val token = ++current.loadToken
             val startOrder = current.saveOrder
             try {
                 var loaded = repository.load(current.family, clock.instant())
-                if (token != current.loadToken) return
+                if (token != current.loadToken) return false
                 // 불러오는 사이에 받은 기록 결과는 읽은 값보다 새것이다. 그 전의 결과는 읽은 값에 들어 있다(리뷰 #21).
                 current.saved.values
                     .filter { it.second > startOrder }
@@ -369,12 +395,15 @@ class TodayViewModel
                 current.snapshot = loaded
                 current.phase = TodayPhase.LOADED
             } catch (error: AppError) {
-                if (token != current.loadToken) return
+                if (token != current.loadToken) return false
                 // 다시 불러오기가 실패하면 보던 목록을 다시 그리지 않고 그대로 둔다(AC-27).
-                if (current.snapshot != null) return
+                if (current.snapshot != null) return false
                 current.phase = TodayPhase.FAILED
+                render(current)
+                return false
             }
             render(current)
+            return true
         }
 
         /** 확인 없이 바로 기록한다(AC-11). 요청이 진행 중이거나 기록이 있거나 기록할 수 없는 때면 무시한다(AC-13). */
