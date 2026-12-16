@@ -6,8 +6,17 @@
 package app.yakmeogeotgae.core.designsystem
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+
+/** 마스코트 바닥 그림자. 크기는 그림 틀에 대한 비율이다(B1, H1-Splash 시안에서 잼, #62) */
+object ComponentMascot {
+    const val SHADOW_WIDTH = 0.6f // 틀 120에 72
+    const val SHADOW_HEIGHT = 8f / 120f
+    const val SHADOW_OFFSET = 0.375f // 틀 가운데에서 45/120 아래
+    val shadow = Color.Black.copy(alpha = 0.07f)
+}
 
 object ComponentSize {
     val badgeIcon = 12.dp // lint-ui: allow 5절 배지 아이콘

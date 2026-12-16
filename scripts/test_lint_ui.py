@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/lint_ui.py의 '목 API', '화면의 문자열 조합', '화면의 Task', '프리뷰' 검사 사례. 사용: python3 scripts/test_lint_ui.py"""
+"""scripts/lint_ui.py의 '목 API', '화면의 문자열 조합', '화면의 Task', '프리뷰', '마스코트' 검사 사례. 사용: python3 scripts/test_lint_ui.py"""
 import tempfile
 import unittest
 from pathlib import Path
@@ -191,6 +191,64 @@ class PreviewTests(unittest.TestCase):
     def test_allow_comment_needs_reason(self):
         self.assertEqual(self.found(self.PART, "// lint-ui: allow 화면 이동만 한다\n" + self.VIEW), [])
         self.assertEqual(self.found(self.PART, "// lint-ui: allow\n" + self.VIEW), [2])
+
+
+class MascotTests(unittest.TestCase):
+    RULES = ("마스코트 그림", "마스코트 크기")
+
+    def found(self, name, source):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / name
+            path.parent.mkdir(parents=True)
+            path.write_text(source, encoding="utf-8")
+            return [(line, rule) for line, rule, _ in check(path) if rule in self.RULES]
+
+    def test_direct_image_use_fails(self):
+        cases = {
+            "ios/App/Features/A/AScreen.swift": ('Image("mascot_happy")', "Image(.mascotSadSticker)",
+                                                 "UIImage(resource: .mascotCheer)"),
+            "ios/YakKit/Sources/YakDesign/Components/A.swift": ('Image("mascot_\\(mood.rawValue)")',),
+            "android/app/src/main/java/app/A.kt": ("painterResource(R.drawable.mascot_happy)",
+                                                   "painterResource(mood.drawable(true))",
+                                                   "painterResource(it.drawable(false))", "face.drawable()",
+                                                   "MascotMood.Sad.drawable()"),
+            "android/app/src/main/res/values/themes.xml": ('<item name="a">@drawable/mascot_happy</item>',),
+        }
+        for name, sources in cases.items():
+            for source in sources:
+                self.assertEqual(self.found(name, source + "\n"), [(1, "마스코트 그림")], source)
+
+    def test_component_and_token_files_pass(self):
+        for name in ("ios/YakKit/Sources/YakDesign/Components/Mascot.swift",
+                     "ios/YakKit/Sources/YakDesign/Tokens/AppImage.swift"):
+            self.assertEqual(self.found(name, 'Image("mascot_happy")\n'), [], name)
+        for name in ("android/core/designsystem/src/main/java/app/component/Mascot.kt",
+                     "android/core/designsystem/src/main/java/app/AppImages.kt"):
+            self.assertEqual(self.found(name, "R.drawable.mascot_happy\n"), [], name)
+
+    def test_screen_named_mascot_fails(self):
+        self.assertEqual(self.found("ios/App/Features/A/Mascot.swift", 'Image("mascot_happy")\n'),
+                         [(1, "마스코트 그림")])
+
+    def test_literal_size_fails(self):
+        screen = "ios/App/Features/A/AScreen.swift"
+        self.assertEqual(self.found(screen, "Mascot(.happy, size: 100)\n"), [(1, "마스코트 크기")])
+        self.assertEqual(self.found(screen, "Mascot(\n    mood(for: a),\n    size: 90\n)\n"), [(1, "마스코트 크기")])
+        self.assertEqual(self.found(screen, "Mascot(.happy, size: compact ? 64 : 110)\n"), [(1, "마스코트 크기")])
+        self.assertEqual(self.found(screen, "Mascot(.happy, size: Size.mascotError)\n"), [])
+        self.assertEqual(self.found(screen, "Mascot(.happy, size: Space.s28, shadow: false).padding(8)\n"), [])
+
+    def test_kotlin_literal_size_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "A.kt"
+            path.write_text("Mascot(MascotMood.Happy, size = 100.dp)\n", encoding="utf-8")
+            self.assertEqual([rule for _, rule, _ in check(path)], ["직접 쓴 크기"])
+
+    def test_component_use_comment_and_allow_pass(self):
+        screen = "ios/App/Features/A/AScreen.swift"
+        for source in ("Mascot(.happy, size: Size.mascotEmpty)", "kind == .mascot ? .paw : .mascot",
+                       '// Image("mascot_happy")', 'Image("mascot_happy") // lint-ui: allow 이유'):
+            self.assertEqual(self.found(screen, source + "\n"), [], source)
 
 
 if __name__ == "__main__":

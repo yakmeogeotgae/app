@@ -258,6 +258,30 @@ def missing_preview(path, lines):
     return [(view + 1, "프리뷰", "화면과 부품에는 화이트·다크 `#Preview`를 둔다")]
 
 
+# 마스코트 그림은 `Mascot` 부품만 쓴다(#62). 크기와 바닥 그림자를 한곳에서 정한다.
+MASCOT_IMAGE = re.compile(r'"mascot_|\.mascot(Happy|Cheer|Sleep|Sad|Worry)\w*|R\.drawable\.mascot_|@drawable/mascot_'
+                          r"|\.drawable\(")  # `drawable()` 함수는 `MascotMood`에만 있다
+MASCOT_PART = re.compile(r"(YakDesign/Components/Mascot\.swift|core/designsystem/src/main/.*/component/Mascot\.kt)$")
+MASCOT_CALL = re.compile(r"(?<![\w.])Mascot\(")
+# `size:` 인자(다음 쉼표까지) 안의 숫자. 삼항 연산자의 숫자도 잡는다
+LITERAL_SIZE = re.compile(r"\bsize:[^,]*?(?<![\w.])\d")
+
+
+def mascot_uses(path, lines):
+    if path.suffix not in (".swift", ".kt", ".xml") or path.name in TOKEN_FILES or is_test(path) \
+            or MASCOT_PART.search(path.as_posix()):
+        return []
+    code = [strip_comment(line, path.suffix) for line in lines]
+    found = [(index + 1, "마스코트 그림", "`Mascot` 부품을 쓴다(14-components.md 9절)")
+             for index, line in enumerate(code) if MASCOT_IMAGE.search(line)]
+    if path.suffix == ".swift":  # Kotlin의 `.dp` 숫자는 '직접 쓴 크기'가 잡는다
+        whole = "\n".join(code)
+        found += [(whole.count("\n", 0, match.start()) + 1, "마스코트 크기", "`Mascot`의 크기는 토큰으로 준다")
+                  for match in MASCOT_CALL.finditer(whole)
+                  if LITERAL_SIZE.search(call_body(whole, match.end()))]
+    return [f for f in found if not (ALLOW.search(lines[f[0] - 1]) or (f[0] > 1 and ALLOW.search(lines[f[0] - 2])))]
+
+
 def check(path):
     rules = rules_for(path)
     emoji = path.suffix in (".swift", ".kt", ".xml", ".xcstrings", ".strings") and not is_test(path)
@@ -282,6 +306,7 @@ def check(path):
     if rules is SWIFT:
         found.extend(date_pickers_without_time_zone(lines))
     found.extend(release_mocks(path, lines))
+    found.extend(mascot_uses(path, lines))
     found.extend(screen_interpolations(path, lines))
     found.extend(screen_tasks(path, lines))
     if rules is SWIFT:

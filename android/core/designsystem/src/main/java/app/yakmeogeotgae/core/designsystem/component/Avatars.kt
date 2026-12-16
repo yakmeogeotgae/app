@@ -21,7 +21,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import app.yakmeogeotgae.core.designsystem.ComponentSize
-import app.yakmeogeotgae.core.designsystem.MascotMood
 import app.yakmeogeotgae.core.designsystem.MemberIcon
 import app.yakmeogeotgae.core.designsystem.PetIcon
 import app.yakmeogeotgae.core.designsystem.Sizes
@@ -84,22 +83,6 @@ fun MemberAvatar(
     }
 }
 
-/** 마스코트 (14-components.md 9절, 12절 `Mascot(MascotMood.Sad, 110)`). 코랄 면 위에서는 `sticker = true`. 장식 그림이다. */
-@Composable
-fun Mascot(
-    mood: MascotMood,
-    modifier: Modifier = Modifier,
-    size: Dp = Sizes.mascotEmpty,
-    sticker: Boolean = false,
-) {
-    Image(
-        painter = painterResource(mood.drawable(sticker)),
-        contentDescription = null,
-        contentScale = ContentScale.Fit,
-        modifier = modifier.size(size),
-    )
-}
-
 @Composable
 private fun AvatarsPreview(darkTheme: Boolean) {
     YakTheme(darkTheme = darkTheme) {
@@ -115,7 +98,6 @@ private fun AvatarsPreview(darkTheme: Boolean) {
                 MemberAvatar(MemberIcon.Sun, Sizes.icon)
                 MemberAvatar(null, Sizes.icon)
             }
-            Mascot(MascotMood.Happy)
         }
     }
 }

@@ -156,6 +156,7 @@ private fun SwayingMascot(sways: Boolean) {
         mood = MascotMood.Happy,
         size = ComponentSize.refreshMascot,
         sticker = true,
+        shadow = false,
         modifier = Modifier.graphicsLayer { rotationZ = angle?.value ?: 0f }.testTag("RefreshMascot"),
     )
 }

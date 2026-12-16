@@ -70,6 +70,7 @@ fun DoneMascotPop(
     Mascot(
         MascotMood.Cheer,
         size = Sizes.mascotEmpty,
+        shadow = false,
         modifier =
             modifier
                 // 줄의 높이를 늘리지 않고 배지 위에 겹쳐 그린다.

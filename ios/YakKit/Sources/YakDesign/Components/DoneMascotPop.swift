@@ -18,7 +18,7 @@ public struct DoneMascotPop<Trigger: Equatable>: View {
 
     public var body: some View {
         if Self.plays(reduceMotion: reduceMotion) {
-            Mascot(.cheer, size: Size.mascotEmpty)
+            Mascot(.cheer, size: Size.mascotEmpty, shadow: false)
                 .keyframeAnimator(initialValue: PopValues(), trigger: trigger) { content, value in
                     content
                         .scaleEffect(value.scale, anchor: .bottom)
