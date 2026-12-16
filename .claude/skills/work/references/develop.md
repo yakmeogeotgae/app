@@ -17,6 +17,7 @@ TDD로 한다. spec의 수용 기준을 하나씩 끝까지 간다.
 - `.review/device.env`가 있으면 그 기기만 쓴다. 다른 시뮬레이터·에뮬레이터를 켜거나 끄지 않는다.
   - iOS: `xcrun simctl boot "$IOS_SIM_UDID"`, 설치 `xcrun simctl install "$IOS_SIM_UDID" <앱>`, 실행 `xcrun simctl launch "$IOS_SIM_UDID" <번들 ID> <인자>`
   - Android: `emulator -avd "$ANDROID_AVD" -port "$ANDROID_EMULATOR_PORT" -no-window -no-audio -read-only &` 뒤 `adb -s "$ANDROID_SERIAL" wait-for-device`, 설치 `./gradlew installDebug` (ANDROID_SERIAL을 따른다)
+- AI는 Android 에뮬레이터를 스크린샷이나 화면 확인 직전에만 **반드시** 켜고, 끝나면 `adb -s "$ANDROID_SERIAL" emu kill`로 **반드시** 꺼야 한다. 빌드와 단위 테스트에는 켜지 않는다(메모리 약 8GB).
 - 없으면 `docs/project.md`의 기본 기기를 쓴다.
 - 작업이 끝나면 켠 기기를 끈다(`xcrun simctl shutdown`, `adb -s ... emu kill`).
 
