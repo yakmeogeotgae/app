@@ -32,6 +32,10 @@ import app.yakmeogeotgae.feature.medication.AddMedicationScreen
 import app.yakmeogeotgae.feature.medication.MedicationDetailScreen
 import app.yakmeogeotgae.feature.medication.MedicationEditLoading
 import app.yakmeogeotgae.feature.medication.MedicationListScreen
+import app.yakmeogeotgae.feature.medication.MedicationListViewModel
+import app.yakmeogeotgae.feature.medication.PrescriptionLoading
+import app.yakmeogeotgae.feature.medication.PrescriptionMode
+import app.yakmeogeotgae.feature.medication.PrescriptionScreen
 
 /**
  * 탭 화면과 가족 탭에서 쌓는 화면(내보낸 사람, 반려동물 등록). 쌓은 화면은 탭 바까지 덮는다.
@@ -145,6 +149,22 @@ fun FamilyTabHost(
                 onEdit = dropUnlessResumed { navController.navigate(MedicationRoute.Edit(id)) { launchSingleTop = true } },
             )
         }
+        composable<MedicationRoute.Prescribe> { opened ->
+            val tabs = remember(opened) { navController.getBackStackEntry<FamilyTabRoute.Tabs>() }
+            PrescriptionHost(
+                list = medicationListViewModel(family, tabs),
+                mode = PrescriptionMode.Add(opened.toRoute<MedicationRoute.Prescribe>().medicationId),
+                onClose = dropUnlessResumed { navController.popBackStack() },
+            )
+        }
+        composable<MedicationRoute.EditPrescription> { opened ->
+            val tabs = remember(opened) { navController.getBackStackEntry<FamilyTabRoute.Tabs>() }
+            PrescriptionHost(
+                list = medicationListViewModel(family, tabs),
+                mode = PrescriptionMode.Edit(opened.toRoute<MedicationRoute.EditPrescription>().prescriptionId),
+                onClose = dropUnlessResumed { navController.popBackStack() },
+            )
+        }
         composable<FamilyTabRoute.Blocked> {
             BlockedScreen(family = family, onBack = dropUnlessResumed { navController.popBackStack() })
         }
@@ -155,5 +175,20 @@ fun FamilyTabHost(
                 onBack = dropUnlessResumed { navController.popBackStack() },
             )
         }
+    }
+}
+
+/** 처방 화면은 목록을 읽은 뒤에 칸을 채운다. 읽기 전에도 닫을 수 있다. */
+@Composable
+private fun PrescriptionHost(
+    list: MedicationListViewModel,
+    mode: PrescriptionMode,
+    onClose: () -> Unit,
+) {
+    val state by list.state.collectAsStateWithLifecycle()
+    if (state.snapshot == null) {
+        PrescriptionLoading(onClose)
+    } else {
+        PrescriptionScreen(list = list, mode = mode, onClose = onClose)
     }
 }

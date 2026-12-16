@@ -4,6 +4,7 @@ import app.yakmeogeotgae.core.data.auth.LoginResult
 import app.yakmeogeotgae.core.data.auth.SignupResult
 import app.yakmeogeotgae.core.domain.auth.SignupRequest
 import app.yakmeogeotgae.core.domain.auth.SocialProvider
+import app.yakmeogeotgae.core.domain.medication.PrescriptionDraft
 import app.yakmeogeotgae.core.domain.model.BannedMember
 import app.yakmeogeotgae.core.domain.model.Dose
 import app.yakmeogeotgae.core.domain.model.DoseUnit
@@ -107,6 +108,32 @@ interface ApiClient {
 
     /** 약 삭제. 가족장만 한다(RX-18, RX-19) */
     suspend fun deleteMedication(medicationId: String)
+
+    /** 처방 걸기. 같은 약의 진행 중인 처방이 있으면 `PrescriptionAlreadyActive`다(RX-12, RX-17, 백엔드 spec 123) */
+    suspend fun createPrescription(
+        petId: String,
+        medicationId: String,
+        draft: PrescriptionDraft,
+    ): Prescription
+
+    /** 처방 수정. 시각, 양, 반복은 다음 날부터 적용한다. 며칠마다이면 [nextDoseDate]가 있다(RX-14, 백엔드 spec 125) */
+    suspend fun updatePrescription(
+        prescriptionId: String,
+        draft: PrescriptionDraft,
+        nextDoseDate: LocalDate?,
+    ): Prescription
+
+    /** 처방 끝내기(RX-6, RX-21, 백엔드 spec 126) */
+    suspend fun endPrescription(prescriptionId: String)
+
+    /** 다시 먹이기. 내일부터 시작하고, 앞선 끝나는 날은 비운다(RX-8, 백엔드 spec 127) */
+    suspend fun reactivatePrescription(
+        prescriptionId: String,
+        endDate: LocalDate?,
+    )
+
+    /** 기록이 없는 처방의 삭제(RX-20, 백엔드 spec 128) */
+    suspend fun deletePrescription(prescriptionId: String)
 
     /** 가족 만들기. 만든 회원이 가족장이다(FAM-8, FAM-10, 백엔드 spec 58) */
     suspend fun createFamily(name: String): Family
