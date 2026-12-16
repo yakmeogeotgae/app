@@ -45,6 +45,14 @@ struct JosaTests {
         #expect(Josa.attach("콩이 ", .eulReul) == "콩이를")
     }
 
+    @Test("숫자에 붙은 단위로 끝나면 단위를 읽은 소리를 따른다 [#68]", arguments: [
+        ("약 5.4mg", "약 5.4mg을"), ("약 1g", "약 1g을"), ("약 50 mcg", "약 50 mcg을"), ("약 2kg", "약 2kg을"),
+        ("시럽 5ml", "시럽 5ml를"), ("시럽 5mL", "시럽 5mL를"), ("Mg", "Mg를"),
+    ])
+    func unitEnding(name: String, expected: String) {
+        #expect(Josa.attach(name, .eulReul) == expected)
+    }
+
     @Test("빈 이름에는 받침이 없다고 본다")
     func emptyName() {
         #expect(Josa.attach("", .iGa) == "가")
