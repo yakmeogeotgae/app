@@ -69,6 +69,12 @@ enum class LaunchScreen(
     /** 내보낸 사람(G8) */
     BLOCKED("blocked"),
 
+    /** 콩이 프로필(G3, #66) */
+    PET_PROFILE("petProfile"),
+
+    /** 별이 된 아이들(G7, #66) */
+    STAR_PETS("starPets"),
+
     // 설정 (#36). 가족 탭 위에 쌓아 연다
 
     /** G1-Settings */
@@ -86,7 +92,7 @@ enum class LaunchScreen(
 
     /** 가족 탭에서 시작하는 화면 */
     val opensFamilyTab: Boolean
-        get() = this in setOf(FAMILY, FAMILY_NEW, MEMBER_MENU, BLOCKED, SETTINGS, MY_PROFILE, NEXT_LEADER, WITHDRAW)
+        get() = this in setOf(FAMILY, FAMILY_NEW, MEMBER_MENU, BLOCKED, PET_PROFILE, STAR_PETS, SETTINGS, MY_PROFILE, NEXT_LEADER, WITHDRAW)
 
     /** 기록 탭에서 시작하는 화면 */
     val opensHistoryTab: Boolean

@@ -216,6 +216,16 @@ class AppFlow
                         opensHistoryPet = screen == LaunchScreen.HISTORY_PET
                         return
                     }
+                    LaunchScreen.PET_PROFILE -> {
+                        opensFamilyTab = true
+                        initialFamilyTabPath = listOf(FamilyTabRoute.PetProfile(MockData.ID.KONGI))
+                        return
+                    }
+                    LaunchScreen.STAR_PETS -> {
+                        opensFamilyTab = true
+                        initialFamilyTabPath = listOf(FamilyTabRoute.StarPets)
+                        return
+                    }
                     LaunchScreen.BLOCKED -> {
                         opensFamilyTab = true
                         initialFamilyTabPath = listOf(FamilyTabRoute.Blocked)
@@ -357,6 +367,15 @@ class AppFlow
         fun blockedForbidden() {
             familyTabForbidden = true
             familyTabChannel.trySend(FamilyTabNavRequest.BlockedForbidden)
+        }
+
+        /** 반려동물 프로필이 저장, 삭제, 보내기를 마쳤거나 반려동물이 없어졌다(#64 AC-3·AC-9·AC-10) */
+        fun closePetProfile(
+            petId: String,
+            pop: Boolean,
+            notice: PetExitNotice?,
+        ) {
+            familyTabChannel.trySend(FamilyTabNavRequest.PetProfileClosed(petId, pop, notice))
         }
 
         fun consumeFamilyTabForbidden(): Boolean = familyTabForbidden.also { familyTabForbidden = false }

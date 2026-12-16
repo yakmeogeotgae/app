@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,13 +28,28 @@ fun RootScreen(
     familyTab: @Composable (Modifier) -> Unit = { TabPlaceholder(it) },
     medicationTab: @Composable (Modifier) -> Unit = { TabPlaceholder(it) },
     historyTab: @Composable (Modifier) -> Unit = { TabPlaceholder(it) },
+    requestedTab: AppTab? = null,
+    onRequestedTabShown: () -> Unit = {},
+    onSelectTab: (AppTab) -> Unit = {},
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(initialTab) }
+    // 다른 탭의 화면을 열 때 그 탭을 켠다(#66: 반려동물의 먹는 약 → 약 탭)
+    LaunchedEffect(requestedTab) {
+        if (requestedTab != null) {
+            selectedTab = requestedTab
+            onRequestedTabShown()
+        }
+    }
     val items = AppTab.items()
     Scaffold(
         modifier = modifier,
         containerColor = YakTheme.colors.page,
-        bottomBar = { AppTabBar(items = items, selected = selectedTab, onSelect = { selectedTab = it }) },
+        bottomBar = {
+            AppTabBar(items = items, selected = selectedTab, onSelect = {
+                selectedTab = it
+                onSelectTab(it)
+            })
+        },
     ) { innerPadding ->
         val tabModifier = Modifier.padding(innerPadding)
         when (selectedTab) {

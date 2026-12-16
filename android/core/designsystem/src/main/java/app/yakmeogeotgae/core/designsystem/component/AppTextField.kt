@@ -94,6 +94,7 @@ fun AppTextField(
     isLocked: Boolean = false,
     isMultiline: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    readOnly: Boolean = false,
 ) {
     val colors = YakTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -112,6 +113,7 @@ fun AppTextField(
             value = value,
             onValueChange = onValueChange,
             enabled = !isLocked,
+            readOnly = readOnly,
             keyboardOptions = keyboardOptions,
             singleLine = !isMultiline,
             minLines = if (isMultiline) 3 else 1,

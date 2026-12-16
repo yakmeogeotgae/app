@@ -59,6 +59,7 @@ fun AppTopBar(
     actionTitle: String? = null,
     actionStyle: AppTopBarActionStyle = AppTopBarActionStyle.Accent,
     onAction: () -> Unit = {},
+    isActionEnabled: Boolean = true,
 ) {
     val colors = YakTheme.colors
     Box(
@@ -94,13 +95,24 @@ fun AppTopBar(
                         .align(Alignment.CenterEnd)
                         .defaultMinSize(minWidth = Sizes.touch, minHeight = Sizes.touch)
                         .pressScale(interactionSource)
-                        .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onAction),
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            enabled = isActionEnabled,
+                            role = Role.Button,
+                            onClick = onAction,
+                        ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = actionTitle,
                     style = AppType.buttonInline,
-                    color = if (actionStyle == AppTopBarActionStyle.Accent) colors.accent else colors.sub,
+                    color =
+                        when {
+                            !isActionEnabled -> colors.hint
+                            actionStyle == AppTopBarActionStyle.Accent -> colors.accent
+                            else -> colors.sub
+                        },
                     // 글자 끝을 화면 여백 20에 맞춘다(바의 안쪽 8 + 12). 시안 B3
                     modifier = Modifier.padding(horizontal = Space.s12),
                 )

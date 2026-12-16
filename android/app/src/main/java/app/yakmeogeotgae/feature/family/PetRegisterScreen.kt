@@ -175,7 +175,7 @@ fun PetRegisterContent(
 
 /** 칸 위의 작은 이름(14-components 6절 라벨) */
 @Composable
-private fun FieldLabel(
+internal fun FieldLabel(
     @StringRes text: Int,
 ) {
     Text(
@@ -188,12 +188,13 @@ private fun FieldLabel(
 
 /** 반려동물 아이콘 네 개. 고른 아이콘은 accent 링(B3). */
 @Composable
-private fun PetIconRow(
+internal fun PetIconRow(
     species: PetSpecies,
     icons: List<String>,
     selection: String?,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     // 종류가 바뀔 때만 코드에 맞는 그림을 다시 찾는다. 그림이 없는 코드는 뺀다.
     val resolved =
@@ -209,6 +210,7 @@ private fun PetIconRow(
                     label = stringResource(species.iconLabel, index + 1),
                     isSelected = selection == code,
                     onSelect = onSelect,
+                    enabled = enabled,
                 )
             }
         }
@@ -222,6 +224,7 @@ private fun PetIconButton(
     label: String,
     isSelected: Boolean,
     onSelect: (String) -> Unit,
+    enabled: Boolean,
 ) {
     val colors = YakTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -230,7 +233,13 @@ private fun PetIconButton(
         modifier =
             Modifier
                 .pressScale(interactionSource)
-                .selectable(selected = isSelected, interactionSource = interactionSource, indication = null, role = Role.RadioButton) {
+                .selectable(
+                    selected = isSelected,
+                    enabled = enabled,
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.RadioButton,
+                ) {
                     if (!isSelected) haptic(Haptic.Selection)
                     onSelect(code)
                 }.then(if (isSelected) Modifier.border(Strokes.avatarRing, colors.accent, CircleShape) else Modifier)

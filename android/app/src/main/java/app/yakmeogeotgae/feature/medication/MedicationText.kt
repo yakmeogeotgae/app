@@ -66,6 +66,18 @@ class MedicationText
             return "${rule(prescription.repeat)} · $times"
         }
 
+        /** `매일 오전 8:00 1정 · 오후 8:00 0.5정`(G3) */
+        fun petSchedule(
+            prescription: Prescription,
+            unit: DoseUnit,
+        ): String {
+            val times =
+                prescription.times.joinToString(" · ") {
+                    "${time(it.time, prescription.startDate)} ${DoseAmount.text(it.amount)}${unit(unit)}"
+                }
+            return "${rule(prescription.repeat)} $times"
+        }
+
         /** 먹이는 중이면 `11월 2일부터 · 끝나는 날 없음`, 끝났으면 `10월 1일 ~ 10월 14일`(D2) */
         fun period(
             prescription: Prescription,

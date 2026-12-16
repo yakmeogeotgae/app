@@ -83,6 +83,8 @@ fun FamilyScreen(
     onBlocked: () -> Unit,
     onPetRegister: () -> Unit,
     onSettings: () -> Unit,
+    onPet: (String) -> Unit,
+    onStarPets: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FamilyViewModel =
         hiltViewModel<FamilyViewModel, FamilyViewModel.Factory>(key = "family-tab-${family.id}") { it.create(family) },
@@ -100,6 +102,8 @@ fun FamilyScreen(
         onBlocked = onBlocked,
         onPetRegister = onPetRegister,
         onSettings = onSettings,
+        onPet = onPet,
+        onStarPets = onStarPets,
         modifier = modifier,
     )
     // 시트가 닫히며 내려가는 동안에도 마지막 내용을 그린다. 상태가 아닌 보관함이라 써도 다시 그리지 않는다.
@@ -165,6 +169,8 @@ fun FamilyContent(
     onPetRegister: () -> Unit,
     modifier: Modifier = Modifier,
     onSettings: () -> Unit = {},
+    onPet: (String) -> Unit = {},
+    onStarPets: () -> Unit = {},
 ) {
     Column(
         modifier
@@ -184,7 +190,7 @@ fun FamilyContent(
                     onRetry = { onAction(FamilyAction.Load) },
                     modifier = Modifier.weight(1f),
                 )
-            LoadState.LOADED -> FamilyLoaded(state, onAction, onBlocked, onPetRegister, Modifier.weight(1f))
+            LoadState.LOADED -> FamilyLoaded(state, onAction, onBlocked, onPetRegister, onPet, onStarPets, Modifier.weight(1f))
         }
     }
 }
@@ -247,6 +253,8 @@ private fun FamilyLoaded(
     onAction: (FamilyAction) -> Unit,
     onBlocked: () -> Unit,
     onPetRegister: () -> Unit,
+    onPet: (String) -> Unit,
+    onStarPets: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = YakTheme.colors
@@ -276,6 +284,7 @@ private fun FamilyLoaded(
             pets = state.pets,
             showsDivider = !state.isLeader,
             onAdd = onPetRegister,
+            onPet = onPet,
             modifier = Modifier.padding(top = Space.s12),
         )
         if (state.isLeader) SectionTitle(stringResource(R.string.family_tab_more), Modifier.padding(top = Space.s12))
@@ -283,7 +292,7 @@ private fun FamilyLoaded(
             title = stringResource(R.string.family_tab_star),
             subtitle = stringResource(R.string.family_tab_star_count, state.starredCount),
             showsDivider = state.isLeader,
-            onClick = {},
+            onClick = onStarPets,
             leading = { RowIcon(AppIcons.star, colors.sub) },
             modifier = Modifier.testTag("FamilyStarRow"),
         )
@@ -382,6 +391,7 @@ private fun PetSection(
     pets: FamilyPetItems,
     showsDivider: Boolean,
     onAdd: () -> Unit,
+    onPet: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = YakTheme.colors
@@ -435,7 +445,7 @@ private fun PetSection(
             )
         } else {
             pets.items.forEachIndexed { index, item ->
-                PetRow(item = item, showsDivider = showsDivider || index != pets.items.lastIndex)
+                PetRow(item = item, showsDivider = showsDivider || index != pets.items.lastIndex, onClick = { onPet(item.id) })
             }
         }
     }
@@ -445,6 +455,7 @@ private fun PetSection(
 private fun PetRow(
     item: FamilyPetItem,
     showsDivider: Boolean,
+    onClick: () -> Unit,
 ) {
     val species = stringResource(if (item.species == PetSpecies.CAT) R.string.pet_species_cat else R.string.pet_species_dog)
     val icon = remember(item.icon) { petIcon(item.icon) }
@@ -452,8 +463,9 @@ private fun PetRow(
         title = item.name,
         subtitle = stringResource(R.string.family_tab_pet_subtitle, species, item.medicationCount),
         showsDivider = showsDivider,
-        onClick = {},
+        onClick = onClick,
         leading = { PetAvatar(icon = icon) },
+        modifier = Modifier.testTag("FamilyPetRow-${item.id}"),
     )
 }
 
