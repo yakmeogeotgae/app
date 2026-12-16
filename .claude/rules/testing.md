@@ -34,6 +34,11 @@ paths:
 - `scripts/lint_vm_tests.py`는 뷰모델이 `AppError`를 나누는 갈래마다 그 오류를 넣는 테스트가 있는지 본다. 이 검사는 뷰모델 단위라 같은 갈래를 쓰는 동작이 여럿이면 동작별 누락을 잡지 못한다.
 - 목이 스스로 거절하는 테스트나 `.notFound`처럼 줄여 쓴 테스트를 쓰면, 작업하는 사람은 본문에 `// lint-vm: covers AppError.<이름>`을 **반드시** 적어야 한다.
 
+## 화면 이동
+- 작업하는 사람은 화면 이동, 시스템 뒤로 가기, 돌아올 때 다시 불러오기를 정한 수용 기준을 흐름 테스트로 **반드시** 확인해야 한다. 뷰모델 테스트만으로는 화면 사이의 연결이 확인되지 않는다.
+- 흐름 테스트는 앱을 띄워 화면을 오가며 결과를 확인하는 UI 테스트다. iOS는 XCTest UI 테스트(`ios/Tests/YakmeogeotgaeUITests/`), Android는 Robolectric 테스트(`android/app/src/testDebug/`의 `flow` 패키지)로 쓴다.
+- iOS의 `scripts/check.sh ios`와 PR의 CI는 UI 테스트를 돌리지 않는다. main의 CI가 돌린다(ADR-0011).
+
 ## 동작 줄이기
 - 작업하는 사람은 동작 줄이기 분기를 판정 함수의 테스트에 더해, 동작 줄이기를 켠 부품에 움직임이 없는 것을 확인하는 테스트로 **반드시** 확인해야 한다.
 - iOS 테스트는 `.environment(\._accessibilityReduceMotion, true)`로 동작 줄이기를 켠다. 공개 키 `accessibilityReduceMotion`은 읽기 전용이다. 밑줄 키는 Apple의 비공개 API라 테스트에서만 쓴다.

@@ -8,6 +8,8 @@ enum FamilyTabRoute: Hashable {
     case petProfile(id: String, readOnly: Bool)
     /// G7-StarPets
     case starPets
+    /// 가족 이름 바꾸기(#65)
+    case rename
     /// 설정과 그 위의 화면(#34)
     case settings(SettingsRoute)
 }

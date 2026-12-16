@@ -103,6 +103,9 @@ final class AppFlow {
         case .starPets:
             self.init(session: session)
             launchFamilyTabRoute = [.starPets]
+        case .familyRename:
+            self.init(session: session)
+            launchFamilyTabRoute = [.rename]
         case .settings, .myProfile, .nextLeader, .withdraw:
             // 목을 준비한 뒤 가족 탭에 설정을 쌓는다. 화면의 값은 `MainView`가 목에서 불러와 넣는다.
             self.init(session: session)
@@ -247,6 +250,31 @@ final class AppFlow {
     func popFamilyTab(if route: FamilyTabRoute) {
         guard familyTabPath.last == route else { return }
         popFamilyTab()
+    }
+
+    func showFamilyRename() {
+        familyTabPath.append(.rename)
+    }
+
+    /// 이름 바꾸기 화면을 닫는다. 늦게 온 결과가 다른 화면이나 다른 가족의 화면을 닫지 않는다.
+    func closeFamilyRename(_ familyId: String) {
+        guard currentFamily?.id == familyId, familyTabPath.last == .rename else { return }
+        familyTabPath.removeLast()
+    }
+
+    /// 지금 가족의 이름을 바꿨다. 그새 가족을 바꿨으면 그대로 둔다.
+    func familyRenamed(_ family: Family) {
+        guard currentFamily?.id == family.id else { return }
+        currentFamily = family
+        closeFamilyRename(family.id)
+    }
+
+    /// 지금 가족이 없어졌다. 비우면 탭 화면이 남은 가족을 불러오고, 없으면 가족 시작이다(FAM-16, FAM-19).
+    func leaveFamily(_ familyId: String) {
+        guard currentFamily?.id == familyId else { return }
+        resetFamilyFlow()
+        familyTabPath = []
+        currentFamily = nil
     }
 
     func popFamilyTab() {

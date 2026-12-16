@@ -6,6 +6,7 @@ import YakCore
 final class ControlledApi: ApiClient {
     private struct State {
         var giveError: (any Error)?
+        var deleteFamilyError: (any Error)?
         var cancelError: (any Error)?
         var skipError: (any Error)?
         var skipReasons: [String?] = []
@@ -32,6 +33,11 @@ final class ControlledApi: ApiClient {
 
     init(mock: MockApiClient) {
         self.mock = mock
+    }
+
+    /// 가족 삭제만 실패한다. 다른 요청은 그대로다
+    func failDeleteFamily(_ error: any Error) {
+        state.withLock { $0.deleteFamilyError = error }
     }
 
     var giveCount: Int {
@@ -313,6 +319,17 @@ final class ControlledApi: ApiClient {
         if let error = state.withLock({ $0.medicationError }) {
             throw error
         }
+    }
+
+    func renameFamily(familyId: String, name: String) async throws -> Family {
+        try await mock.renameFamily(familyId: familyId, name: name)
+    }
+
+    func deleteFamily(familyId: String) async throws {
+        if let error = state.withLock({ $0.deleteFamilyError }) {
+            throw error
+        }
+        try await mock.deleteFamily(familyId: familyId)
     }
 
     func createFamily(name: String) async throws -> Family {

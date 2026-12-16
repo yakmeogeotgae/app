@@ -46,7 +46,7 @@ private struct FamilyTabModals: ViewModifier {
         }
     }
 
-    /// Z3의 내보내기, 새 코드 (10-exceptions 2절)
+    /// Z3의 내보내기, 새 코드, 가족 삭제 (10-exceptions 2절)
     private func familyDialog(_ dialog: FamilyDialog, viewModel: FamilyViewModel) -> AppDialogContent {
         let cancel = AppDialogButton(String(localized: "common_cancel"), kind: .secondary) {
             viewModel.dismissDialog()
@@ -80,6 +80,25 @@ private struct FamilyTabModals: ViewModifier {
                         viewModel.confirmDialog()
                     }
                 )
+            )
+        case .delete:
+            return AppDialogContent(
+                title: String(localized: "family_delete_title \(Josa.attach(viewModel.familyName, .eulReul))"),
+                message: String(localized: "family_delete_message"),
+                actions: .pair(
+                    cancel: cancel,
+                    confirm: AppDialogButton(String(localized: "family_delete_confirm"), kind: .dangerSolid) {
+                        viewModel.confirmDialog()
+                    }
+                )
+            )
+        case .hasMembers:
+            return AppDialogContent(
+                title: String(localized: "family_delete_blocked_title"),
+                message: String(localized: "family_delete_blocked_message"),
+                actions: .single(AppDialogButton(String(localized: "common_ok"), kind: .primary) {
+                    viewModel.dismissDialog()
+                })
             )
         }
     }

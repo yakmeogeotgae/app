@@ -15,6 +15,7 @@ import app.yakmeogeotgae.core.data.auth.TokenStore
 import app.yakmeogeotgae.core.data.family.FamilyRepository
 import app.yakmeogeotgae.core.data.family.InMemoryLastFamilyStore
 import app.yakmeogeotgae.core.data.family.LastFamilyStore
+import app.yakmeogeotgae.core.data.medication.MedicationRepository
 import app.yakmeogeotgae.core.data.pet.PetRepository
 import app.yakmeogeotgae.core.data.today.TodayRepository
 import app.yakmeogeotgae.launch.LaunchOptionsStore
@@ -112,6 +113,9 @@ object AppModule {
 
     @Provides
     fun petRepository(api: ApiClient): PetRepository = PetRepository(api)
+
+    @Provides
+    fun medicationRepository(api: ApiClient): MedicationRepository = MedicationRepository(api)
 
     @Provides
     fun inviteSender(

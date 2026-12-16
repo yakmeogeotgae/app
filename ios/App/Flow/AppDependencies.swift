@@ -179,6 +179,8 @@ struct LaunchOptions: Equatable, Sendable {
         case petProfile
         /// 별이 된 아이들(G7, #64)
         case starPets
+        /// 가족 이름 바꾸기(#65)
+        case familyRename
         // 설정 (#34). 가족 탭 위에 쌓아 연다
         /// G1-Settings
         case settings
@@ -209,7 +211,8 @@ struct LaunchOptions: Equatable, Sendable {
 
         /// 가족 탭에서 시작하는 화면
         var opensFamilyTab: Bool {
-            [.family, .familyNew, .memberMenu, .blocked, .petProfile, .starPets].contains(self) || opensSettings
+            [.family, .familyNew, .memberMenu, .blocked, .petProfile, .starPets, .familyRename]
+                .contains(self) || opensSettings
         }
 
         /// 설정에서 시작하는 화면
@@ -223,6 +226,7 @@ struct LaunchOptions: Equatable, Sendable {
         case kick
         case unban
         case newCode
+        case deleteFamily
     }
 
     var session: Session?

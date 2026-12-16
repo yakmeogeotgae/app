@@ -87,6 +87,11 @@ public protocol ApiClient: Sendable {
     /// 차단 해제. 구성원이 되지는 않는다(FAM-15, 백엔드 spec 62 AC-9)
     func unban(familyId: String, memberId: String) async throws
 
+    /// 가족 이름 바꾸기. 가족장만 한다(FAM-9, FAM-10, 백엔드 spec 64 AC-1~AC-4)
+    func renameFamily(familyId: String, name: String) async throws -> Family
+    /// 가족 삭제. 가족장만, 다른 구성원이 없을 때만 한다. 있으면 409다(FAM-16, 백엔드 spec 64 AC-5·AC-6)
+    func deleteFamily(familyId: String) async throws
+
     /// 내 닉네임과 아이콘 바꾸기. 두 값 모두 보낸다(MEM-10, MEM-11, 백엔드 spec 18)
     func updateProfile(nickname: String, icon: String) async throws -> Member
     /// 이 기기의 로그아웃. 다른 기기는 그대로다(MEM-5, 백엔드 spec 17 AC-6)

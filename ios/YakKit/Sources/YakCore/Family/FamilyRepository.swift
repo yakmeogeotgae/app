@@ -187,6 +187,22 @@ public struct FamilyRepository: Sendable {
         try await call { try await api.unban(familyId: familyId, memberId: memberId) }
     }
 
+    /// 가족 이름을 바꾼다(FAM-10).
+    public func rename(familyId: String, name: String) async throws(AppError) -> Family {
+        try await call { try await api.renameFamily(familyId: familyId, name: NicknameRules.normalize(name)) }
+    }
+
+    /// 가족을 삭제한다(FAM-16). 이미 없는 가족(404)은 삭제한 것으로 본다.
+    public func delete(familyId: String) async throws(AppError) {
+        do {
+            try await api.deleteFamily(familyId: familyId)
+        } catch ApiError.notFound {
+            return
+        } catch {
+            throw AppError(error)
+        }
+    }
+
     private func call<T>(_ body: () async throws -> T) async throws(AppError) -> T {
         do {
             return try await body()

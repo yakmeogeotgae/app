@@ -6,6 +6,7 @@ import app.yakmeogeotgae.core.domain.auth.SignupRequest
 import app.yakmeogeotgae.core.domain.auth.SocialProvider
 import app.yakmeogeotgae.core.domain.model.BannedMember
 import app.yakmeogeotgae.core.domain.model.Dose
+import app.yakmeogeotgae.core.domain.model.DoseUnit
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.model.FamilyMember
 import app.yakmeogeotgae.core.domain.model.Invite
@@ -87,6 +88,22 @@ interface ApiClient {
         recipientIds: List<String>,
         message: String,
     ): NudgeResult
+
+    /** 약 등록(RX-2, RX-10). 같은 이름이면 [ApiError.MedicationNameDuplicated]다(RX-16) */
+    suspend fun createMedication(
+        familyId: String,
+        name: String,
+        unit: DoseUnit,
+        memo: String?,
+    ): Medication
+
+    /** 약 수정. 처방한 적이 있는 약은 메모만 바뀐다(RX-22) */
+    suspend fun updateMedication(
+        medicationId: String,
+        name: String,
+        unit: DoseUnit,
+        memo: String?,
+    ): Medication
 
     /** 약 삭제. 가족장만 한다(RX-18, RX-19) */
     suspend fun deleteMedication(medicationId: String)
