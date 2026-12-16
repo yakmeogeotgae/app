@@ -69,6 +69,7 @@ struct MedicationTabStack: View {
                 icon: .check,
                 message: String(localized: "rx_ended_toast \(pet)"),
                 action: AppToastAction(title: TodayText.undo, isUndo: true) { [weak viewModel] in
+                    // lint: task-ok 되돌리기는 화면을 떠나도 끝까지 보낸다
                     Task { await viewModel?.restart(id) }
                 }
             ))

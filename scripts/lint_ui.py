@@ -3,6 +3,7 @@
 
 사용: python3 scripts/lint_ui.py [파일...]   (파일을 주지 않으면 ios/, android/ 전체)
 예외: 그 줄이나 바로 윗줄에 `lint-ui: allow <이유>`를 적는다. 이유가 없으면 예외가 되지 않는다.
+화면 코드의 `Task {`는 `lint: task-ok <이유>`도 예외로 본다.
 파일을 주지 않으면 뷰모델 실패 분기의 테스트(scripts/lint_vm_tests.py)도 본다.
 리뷰어는 이 검사가 잡는 것을 다시 지적하지 않는다(docs/guide/review.md).
 """
@@ -180,6 +181,25 @@ def release_mocks(path, lines):
             and not (ALLOW.search(lines[index]) or (index > 0 and ALLOW.search(lines[index - 1])))]
 
 
+# 화면이 `.task` 밖에서 시작한 Task는 화면이 사라져도 취소되지 않는다(.claude/rules/ios.md 동시성, #71).
+# Android는 보지 않는다. `rememberCoroutineScope()`의 작업은 Composable이 사라지면 취소된다.
+# 화면 코드는 ios/App에서 뷰모델을 뺀 전부다. 파일 이름이 `*Screen.swift`가 아닌 곳에도 View가 있다(DoseSheets.swift 등).
+SCREEN_FILE = re.compile(r"(^|/)ios/App/.*(?<!ViewModel)\.swift$")
+UNSTRUCTURED_TASK = re.compile(r"(?<![\w.])Task(\.(detached|init))?\s*(<[^<>{}]*>)?\s*(\([^(){}]*\))?\s*\{")
+TASK_OK = re.compile(r"lint:\s*task-ok\s+\S")
+
+
+def screen_tasks(path, lines):
+    if not SCREEN_FILE.search(path.as_posix()) or is_test(path):
+        return []
+    previews = preview_lines(lines)
+    return [(index + 1, "화면의 Task",
+             "`.task(id:)`나 뷰모델이 들고 있는 Task를 쓴다. 화면을 떠나도 끝나야 하면 `// lint: task-ok <이유>`를 적는다")
+            for index, code in release_lines(lines, path.suffix)
+            if UNSTRUCTURED_TASK.search(code) and index not in previews
+            and not any(TASK_OK.search(line) or ALLOW.search(line) for line in lines[max(index - 1, 0):index + 1])]
+
+
 def check(path):
     rules = rules_for(path)
     emoji = path.suffix in (".swift", ".kt", ".xml", ".xcstrings", ".strings") and not is_test(path)
@@ -204,6 +224,7 @@ def check(path):
     if rules is SWIFT:
         found.extend(date_pickers_without_time_zone(lines))
     found.extend(release_mocks(path, lines))
+    found.extend(screen_tasks(path, lines))
     if rules is SWIFT or rules is KOTLIN:
         previews = preview_lines(lines)
         found = [f for f in found if not (f[1] == "기기 시간대" and f[0] - 1 in previews)]
