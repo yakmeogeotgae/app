@@ -103,6 +103,21 @@ class TodayText
             time: String,
         ): String = sheetSubtitle(name, time)
 
+        val nudgeMessageTime: String get() = string(R.string.nudge_message_time)
+
+        fun nudgeMessagePet(pet: String): String = string(R.string.nudge_message_pet, pet)
+
+        val nudgeMessageRecord: String get() = string(R.string.nudge_message_record)
+
+        val nudgeBannerAll: String get() = string(R.string.nudge_banner_all)
+
+        fun nudgeBannerWait(
+            nickname: String,
+            minutes: Int,
+        ): String = string(R.string.nudge_banner_wait, Josa.attach(nickname, Josa.Particle.EUN_NEUN), minutes)
+
+        fun nudgedToast(nicknames: List<String>): String = string(R.string.nudge_sent_toast, nicknames.joinToString(", "))
+
         fun recordOthers(nickname: String): String = string(R.string.record_sheet_others, nickname)
 
         val cancelTitle: String get() = string(R.string.dose_cancel_title)

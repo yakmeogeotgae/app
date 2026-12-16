@@ -25,6 +25,9 @@ enum class MockScenario(
 
     /** design과 같고, 누나가 먼저 건너뛴 것처럼 409다(App-6-AlreadySkipped) */
     CONFLICT_SKIPPED("conflictSkipped", LocalTime.of(20, 10)),
+
+    /** design과 같고, 아빠가 4분 전에 잔소리를 받았다(C2-NudgeSheet) */
+    NUDGE_WAITING("nudgeWaiting", LocalTime.of(20, 10)),
     ;
 
     companion object {

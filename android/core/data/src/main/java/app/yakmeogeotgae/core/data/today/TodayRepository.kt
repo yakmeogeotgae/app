@@ -2,6 +2,7 @@ package app.yakmeogeotgae.core.data.today
 
 import app.yakmeogeotgae.core.data.api.ApiClient
 import app.yakmeogeotgae.core.data.api.AppError
+import app.yakmeogeotgae.core.data.api.NudgeWait
 import app.yakmeogeotgae.core.domain.model.Dose
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.time.FamilyCalendar
@@ -52,6 +53,16 @@ class TodayRepository(
 
     /** 내 기록의 취소(DOSE-7). 되돌리기와 기록 시트가 쓴다 */
     suspend fun cancel(doseId: String): Dose = call { api.cancelRecord(doseId) }
+
+    /** 그 가족에서 지금 잔소리를 받을 수 없는 사람(NOTI-16) */
+    suspend fun nudgeWaits(familyId: String): List<NudgeWait> = call { api.nudgeWaits(familyId) }
+
+    /** 잔소리(NOTI-4). 한 명이라도 대기 중이면 [AppError.Cooldown]이다 */
+    suspend fun nudge(
+        doseId: String,
+        recipientIds: List<String>,
+        message: String,
+    ) = call { api.nudge(doseId, recipientIds, message) }
 
     @Suppress("TooGenericExceptionCaught")
     private suspend fun <T> call(body: suspend () -> T): T =

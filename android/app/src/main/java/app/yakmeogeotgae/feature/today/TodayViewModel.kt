@@ -61,6 +61,11 @@ sealed interface TodayRetry {
 }
 
 sealed interface TodayToast {
+    /** `누나, 엄마에게 잔소리를 보냈어요` */
+    data class Nudged(
+        val message: String,
+    ) : TodayToast
+
     /** 먹였어요·늦은 기록. `되돌리기`가 그 복용의 기록을 취소한다 */
     data class Given(
         val message: String,
@@ -97,6 +102,10 @@ data class TodayUiState(
     val dialog: TodayDialogRequest? = null,
     /** 건너뛰기 시트에 적는 사유 */
     val skipReason: String = "",
+    /** 잔소리 시트의 상태. 시트가 닫히는 동안에도 그릴 수 있게 남긴다 */
+    val nudge: NudgeUiState? = null,
+    /** 잔소리를 서버가 받을 때마다 커진다. 화면이 햅틱을 한 번 울린다(M6) */
+    val nudgeSent: Int? = null,
 ) {
     val canConfirmSkip: Boolean get() = !FieldCounter.of(skipReason, SKIP_REASON_LIMIT).isOver
 }
@@ -148,6 +157,30 @@ sealed interface TodayAction {
     data object OpenSkip : TodayAction
 
     data object CloseSheet : TodayAction
+
+    /** 줄의 종 버튼(#30) */
+    data class OpenNudge(
+        val doseId: String,
+    ) : TodayAction
+
+    /** 복용 시트의 `잔소리하기` */
+    data object OpenNudgeFromSheet : TodayAction
+
+    data class ToggleNudgeRecipient(
+        val memberId: String,
+    ) : TodayAction
+
+    data class SelectNudgeMessage(
+        val index: Int,
+    ) : TodayAction
+
+    /** [flies]면 종이비행기(M6)가 날아간 뒤 닫는다. 동작 줄이기면 거짓이다 */
+    data class ConfirmNudge(
+        val flies: Boolean,
+    ) : TodayAction
+
+    /** 저장 실패 다이얼로그의 `다시 시도` */
+    data object RetryNudge : TodayAction
 
     data class ChangeSkipReason(
         val reason: String,
@@ -205,7 +238,22 @@ class TodayViewModel
 
             /** 취소 확인을 받는 복용. 확인하는 사이에 날짜가 바뀌어 목록에서 빠질 수 있다 */
             var cancelTarget: Dose? = null
+            var nudge: NudgeViewModel? = null
+            var countDownJob: Job? = null
+
+            /** 저장에 실패한 잔소리. `다시 시도`는 시트를 그사이 바꿔도 이 요청을 그대로 보낸다 */
+            var failedNudge: NudgeRequest? = null
         }
+
+        /** 보낸 잔소리 하나. 다시 시도가 같은 값을 보낸다 */
+        private class NudgeRequest(
+            val nudge: NudgeViewModel,
+            val dose: Dose,
+            val recipientIds: List<String>,
+            val recipientNames: List<String>,
+            val message: String,
+            val flies: Boolean,
+        )
 
         private val _state = MutableStateFlow(TodayUiState())
         val state: StateFlow<TodayUiState> = _state.asStateFlow()
@@ -241,6 +289,12 @@ class TodayViewModel
                 TodayAction.GiveFromSheet -> giveFromSheet(current)
                 TodayAction.OpenSkip -> openSkip(current)
                 TodayAction.CloseSheet -> closeSheet(current)
+                is TodayAction.OpenNudge -> openNudge(current, action.doseId)
+                TodayAction.OpenNudgeFromSheet -> current.openSheet?.let { openNudge(current, it.second) }
+                is TodayAction.ToggleNudgeRecipient -> editNudge(current) { it.toggle(action.memberId, clock.instant()) }
+                is TodayAction.SelectNudgeMessage -> editNudge(current) { it.selectMessage(action.index) }
+                is TodayAction.ConfirmNudge -> confirmNudge(current, action.flies)
+                TodayAction.RetryNudge -> retryNudge(current)
                 is TodayAction.ChangeSkipReason -> _state.update { it.copy(skipReason = action.reason) }
                 TodayAction.ConfirmSkip -> confirmSkip(current)
                 TodayAction.RequestCancel -> requestCancel(current)
@@ -259,6 +313,7 @@ class TodayViewModel
             }
             refreshJob?.cancel()
             current?.recentJob?.cancel()
+            current?.countDownJob?.cancel()
             session = Session(family)
             // 앞 가족의 토스트는 `MainHost`가 새 가족의 토스트를 띄우기 전에 닫는다(AC-28, #20 AC-28).
             _state.update { TodayUiState(familyId = family.id, familyName = family.name) }
@@ -268,6 +323,7 @@ class TodayViewModel
         private fun close() {
             refreshJob?.cancel()
             session?.recentJob?.cancel()
+            session?.countDownJob?.cancel()
             session = null
             _state.update { TodayUiState() }
         }
@@ -277,6 +333,8 @@ class TodayViewModel
             refreshJob =
                 viewModelScope.launch {
                     load(current)
+                    // 뒤에 있던 동안 지난 시간만큼 남은 분을 다시 센다
+                    countDown(current)
                     while (true) {
                         delay(nextRefreshDelay(current))
                         load(current)
@@ -503,6 +561,159 @@ class TodayViewModel
             return true
         }
 
+        // 잔소리
+
+        /** 예정 시각 전이거나 처리한 복용이면 무시한다(NOTI-4) */
+        private fun openNudge(
+            current: Session,
+            doseId: String,
+        ) {
+            val snapshot = current.snapshot ?: return
+            val dose = current.dose(doseId)?.takeIf { it.activeRecord == null } ?: return
+            if (expiresNow(current, dose) || !TimeRules.canNudge(dose.scheduledAt, clock.instant())) return
+            val nudge = NudgeViewModel(dose, snapshot, text)
+            current.nudge = nudge
+            open(current, DoseSheetContent.Kind.NUDGE, doseId)
+            viewModelScope.launch {
+                // 읽지 못하면 대기 줄 없이 두고, 보낼 때 서버가 거절한다
+                val waits =
+                    try {
+                        repository.nudgeWaits(current.family.id)
+                    } catch (_: AppError) {
+                        return@launch
+                    }
+                nudge.apply(waits, clock.instant())
+                if (current.nudge === nudge) countDown(current)
+            }
+        }
+
+        private fun editNudge(
+            current: Session,
+            edit: (NudgeViewModel) -> Unit,
+        ) {
+            current.nudge?.let(edit)
+            publishNudge(current)
+        }
+
+        private fun publishNudge(current: Session) {
+            if (current !== session) return
+            val nudge = current.nudge?.uiState(clock.instant())
+            _state.update { it.copy(nudge = nudge) }
+        }
+
+        /** 남은 분이 바뀌는 때마다 다시 그린다. 대기가 모두 끝나거나 시트가 닫히면 끝난다 */
+        private fun countDown(current: Session) {
+            current.countDownJob?.cancel()
+            if (current.openSheet?.first != DoseSheetContent.Kind.NUDGE) return
+            current.countDownJob =
+                viewModelScope.launch {
+                    while (true) {
+                        publishNudge(current)
+                        delay(current.nudge?.millisUntilNextMinute(clock.instant()) ?: break)
+                    }
+                }
+        }
+
+        private fun confirmNudge(
+            current: Session,
+            flies: Boolean,
+        ) {
+            if (current.openSheet?.first != DoseSheetContent.Kind.NUDGE) return
+            val nudge = current.nudge ?: return
+            val state = nudge.uiState(clock.instant())
+            val dose = current.dose(nudge.doseId) ?: return
+            if (!state.canSend || expiresNow(current, dose)) return
+            val chosen = state.recipients.filter { it.isSelected }
+            send(current, NudgeRequest(nudge, dose, chosen.map { it.id }, chosen.map { it.name }, nudge.message, flies))
+        }
+
+        private fun retryNudge(current: Session) {
+            _state.update { it.copy(dialog = null) }
+            val request = current.failedNudge?.takeIf { !it.nudge.isSending } ?: return
+            current.failedNudge = null
+            if (expiresNow(current, current.dose(request.dose.id) ?: request.dose)) return
+            send(current, request)
+        }
+
+        private fun send(
+            current: Session,
+            request: NudgeRequest,
+        ) {
+            val nudge = request.nudge
+            nudge.isSending = true
+            publishNudge(current)
+            viewModelScope.launch {
+                try {
+                    repository.nudge(request.dose.id, request.recipientIds, request.message)
+                    nudge.isSent = true
+                    publishNudge(current)
+                    if (current === session) _state.update { it.copy(nudgeSent = ++eventId) }
+                    if (request.flies) delay(ComponentMotion.PLANE_FLIGHT.toLong())
+                    closeNudge(current, nudge)
+                    show(current, TodayToast.Nudged(text.nudgedToast(request.recipientNames)))
+                } catch (error: AppError) {
+                    fail(current, error, request)
+                } finally {
+                    nudge.isSending = false
+                    publishNudge(current)
+                }
+            }
+        }
+
+        private fun closeNudge(
+            current: Session,
+            target: NudgeViewModel,
+        ) {
+            if (current.nudge !== target || current.openSheet?.first != DoseSheetContent.Kind.NUDGE) return
+            closeSheet(current)
+        }
+
+        private suspend fun fail(
+            current: Session,
+            error: AppError,
+            request: NudgeRequest,
+        ) {
+            val nudge = request.nudge
+            val dose = request.dose
+            when (error) {
+                is AppError.Cooldown -> {
+                    nudge.reject(error.waits, request.recipientIds, clock.instant())
+                    // 보내는 중에 닫은 시트는 다시 열어 보내지 못했음을 알린다
+                    if (current.openSheet == null && current.nudge === nudge) {
+                        open(current, DoseSheetContent.Kind.NUDGE, dose.id)
+                    }
+                    countDown(current)
+                }
+                AppError.Offline, AppError.Server -> {
+                    current.failedNudge = request
+                    show(current, TodayDialog.NudgeFailed)
+                }
+                is AppError.Conflict -> {
+                    // 그사이 기록했거나 마감이 지났다. 409의 기록을 먼저 쓰고, 없으면 다시 불러온 값을 본다
+                    closeNudge(current, nudge)
+                    if (error.conflict is ApiConflict.AlreadyRecorded) {
+                        explain(current, error.conflict, dose)
+                        render(current)
+                        load(current)
+                        return
+                    }
+                    load(current)
+                    val latest = current.dose(dose.id)
+                    val record = latest?.activeRecord
+                    if (latest != null && record != null) {
+                        explain(current, ApiConflict.AlreadyRecorded(record), latest)
+                        render(current)
+                    } else {
+                        explain(current, ApiConflict.Stale, dose)
+                    }
+                }
+                else -> {
+                    closeNudge(current, nudge)
+                    load(current)
+                }
+            }
+        }
+
         private fun show(
             current: Session,
             dialog: TodayDialog,
@@ -616,7 +827,9 @@ class TodayViewModel
                     shown?.let { DoseSheetContent.of(kind, doseId, it, clock.instant(), text) }
                 }
             if (sheet == null) current.openSheet = null
-            _state.update { it.copy(phase = current.phase, content = content, sheet = sheet) }
+            if (current.openSheet?.first != DoseSheetContent.Kind.NUDGE) current.countDownJob?.cancel()
+            val nudge = current.nudge?.uiState(clock.instant())
+            _state.update { it.copy(phase = current.phase, content = content, sheet = sheet, nudge = nudge) }
         }
 
         private companion object {

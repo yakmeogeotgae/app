@@ -13,7 +13,25 @@ import app.yakmeogeotgae.core.designsystem.component.AppDialogContent
 import app.yakmeogeotgae.core.designsystem.component.ButtonKind
 import app.yakmeogeotgae.core.designsystem.R as DesignR
 
-/** `저장하지 못했어요`(10-exceptions 7절). 왼쪽 닫기, 오른쪽 다시 시도. 가족 화면과 약 화면이 함께 쓴다. */
+/** `저장하지 못했어요`의 값. 왼쪽 닫기, 오른쪽 다시 시도. */
+fun saveFailureContent(
+    title: String,
+    message: String,
+    close: String,
+    retry: String,
+    onRetry: () -> Unit,
+): AppDialogContent =
+    AppDialogContent(
+        title = title,
+        message = message,
+        actions =
+            AppDialogActions.Pair(
+                cancel = AppDialogButton(close, ButtonKind.Secondary),
+                confirm = AppDialogButton(retry, ButtonKind.Primary) { onRetry() },
+            ),
+    )
+
+/** `저장하지 못했어요`(10-exceptions 7절). 가족 화면, 약 화면, 오늘 화면이 함께 쓴다. */
 @Composable
 fun SaveFailureDialog(
     shows: Boolean,
@@ -30,15 +48,7 @@ fun SaveFailureDialog(
             if (!shows) {
                 null
             } else {
-                AppDialogContent(
-                    title = title,
-                    message = message,
-                    actions =
-                        AppDialogActions.Pair(
-                            cancel = AppDialogButton(close, ButtonKind.Secondary),
-                            confirm = AppDialogButton(retry, ButtonKind.Primary) { currentRetry() },
-                        ),
-                )
+                saveFailureContent(title, message, close, retry) { currentRetry() }
             }
         }
     AppDialog(content = dialog, onDismiss = onDismiss)
