@@ -410,6 +410,7 @@ class FamilyViewModelTest {
     @Test
     fun `내보낼 사람이 이미 없으면(404) 토스트 없이 다시 불러온다 (#35 AC-16)`() =
         runTest(main.dispatcher) {
+            // lint-vm: covers AppError.notFound
             val api = api()
             val viewModel = loaded(viewModel(api))
             api.removeMember(ID.FAMILY, ID.DAD)
@@ -432,6 +433,7 @@ class FamilyViewModelTest {
     @Test
     fun `가족장이 아니게 된 뒤 내보내면(403) 가족장 토스트 뒤 다시 불러와 메뉴가 사라진다 (#35 AC-16, FAM-9)`() =
         runTest(main.dispatcher) {
+            // lint-vm: covers AppError.forbidden
             val api = api()
             val viewModel = loaded(viewModel(api))
             api.switchMember(ID.MOM)

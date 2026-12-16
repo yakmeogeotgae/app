@@ -215,6 +215,7 @@ struct TodayNudgeTests {
 
     @Test("429면 시트가 남고 대기 중인 사람의 선택이 풀리고 배너가 알려 준다 [#29 AC-11]")
     func cooldown() async throws {
+        // lint-vm: covers AppError.cooldown
         let harness = try await Harness()
         let nudge = try await harness.open()
         try await harness.api.mock.nudge(doseId: ID.doseHeartPM, recipientIds: [ID.dad], message: "약")

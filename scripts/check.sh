@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 로컬과 CI가 함께 쓰는 검사.
 # 사용: scripts/check.sh [all|lint|ios|android]   (기본 all)
-# - lint: 앱 규칙 검사(scripts/lint_ui.py)와 그 검사의 테스트
+# - lint: 앱 규칙 검사(scripts/lint_ui.py, 뷰모델 실패 분기의 테스트 검사 lint_vm_tests.py 포함)와 두 검사의 테스트
 # - ios: SwiftFormat 검사, Release Team ID 검사의 테스트, XcodeGen, xcodebuild test (ios/project.yml이 없으면 건너뜀)
 # - PR의 CI(GITHUB_EVENT_NAME=pull_request)는 빌드와 테스트를 건너뛴다. iOS 화면 테스트는 main의 CI만 돌린다.
 # - android: ktlint, 단위 테스트, 디버그 빌드, 릴리스 컴파일(디버그 전용 코드의 릴리스 짝 확인) (android/settings.gradle.kts가 없으면 건너뜀)
@@ -86,6 +86,7 @@ android_gradle() {
 if [ "$target" = all ] || [ "$target" = lint ]; then
   step "lint-ui-test" python3 scripts/test_lint_ui.py
   step "lint-ui" python3 scripts/lint_ui.py
+  step "lint-vm-tests-test" python3 scripts/test_lint_vm_tests.py
 fi
 
 if [ "$target" = all ] || [ "$target" = ios ]; then

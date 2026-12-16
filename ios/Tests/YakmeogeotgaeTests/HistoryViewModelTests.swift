@@ -207,6 +207,7 @@ struct HistoryViewModelTests {
 
     @Test("별이 됐거나 지워진 반려동물을 고르면 전체로 돌아간다", arguments: [ID.choco, ID.nabi])
     func lostPetFallsBackToAll(petId: String) async throws {
+        // lint-vm: covers AppError.notFound
         let (viewModel, _) = try await make()
 
         viewModel.selectPet(petId)

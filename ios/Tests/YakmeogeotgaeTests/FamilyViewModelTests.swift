@@ -805,6 +805,35 @@ struct KickedAndSwitchTests {
         #expect(loaded??.id == ID.studio)
     }
 
+    @Test("가족 바꾸기 시트를 불러오지 못하면 빈 목록이고 이유를 남긴다 [#18 AC-33]")
+    func switchLoadFails() async {
+        let api = MockApiClient(clock: FixedClock(start))
+        await api.simulateFailure(URLError(.notConnectedToInternet))
+        let viewModel = FamilySwitchViewModel(
+            family: repository(api: api),
+            currentFamilyId: ID.family,
+            onSelect: { _ in }
+        )
+
+        await viewModel.load()
+
+        #expect(viewModel.summaries.isEmpty)
+        #expect(viewModel.error == .offline)
+    }
+
+    @Test("마지막으로 본 가족을 불러오지 못하면 화면을 넘기지 않고 이유를 남긴다 [#18 AC-36]")
+    func loadLastFamilyFails() async {
+        let api = MockApiClient(clock: FixedClock(start))
+        await api.simulateFailure(ApiError.server)
+        var loaded: Family??
+        let viewModel = FamilyLoadViewModel(family: repository(api: api), onLoaded: { loaded = $0 })
+
+        await viewModel.load()
+
+        #expect(loaded == nil)
+        #expect(viewModel.error == .server)
+    }
+
     @Test("로그인돼 있고 내보내짐 안내가 있으면 스플래시 뒤 안내로 간다 [#18 AC-31, NOTI-6]")
     func splashShowsNotices() async {
         let api = MockApiClient(clock: FixedClock(start), currentMemberId: ID.sister)
