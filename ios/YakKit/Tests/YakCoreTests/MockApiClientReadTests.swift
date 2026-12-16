@@ -143,7 +143,7 @@ struct MockApiClientOtherFamilyTests {
     }
 
     @Test("내가 속하지 않은 가족의 약과 복용은 404다 [#21 AC-28]")
-    func unknownFamilyIsNotFound() async throws {
+    func unknownFamilyIsNotFound() async {
         await #expect(throws: ApiError.notFound) { try await api.medications(familyId: "family-none") }
         await #expect(throws: ApiError.notFound) { try await api.doses(familyId: "family-none", date: DesignTime.day) }
     }
