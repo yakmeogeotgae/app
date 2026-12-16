@@ -46,7 +46,7 @@ class MockApiClientReadTest {
             assertEquals(listOf("콩이", "보리", "초코"), pets.map { it.name })
             assertEquals(listOf(PetSpecies.DOG, PetSpecies.CAT, PetSpecies.DOG), pets.map { it.species })
             assertEquals(listOf(false, false, true), pets.map { it.starredAt != null })
-            assertEquals(listOf("dog1", "cat1", "dog2"), pets.map { it.icon })
+            assertEquals(listOf("dog1", "cat1", "dog3"), pets.map { it.icon })
         }
 
     @Test

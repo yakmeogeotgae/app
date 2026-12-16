@@ -385,4 +385,32 @@
     <string name="withdraw_done_toast">탈퇴했어요. 그동안 함께해 줘서 고마워요</string>
     <string name="next_leader_message">%1$s의 가족장이 없으면 초대와 관리를 할 수 없어요.</string>
     <string name="next_leader_continue">%1$s에게 맡기고 계속하기</string>
+
+    <!-- 반려동물 프로필, 별이 된 아이들 (#66) -->
+    <string name="pet_cannot_delete_message">%1$s에게 먹이거나 건너뛴 기록이 있어요. 떠났다면 %2$s별로 보내기를 해 주세요.</string>
+    <string name="pet_cannot_delete_title">삭제할 수 없어요</string>
+    <string name="pet_delete">삭제</string>
+    <string name="pet_delete_blocked_note">먹이거나 건너뛴 기록이 있어서 삭제할 수 없어요</string>
+    <string name="pet_delete_message">잘못 등록한 반려동물을 지워요. 걸어 둔 처방도 함께 지워지고 되돌릴 수 없어요.</string>
+    <string name="pet_delete_title">%1$s 삭제할까요?</string>
+    <string name="pet_error_star_duplicate">별이 된 %1$s의 이름이라 쓸 수 없어요</string>
+    <string name="pet_leader_only">가족장만 할 수 있어요</string>
+    <string name="pet_profile_meds_more">%1$s 외 %2$d개</string>
+    <string name="pet_profile_meds_title">%1$s 먹는 약</string>
+    <string name="pet_profile_save">저장</string>
+    <string name="pet_star_action">%1$s별로 보내기</string>
+    <string name="pet_star_confirm">보내기</string>
+    <string name="pet_star_message">%1$s의 약과 알림이 모두 멈춰요. 함께한 기록은 \'별이 된 아이들\'에 남아요. 가족에게 따로 알림은 가지 않아요.</string>
+    <string name="pet_star_note">약과 알림이 멈추고, 기록은 남아요</string>
+    <string name="pet_star_title">%1$s %2$s별로 보낼까요?</string>
+    <string name="pet_star_toast">%1$s %2$s별로 보냈어요</string>
+    <string name="star_pets_date">%1$d월 %2$d일에 %3$s별로 갔어요</string>
+    <string name="star_pets_empty">별이 된 아이가 없어요</string>
+    <string name="star_pets_gone">%1$s별로 갔어요</string>
+    <string name="star_pets_history">지난 기록 보기</string>
+    <string name="star_pets_message">함께한 기록은 여기 남아 있어요</string>
+    <string name="star_pets_note">되돌리기는 가족장만 할 수 있어요. 되돌려도 끝난 처방은 자동으로 다시 시작하지 않아요.</string>
+    <string name="star_pets_restore">되돌리기</string>
+    <string name="star_pets_restore_message">%1$s 평소 화면에 다시 보여요. 끝난 처방은 필요한 것만 직접 다시 먹이기를 해 주세요.</string>
+    <string name="star_pets_restore_title">%1$s 다시 데려올까요?</string>
 </resources>

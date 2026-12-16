@@ -256,7 +256,7 @@ object MockData {
                     ID.FAMILY,
                     PetSpecies.DOG,
                     name = "초코",
-                    icon = "dog2",
+                    icon = "dog3",
                     starredAt = FamilyCalendar.instant(today.minusDays(60), LocalTime.of(10, 0)),
                 ),
                 Pet(ID.NABI, ID.STUDIO, PetSpecies.CAT, name = "나비", icon = "cat2", starredAt = null),

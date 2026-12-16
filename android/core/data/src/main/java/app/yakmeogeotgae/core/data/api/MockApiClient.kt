@@ -717,6 +717,98 @@ class MockApiClient(
             pet
         }
 
+    override suspend fun updatePet(
+        familyId: String,
+        petId: String,
+        species: PetSpecies,
+        name: String,
+        icon: String,
+    ): Pet =
+        mutex.withLock {
+            failIfSimulated()
+            requireMember(familyId)
+            val old = familyPet(familyId, petId, starred = false)
+            if (NicknameRules.validate(name) != null || icon !in PetIcons.all) throw ApiError.BadRequest
+            val normalized = NicknameRules.normalize(name)
+            if (seed.pets.any { it.familyId == familyId && it.id != petId && it.name.lowercase() == normalized.lowercase() }) {
+                throw ApiError.PetNameDuplicated
+            }
+            val pet = old.copy(species = species, name = normalized, icon = icon)
+            replacePet(pet)
+            pet
+        }
+
+    override suspend fun deletePet(
+        familyId: String,
+        petId: String,
+    ) {
+        mutex.withLock {
+            failIfSimulated()
+            requireLeader(familyId)
+            familyPet(familyId, petId, starred = false)
+            if (seed.prescriptions.any { it.petId == petId && hasRecords(it.id) }) throw ApiError.PetHasRecords
+            seed =
+                seed.copy(
+                    pets = seed.pets.filterNot { it.id == petId },
+                    prescriptions = seed.prescriptions.filterNot { it.petId == petId },
+                    doses = seed.doses.filterNot { it.petId == petId },
+                )
+        }
+    }
+
+    /** 진행 중인 처방을 끝내고, 놓침이 아닌 기록 없는 복용을 지운다(PET-6, 백엔드 spec 132·171). */
+    override suspend fun starPet(
+        familyId: String,
+        petId: String,
+    ) {
+        mutex.withLock {
+            failIfSimulated()
+            requireLeader(familyId)
+            val pet = familyPet(familyId, petId, starred = false)
+            val now = clock.instant()
+            val today = today()
+            seed =
+                seed.copy(
+                    doses =
+                        seed.doses.filterNot {
+                            it.petId == petId &&
+                                it.activeRecord == null &&
+                                TimeRules.unrecordedStatus(it.scheduledAt, now) != DoseStatus.MISSED
+                        },
+                    prescriptions =
+                        seed.prescriptions.map {
+                            if (it.petId == petId && it.isOngoing(today)) it.copy(endedAt = now) else it
+                        },
+                )
+            replacePet(pet.copy(starredAt = now))
+        }
+    }
+
+    override suspend fun unstarPet(
+        familyId: String,
+        petId: String,
+    ) {
+        mutex.withLock {
+            failIfSimulated()
+            requireLeader(familyId)
+            replacePet(familyPet(familyId, petId, starred = true).copy(starredAt = null))
+        }
+    }
+
+    private fun familyPet(
+        familyId: String,
+        petId: String,
+        starred: Boolean,
+    ): Pet {
+        val pet = seed.pets.firstOrNull { it.id == petId && it.familyId == familyId }
+        if (pet == null || (pet.starredAt != null) != starred) throw ApiError.NotFound
+        return pet
+    }
+
+    private fun replacePet(pet: Pet) {
+        seed = seed.copy(pets = seed.pets.map { if (it.id == pet.id) pet else it })
+    }
+
     override suspend fun removalNotices(): List<RemovalNotice> =
         mutex.withLock {
             failIfSimulated()

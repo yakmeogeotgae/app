@@ -51,6 +51,7 @@ fun <T> Segmented(
     selection: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = YakTheme.colors
     val haptic = rememberHaptic()
@@ -86,6 +87,7 @@ fun <T> Segmented(
                             },
                         ).selectable(
                             selected = isSelected,
+                            enabled = enabled,
                             interactionSource = interactionSource,
                             indication = null,
                             role = Role.Tab,

@@ -47,6 +47,8 @@ sealed class AppError : Exception(null, null, false, false) {
         private fun from(error: ApiError): AppError =
             when (error) {
                 is ApiError.Conflict -> Conflict(error.conflict)
+                // 삭제는 Repository가 먼저 결과로 바꾼다.
+                ApiError.PetHasRecords -> Conflict(ApiConflict.Stale)
                 is ApiError.NudgeCooldown -> Cooldown(error.waits)
                 ApiError.Forbidden, ApiError.FamilyBanned -> Forbidden
                 ApiError.NotFound -> NotFound
