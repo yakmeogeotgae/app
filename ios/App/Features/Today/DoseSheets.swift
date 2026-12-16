@@ -2,7 +2,7 @@ import SwiftUI
 import YakCore
 import YakDesign
 
-/// 오늘 화면의 시트 셋: 복용 시트(R0), 건너뛰기 시트(R2), 기록 시트(#22). `MainView`의 `appSheet` 안에 그린다.
+/// 오늘 화면의 시트 넷: 복용 시트(R0), 건너뛰기 시트(R2), 기록 시트(#22), 잔소리 시트(C2, #29). `MainView`의 `appSheet` 안에 그린다.
 struct DoseSheetView: View {
     let content: DoseSheetContent
     let viewModel: TodayViewModel
@@ -17,12 +17,16 @@ struct DoseSheetView: View {
                         actions: actions,
                         onGive: viewModel.giveFromSheet,
                         onSkip: viewModel.openSkip,
-                        // 잔소리 시트(C2)는 #29다.
-                        onNudge: viewModel.closeSheet
+                        onNudge: viewModel.openNudgeFromSheet
                     )
                 }
             case let .skip(summary):
                 SkipForm(summary: summary, viewModel: viewModel)
+            case let .nudge(summary):
+                if let nudge = viewModel.nudge {
+                    NudgeForm(summary: summary, nudge: nudge, onSend: viewModel.confirmNudge)
+                        .id(ObjectIdentifier(nudge))
+                }
             case let .record(record):
                 DoseSheetHeader(content: content, badge: record.isSkip, avatarSize: FamilyLayout.menuAvatar)
                 FittingScroll {
@@ -201,7 +205,7 @@ private struct SkipForm: View {
 }
 
 /// 내용의 높이만큼 차지하고, 자리가 모자라면 스크롤한다.
-private struct FittingScroll<Content: View>: View {
+struct FittingScroll<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -265,7 +269,7 @@ private struct DoseRecordSection: View {
 }
 
 /// 칩을 왼쪽부터 채우고 넘치면 다음 줄로 내린다(R2). 줄 사이는 칩의 누를 곳(44)이 만드는 여백이다.
-private struct ChipFlow: Layout {
+struct ChipFlow: Layout {
     let spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
@@ -341,6 +345,8 @@ extension TodayDialog {
                 shakes: true,
                 isProminent: true
             )
+        case .nudgeFailed:
+            return .saveFailure(onClose: viewModel.closeDialog, onRetry: viewModel.retryNudge)
         case .timePassed:
             return AppDialogContent(
                 icon: .symbol(.clock),

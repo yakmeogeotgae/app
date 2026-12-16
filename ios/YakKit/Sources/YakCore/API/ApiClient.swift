@@ -1,16 +1,5 @@
 import Foundation
 
-/// 잔소리를 보낸 결과. 일부가 대기 중이면 그 사람은 `waiting`에 있다(NOTI-16).
-public struct NudgeResult: Sendable, Codable, Equatable {
-    public let sentTo: [String]
-    public let waiting: [NudgeWait]
-
-    public init(sentTo: [String], waiting: [NudgeWait]) {
-        self.sentTo = sentTo
-        self.waiting = waiting
-    }
-}
-
 /// 서버의 API. 구현은 `MockApiClient`이고, 실제 연결 단계에서 `LiveApiClient`를 더한다.
 /// 실패하면 `ApiError`를 던진다.
 public protocol ApiClient: Sendable {
@@ -34,6 +23,8 @@ public protocol ApiClient: Sendable {
     /// 가족의 구성원. 순서는 정하지 않았다(FAM-20, 백엔드 spec 59)
     func members(familyId: String) async throws -> [FamilyMember]
 
+    /// 그 가족에서 지금 잔소리를 받을 수 없는 사람과 남은 초(NOTI-16, 백엔드 #197)
+    func nudgeWaits(familyId: String) async throws -> [NudgeWait]
     /// 먹였어요. `givenAt`은 따로 고른 실제 먹인 시각이다(DOSE-13)
     func give(doseId: String, givenAt: Date?) async throws -> Dose
     /// 건너뛰기(DOSE-15)
@@ -41,7 +32,7 @@ public protocol ApiClient: Sendable {
     /// 내 기록의 취소(DOSE-7)
     func cancelRecord(doseId: String) async throws -> Dose
     /// 잔소리(NOTI-4, NOTI-16)
-    func nudge(doseId: String, recipientIds: [String], message: String) async throws -> NudgeResult
+    func nudge(doseId: String, recipientIds: [String], message: String) async throws
     /// 약 삭제. 가족장만 한다(RX-18, RX-19)
     func deleteMedication(medicationId: String) async throws
 

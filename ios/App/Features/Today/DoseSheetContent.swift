@@ -2,11 +2,11 @@ import Foundation
 import YakCore
 import YakDesign
 
-/// 복용 시트(R0), 건너뛰기 시트(R2), 기록 시트에 그릴 값(#22). 시간 판정은 `TimeRules`가 한다.
+/// 복용 시트(R0), 건너뛰기 시트(R2), 기록 시트(#22), 잔소리 시트(#29)에 그릴 값. 시간 판정은 `TimeRules`가 한다.
 struct DoseSheetContent: Equatable {
     /// 어느 시트를 열었는지
     enum Kind: Equatable {
-        case actions, skip, record
+        case actions, skip, record, nudge
     }
 
     enum Body: Equatable {
@@ -14,6 +14,8 @@ struct DoseSheetContent: Equatable {
         /// `콩이 심장약 0.5정 · 오후 8:00`
         case skip(summary: String)
         case record(Record)
+        /// `콩이 심장약 0.5정 · 오후 8:00`
+        case nudge(summary: String)
     }
 
     enum Give: Equatable {
@@ -80,6 +82,9 @@ struct DoseSheetContent: Equatable {
                 canSkip: TimeRules.canSkip(scheduledAt: dose.scheduledAt, now: now),
                 canNudge: TimeRules.canNudge(scheduledAt: dose.scheduledAt, now: now)
             ))
+        case .nudge:
+            guard TimeRules.canNudge(scheduledAt: dose.scheduledAt, now: now) else { return nil }
+            body = .nudge(summary: TodayText.skipSummary(name: snapshot.petDoseName(dose), time: time))
         case .skip:
             body = .skip(summary: TodayText.skipSummary(name: snapshot.petDoseName(dose), time: time))
         case .record:

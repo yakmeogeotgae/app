@@ -41,7 +41,7 @@ public enum ApiError: Error, Sendable, Equatable {
     case petNameDuplicated
     /// 409 다음 가족장을 골라야 탈퇴할 수 있음(백엔드 spec 65 `FAMILY_NEXT_LEADER_REQUIRED`, FAM-22)
     case nextLeaderRequired
-    /// 429 받는 사람이 모두 잔소리 대기 중
+    /// 429 고른 사람 중 한 명이라도 잔소리 대기 중(NOTI-16)
     case nudgeCooldown([NudgeWait])
     /// 5xx
     case server

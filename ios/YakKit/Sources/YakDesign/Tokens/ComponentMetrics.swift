@@ -9,6 +9,8 @@ public enum ComponentSize {
     public static let badgeIcon: CGFloat = 12          // 5절 배지 아이콘
     public static let fieldErrorIcon: CGFloat = 14     // 6절 입력 오류 경고 아이콘
     public static let memberInline: CGFloat = 16       // 2절 done 줄의 회원 아이콘
+    public static let waitingOpacity: Double = 0.5     // C2 대기 중인 사람의 아바타
+    public static let planeFlight = CGSize(width: 96, height: -96) // 12-motion M6 종이비행기가 가는 거리
     public static let nudgeIcon: CGFloat = 19          // 2절 잔소리 종 아이콘
     public static let foldCheck: CGFloat = 26          // 4절 DoneFold 체크 원
     public static let toastUndoBar: CGFloat = 3        // 12-motion M1 ⑤ 토스트 아래 줄어드는 막대
@@ -48,6 +50,7 @@ public enum ComponentMotion {
     public static let pawStartScale: CGFloat = 0.6     // 발도장이 찍힐 때의 시작 배율 (12-motion M13 팝의 시작 배율과 같게)
     public static let donePop: Double = 0.6            // 12-motion 3절 완료 효과 0.5~0.6초: 마지막 약 마스코트(M3c)가 튀어나왔다 내려가는 시간
     public static let allDoneFade: Double = 0.4        // 12-motion M7 머리 영역 크로스페이드
+    public static let planeFlight: Double = 0.4       // 12-motion M6 종이비행기
     public static let rowSwap: Double = 0.25           // 12-motion M2 되돌리기, M8 놓침 전환의 크로스페이드
     public static let rowFlashOpacity: Double = 0.6    // 12-motion M1 줄이 초록으로 한 번 옅게 반짝
 }

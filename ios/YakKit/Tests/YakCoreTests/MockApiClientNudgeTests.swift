@@ -7,44 +7,43 @@ struct MockApiClientNudgeTests {
 
     // MARK: - 잔소리
 
-    @Test("나를 뺀 구성원에게 잔소리를 보낸다 [#15 AC-19, NOTI-4]")
+    @Test("나를 뺀 구성원에게 잔소리를 보내면 받은 사람마다 600초를 기다린다 [#29 AC-9, NOTI-4·16]")
     func nudge() async throws {
         let api = MockApiClient(clock: FixedClock(DesignTime.now))
 
-        let result = try await api.nudge(doseId: ID.doseHeartPM, recipientIds: [ID.dad, ID.mom], message: "약 주세요")
+        try await api.nudge(doseId: ID.doseHeartPM, recipientIds: [ID.dad, ID.mom], message: "약 주세요")
 
-        #expect(result == NudgeResult(sentTo: [ID.dad, ID.mom], waiting: []))
+        let waits = try await api.nudgeWaits(familyId: ID.family)
+        #expect(Set(waits) == [
+            NudgeWait(memberId: ID.dad, remainingSeconds: 600),
+            NudgeWait(memberId: ID.mom, remainingSeconds: 600),
+        ])
     }
 
-    @Test("10분 안에 받은 사람은 빼고 보내고 남은 초를 알려 준다. 다른 사람이 보내도 같다 [#15 AC-19, NOTI-16]")
-    func nudgePartialCooldown() async throws {
+    @Test("한 명이라도 대기 중이면 아무에게도 보내지 않고 대기 중인 사람만 알려 준다 [#29 AC-11, NOTI-16, D-163]")
+    func nudgeAllOrNothing() async throws {
         let clock = MutableClock(DesignTime.at(20, 5))
         let sister = MockApiClient(clock: clock, currentMemberId: ID.sister)
-        _ = try await sister.nudge(doseId: ID.doseHeartPM, recipientIds: [ID.dad], message: "약 주세요")
+        try await sister.nudge(doseId: ID.doseHeartPM, recipientIds: [ID.dad], message: "약 주세요")
         clock.set(DesignTime.at(20, 14, 59))
 
-        let result = try await sister.nudge(doseId: ID.doseEarDrop, recipientIds: [ID.dad, ID.mom], message: "약 주세요")
-
-        #expect(result == NudgeResult(sentTo: [ID.mom], waiting: [NudgeWait(memberId: ID.dad, remainingSeconds: 1)]))
-    }
-
-    @Test("받는 사람이 모두 대기 중이면 429이고 사람마다 남은 초를 준다 [#15 AC-19, NOTI-16]")
-    func nudgeAllCooldown() async throws {
-        let clock = MutableClock(DesignTime.at(20, 5))
-        let api = MockApiClient(clock: clock)
-        _ = try await api.nudge(doseId: ID.doseHeartPM, recipientIds: [ID.dad, ID.mom], message: "약 주세요")
-        clock.set(DesignTime.at(20, 10))
-
-        await #expect(throws: ApiError.nudgeCooldown([
-            NudgeWait(memberId: ID.dad, remainingSeconds: 300),
-            NudgeWait(memberId: ID.mom, remainingSeconds: 300),
-        ])) {
-            try await api.nudge(doseId: ID.doseHeartPM, recipientIds: [ID.dad, ID.mom], message: "약 주세요")
+        await #expect(throws: ApiError.nudgeCooldown([NudgeWait(memberId: ID.dad, remainingSeconds: 1)])) {
+            try await sister.nudge(doseId: ID.doseEarDrop, recipientIds: [ID.dad, ID.mom], message: "약 주세요")
         }
+        let waits = try await sister.nudgeWaits(familyId: ID.family)
+        #expect(waits.map(\.memberId) == [ID.dad])
 
         clock.set(DesignTime.at(20, 15))
-        let result = try await api.nudge(doseId: ID.doseHeartPM, recipientIds: [ID.dad], message: "약 주세요")
-        #expect(result.sentTo == [ID.dad])
+        try await sister.nudge(doseId: ID.doseEarDrop, recipientIds: [ID.dad, ID.mom], message: "약 주세요")
+    }
+
+    @Test("nudgeWaiting 시나리오는 아빠만 6분이 남았다 [#29 AC-4, C2]")
+    func waitingScenario() async throws {
+        let api = MockApiClient(clock: FixedClock(DesignTime.now), scenario: .nudgeWaiting)
+
+        let waits = try await api.nudgeWaits(familyId: ID.family)
+
+        #expect(waits == [NudgeWait(memberId: ID.dad, remainingSeconds: 360)])
     }
 
     @Test("예정 시각 전의 복용에 잔소리를 보내면 409 그사이 바뀜이다 [#15 AC-20, NOTI-4]")
@@ -55,8 +54,7 @@ struct MockApiClientNudgeTests {
         }
 
         let onTime = MockApiClient(clock: FixedClock(DesignTime.at(20, 0)))
-        #expect(try await onTime.nudge(doseId: ID.doseHeartPM, recipientIds: [ID.dad], message: "약 주세요")
-            .sentTo == [ID.dad])
+        try await onTime.nudge(doseId: ID.doseHeartPM, recipientIds: [ID.dad], message: "약 주세요")
     }
 
     @Test("이미 먹였거나 건너뛴 복용에 잔소리를 보내면 409 그사이 바뀜이다 [#15 AC-20, NOTI-4]")

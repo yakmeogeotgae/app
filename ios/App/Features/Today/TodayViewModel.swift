@@ -27,6 +27,8 @@ final class TodayViewModel {
         case given(message: String, doseId: String)
         case canceled
         case skipped
+        /// `누나, 엄마에게 잔소리를 보냈어요`
+        case nudged(String)
         case failed(Retry)
         /// 앞의 토스트를 닫는다(409 등으로 다시 불러올 때)
         case dismiss
@@ -66,6 +68,10 @@ final class TodayViewModel {
     /// 열린 복용 시트. 다시 불러올 때마다 새 값으로 만든다(AC-22)
     private(set) var sheet: DoseSheetContent?
     private(set) var dialog: DialogRequest?
+    /// 잔소리 시트의 상태. 시트를 열 때 새로 만들고, 닫히는 동안에도 그릴 수 있게 남긴다
+    private(set) var nudge: NudgeViewModel?
+    /// 저장에 실패한 잔소리. `다시 시도`는 시트를 그사이 바꿔도 이 요청을 그대로 보낸다
+    @ObservationIgnored private var failedNudge: NudgeRequest?
     /// 건너뛰기 시트에 적는 사유
     var skipReason = ""
 
@@ -343,6 +349,111 @@ final class TodayViewModel {
         }
     }
 
+    // MARK: - 잔소리
+
+    /// 줄의 종 버튼과 복용 시트의 `잔소리하기`. 예정 시각 전이거나 처리한 복용이면 무시한다(NOTI-4)
+    func openNudge(_ doseId: String) {
+        guard let snapshot, let dose = current(doseId), dose.activeRecord == nil, !expiresNow(dose),
+              TimeRules.canNudge(scheduledAt: dose.scheduledAt, now: clock.now)
+        else { return }
+        nudge = NudgeViewModel(
+            dose: dose, snapshot: snapshot, familyId: family.id,
+            repository: repository, clock: clock, sleep: sleep
+        )
+        show(sheet: .nudge, doseId: doseId)
+    }
+
+    func openNudgeFromSheet() {
+        guard let doseId = sheet?.doseId else { return }
+        openNudge(doseId)
+    }
+
+    /// 보내기(#29 AC-9~AC-14). 보내는 중이면 무시한다. `flies`면 종이비행기가 날아간 뒤 닫는다
+    func confirmNudge(flies: Bool) {
+        guard openSheet?.kind == .nudge, let nudge, nudge.canSend,
+              let dose = current(nudge.doseId), !expiresNow(dose)
+        else { return }
+        let chosen = nudge.recipients.filter(\.isSelected)
+        send(NudgeRequest(
+            nudge: nudge, dose: dose, recipientIds: chosen.map(\.id), recipientNames: chosen.map(\.name),
+            message: nudge.message, flies: flies
+        ))
+    }
+
+    /// 저장 실패 다이얼로그의 `다시 시도`
+    func retryNudge() {
+        guard let request = failedNudge, !request.nudge.isSending else { return }
+        failedNudge = nil
+        let dose = current(request.dose.id) ?? request.dose
+        guard !expiresNow(dose) else { return }
+        send(request)
+    }
+
+    private func send(_ request: NudgeRequest) {
+        let nudge = request.nudge
+        nudge.isSending = true
+        start { viewModel in
+            do {
+                try await viewModel.repository.nudge(
+                    doseId: request.dose.id, recipientIds: request.recipientIds, message: request.message
+                )
+                nudge.isSent = true
+                // M6: 비행기 출발. 시트가 바로 닫혀도 울리게 여기서 울린다
+                Haptic.light.play()
+                if request.flies {
+                    // 취소되면 기다리지 않고 닫는다
+                    try? await viewModel.sleep(.seconds(ComponentMotion.planeFlight))
+                }
+                viewModel.closeNudge(nudge)
+                viewModel.show(.nudged(TodayText.nudgedToast(request.recipientNames)))
+            } catch {
+                await viewModel.fail(error, request: request)
+            }
+            nudge.isSending = false
+        }
+    }
+
+    private func closeNudge(_ target: NudgeViewModel) {
+        guard target === nudge, openSheet?.kind == .nudge else { return }
+        closeSheet()
+    }
+
+    private func fail(_ error: any Error, request: NudgeRequest) async {
+        let nudge = request.nudge
+        let dose = request.dose
+        switch AppError(error) {
+        case let .cooldown(waits):
+            nudge.reject(waits, chosen: request.recipientIds)
+            // 보내는 중에 닫은 시트는 다시 열어 보내지 못했음을 알린다
+            if openSheet == nil, nudge === self.nudge {
+                show(sheet: .nudge, doseId: dose.id)
+            }
+        case .offline, .server:
+            failedNudge = request
+            show(dialog: .nudgeFailed)
+        case let .conflict(conflict):
+            // 그사이 기록했거나 마감이 지났다. 409의 기록을 먼저 쓰고, 없으면 다시 불러온 값을 본다(AC-12)
+            closeNudge(nudge)
+            if case .alreadyRecorded = conflict {
+                explain(conflict, dose: dose)
+                rebuild()
+                await load()
+                return
+            }
+            await load()
+            let latest = current(dose.id)
+            if let latest, let record = latest.activeRecord {
+                explain(.alreadyRecorded(record), dose: latest)
+                rebuild()
+            } else {
+                explain(.stale, dose: dose)
+            }
+        default:
+            closeNudge(nudge)
+            await load()
+        }
+    }
+
     // MARK: - 내부
 
     private func show(sheet kind: DoseSheetContent.Kind, doseId: String) {
@@ -464,6 +575,16 @@ final class TodayViewModel {
             openSheet = nil
         }
     }
+}
+
+/// 보낸 잔소리 하나. 다시 시도가 같은 값을 보낸다
+private struct NudgeRequest {
+    let nudge: NudgeViewModel
+    let dose: Dose
+    let recipientIds: [String]
+    let recipientNames: [String]
+    let message: String
+    let flies: Bool
 }
 
 private extension Dose {

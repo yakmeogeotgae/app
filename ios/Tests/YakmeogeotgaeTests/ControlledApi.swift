@@ -15,6 +15,10 @@ final class ControlledApi: ApiClient {
         var loadCount = 0
         var giveCount = 0
         var cancelCount = 0
+        var nudgeError: (any Error)?
+        var nudgeGate: Gate?
+        var nudgeCount = 0
+        var lastNudge: (recipientIds: [String], message: String)?
     }
 
     let mock: MockApiClient
@@ -148,7 +152,37 @@ final class ControlledApi: ApiClient {
         return try await mock.skip(doseId: doseId, reason: reason)
     }
 
-    func nudge(doseId: String, recipientIds: [String], message: String) async throws -> NudgeResult {
+    var nudgeCount: Int {
+        state.withLock { $0.nudgeCount }
+    }
+
+    var lastNudge: (recipientIds: [String], message: String)? {
+        state.withLock { $0.lastNudge }
+    }
+
+    func failNudge(with error: (any Error)?) {
+        state.withLock { $0.nudgeError = error }
+    }
+
+    /// 다음 잔소리 요청들이 문이 열릴 때까지 기다린다
+    func holdNudge(_ gate: Gate?) {
+        state.withLock { $0.nudgeGate = gate }
+    }
+
+    func nudgeWaits(familyId: String) async throws -> [NudgeWait] {
+        try await mock.nudgeWaits(familyId: familyId)
+    }
+
+    func nudge(doseId: String, recipientIds: [String], message: String) async throws {
+        let (error, gate) = state.withLock { state in
+            state.nudgeCount += 1
+            state.lastNudge = (recipientIds, message)
+            return (state.nudgeError, state.nudgeGate)
+        }
+        try await gate?.wait()
+        if let error {
+            throw error
+        }
         try await mock.nudge(doseId: doseId, recipientIds: recipientIds, message: message)
     }
 

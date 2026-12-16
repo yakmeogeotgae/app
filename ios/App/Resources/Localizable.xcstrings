@@ -1552,6 +1552,116 @@
         }
       }
     },
+    "nudge_banner_all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고른 사람이 모두 10분 안에 이미 잔소리를 받았어요."
+          }
+        }
+      }
+    },
+    "nudge_banner_wait %@ %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$lld분 뒤에 보낼 수 있어요."
+          }
+        }
+      }
+    },
+    "nudge_message_pet %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 약 챙겨 주세요"
+          }
+        }
+      }
+    },
+    "nudge_message_record" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먹였으면 기록해 주세요"
+          }
+        }
+      }
+    },
+    "nudge_message_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "약 먹일 시간이에요"
+          }
+        }
+      }
+    },
+    "nudge_sent_toast %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에게 잔소리를 보냈어요"
+          }
+        }
+      }
+    },
+    "nudge_sheet_message_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보낼 말"
+          }
+        }
+      }
+    },
+    "nudge_sheet_send %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld명에게 보내기"
+          }
+        }
+      }
+    },
+    "nudge_sheet_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "누구에게 보낼까요?"
+          }
+        }
+      }
+    },
+    "nudge_wait %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld분 뒤에 보낼 수 있어요"
+          }
+        }
+      }
+    },
     "pet_error_duplicate %@ %@" : {
       "extractionState" : "manual",
       "localizations" : {

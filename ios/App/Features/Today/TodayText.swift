@@ -189,6 +189,32 @@ enum TodayText {
         String(localized: "dose_conflict_skipped_message \(nickname)")
     }
 
+    // MARK: - 잔소리(#29)
+
+    static var nudgeMessageTime: String {
+        String(localized: "nudge_message_time")
+    }
+
+    static func nudgeMessagePet(_ pet: String) -> String {
+        String(localized: "nudge_message_pet \(pet)")
+    }
+
+    static var nudgeMessageRecord: String {
+        String(localized: "nudge_message_record")
+    }
+
+    static var nudgeBannerAll: String {
+        String(localized: "nudge_banner_all")
+    }
+
+    static func nudgeBannerWait(_ nickname: String, minutes: Int) -> String {
+        String(localized: "nudge_banner_wait \(Josa.attach(nickname, .eunNeun)) \(minutes)")
+    }
+
+    static func nudgedToast(_ nicknames: [String]) -> String {
+        String(localized: "nudge_sent_toast \(nicknames.joined(separator: ", "))")
+    }
+
     static func unitText(_ unit: DoseUnit) -> String {
         switch unit {
         case .tablet: String(localized: "unit_tablet")

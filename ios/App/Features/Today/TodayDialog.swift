@@ -12,6 +12,8 @@ enum TodayDialog: Equatable {
     case timePassed
     /// 그사이 바뀜
     case stale
+    /// 잔소리를 보내지 못함(#29 AC-13)
+    case nudgeFailed
 
     /// 취소 확인. 건너뜀이면 건너뛰기 취소, 먹임이면 놓침 시각 앞뒤로 다르다(DOSE-8).
     static func cancel(_ dose: Dose, record: DoseRecord, snapshot: TodaySnapshot, now: Date) -> TodayDialog {
