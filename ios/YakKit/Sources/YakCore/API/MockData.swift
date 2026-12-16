@@ -34,7 +34,7 @@ public enum MockData {
         public static let thyroid = "med-thyroid"
 
         public static let rxHeartEnded = "rx-heart-ended"
-        static let rxHeart = "rx-heart-kongi"
+        public static let rxHeart = "rx-heart-kongi"
         public static let rxJoint = "rx-joint-kongi"
         public static let rxKidney = "rx-kidney-kongi"
         public static let rxEyeDrop = "rx-eye-drop-bori"

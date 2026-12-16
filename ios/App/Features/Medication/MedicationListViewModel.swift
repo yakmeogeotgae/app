@@ -6,6 +6,17 @@ enum MedicationRoute: Hashable {
     case add
     case edit(String)
     case detail(String)
+    case prescribe(String)
+    case editPrescription(String)
+}
+
+private extension MedicationRoute {
+    var isPrescribe: Bool {
+        if case .prescribe = self {
+            return true
+        }
+        return false
+    }
 }
 
 enum MedicationSegment: Hashable {
@@ -34,6 +45,11 @@ enum MedicationNotice: Equatable {
     case forbidden
     case notFound
     case stale
+    case prescriptionSaved
+    case prescriptionEnded(pet: String, prescriptionId: String)
+    case prescriptionNotFound
+    case petNotFound
+    case prescriptionStale
 }
 
 /// D1-MedList. 지금 가족의 약 목록과 약 탭의 화면 경로를 든다. 상세와 수정 화면도 이 목록을 읽는다.
@@ -81,7 +97,7 @@ final class MedicationListViewModel {
         loadCount += 1
         let current = loadCount
         do {
-            let loaded = try await repository.load(familyId: familyId)
+            let loaded = try await repository.load(familyId: familyId, today: today)
             // 더 늦게 시작한 불러오기가 있으면 앞의 결과는 버린다.
             guard current == loadCount else { return }
             snapshot = loaded
@@ -125,7 +141,7 @@ final class MedicationListViewModel {
             if route != .add {
                 pop()
             } else if opensDetail {
-                path = [.detail(medication.id)]
+                path = [.detail(medication.id), .prescribe(medication.id)]
             } else {
                 segment = .all
                 path = []
@@ -143,11 +159,84 @@ final class MedicationListViewModel {
         await load()
     }
 
+    func prescribe(_ medicationId: String) {
+        path.append(.prescribe(medicationId))
+    }
+
+    func editPrescription(_ prescriptionId: String) {
+        path.append(.editPrescription(prescriptionId))
+    }
+
+    /// RX-17 다이얼로그의 `처방 보기`
+    func showPrescription(_ prescriptionId: String) {
+        if case .prescribe = path.last {
+            path.removeLast()
+        }
+        path.append(.editPrescription(prescriptionId))
+    }
+
+    /// 처방을 건 뒤 그 약의 상세로 간다(AC-8).
+    func prescribed(from route: MedicationRoute) async {
+        if path.last == route {
+            pop()
+        }
+        await load()
+    }
+
+    func prescriptionChanged(_ notice: MedicationNotice?, from route: MedicationRoute) async {
+        if path.last == route {
+            pop()
+        }
+        self.notice = notice
+        await load()
+    }
+
+    /// 끝낸 처방을 바로 다시 먹인다(토스트의 `되돌리기`).
+    func restart(_ prescriptionId: String) async {
+        guard let prescription = snapshot?.prescription(prescriptionId) else { return }
+        let start = today.adding(days: 1)
+        let endDate = prescription.endDate.flatMap { $0 >= start ? $0 : nil }
+        do {
+            let outcome = try await repository.reactivatePrescription(prescriptionId, endDate: endDate)
+            if outcome == .alreadyActive {
+                notice = .prescriptionStale
+            }
+        } catch {
+            switch error {
+            case .forbidden: notice = .forbidden
+            case .notFound: notice = .prescriptionNotFound
+            case .conflict: notice = .prescriptionStale
+            default: notice = .saveFailed
+            }
+        }
+        await load()
+    }
+
     /// 403·404·409로 거절되면 알리고 다시 불러온다(AC-16). 지워진 약이면 목록으로 돌아간다.
     func rejected(_ error: AppError, from route: MedicationRoute) async {
+        let isPrescription = switch route {
+        case .prescribe, .editPrescription: true
+        default: false
+        }
         switch error {
         case .forbidden:
             notice = .forbidden
+        case .notFound where route.isPrescribe:
+            // 걸기의 404는 약이나 반려동물이 없어진 것이다. 약이면 아래의 다시 불러오기가 알린다.
+            notice = .petNotFound
+            if path.last == route {
+                pop()
+            }
+        case .notFound where isPrescription:
+            notice = .prescriptionNotFound
+            if path.last == route {
+                pop()
+            }
+        case .conflict where isPrescription:
+            notice = .prescriptionStale
+            if path.last == route {
+                pop()
+            }
         case .notFound:
             notice = .notFound
             if path.last == route {
@@ -160,6 +249,12 @@ final class MedicationListViewModel {
             }
         }
         await load()
+        if route.isPrescribe, case .notFound = error, case let .prescribe(id) = route,
+           snapshot?.medication(id) == nil
+        {
+            path = []
+            notice = .notFound
+        }
     }
 
     func saveFailedAfterLeaving() {
@@ -174,6 +269,14 @@ final class MedicationListViewModel {
             guard snapshot.medication(id) == nil else { return }
             path = []
             notice = .notFound
+        case let .prescribe(id):
+            guard snapshot.medication(id) == nil else { return }
+            path = []
+            notice = .notFound
+        case let .editPrescription(id):
+            guard snapshot.prescription(id) == nil else { return }
+            pop()
+            notice = .prescriptionNotFound
         case .add, nil:
             return
         }

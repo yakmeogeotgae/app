@@ -52,7 +52,7 @@ struct MedicationRepositoryTests {
 
     @Test("끝난 처방과 별이 된 반려동물의 처방은 먹이는 중이 아니다(RX-6, PET-6)")
     func activePrescriptions() async throws {
-        let snapshot = try await repository.load(familyId: MockData.ID.family)
+        let snapshot = try await repository.load(familyId: MockData.ID.family, today: LocalDate(MockData.designTime))
         let today = LocalDate(MockData.designTime)
         let active = snapshot.prescriptions.filter { snapshot.isActive($0, today: today) }
         #expect(!active.contains { $0.id == MockData.ID.rxHeartEnded })

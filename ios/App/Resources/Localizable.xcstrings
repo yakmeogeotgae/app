@@ -2322,6 +2322,611 @@
         }
       }
     },
+    "rx_add_title %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 걸기"
+          }
+        }
+      }
+    },
+    "rx_already_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "같은 약은 한 처방만 둘 수 있어요. 지금 처방을 고쳐 주세요."
+          }
+        }
+      }
+    },
+    "rx_already_show" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "처방 보기"
+          }
+        }
+      }
+    },
+    "rx_already_title %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 이미 %2$@ 먹고 있어요"
+          }
+        }
+      }
+    },
+    "rx_amount_label %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "양 (%@)"
+          }
+        }
+      }
+    },
+    "rx_amount_minus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "양 줄이기"
+          }
+        }
+      }
+    },
+    "rx_amount_plus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "양 늘리기"
+          }
+        }
+      }
+    },
+    "rx_delete_button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "처방 삭제"
+          }
+        }
+      }
+    },
+    "rx_delete_locked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기록이 있어서 처방을 삭제할 수는 없어요"
+          }
+        }
+      }
+    },
+    "rx_delete_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 아무도 기록하지 않아서 처음부터 없던 것처럼 지워요."
+          }
+        }
+      }
+    },
+    "rx_delete_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 처방을 삭제할까요?"
+          }
+        }
+      }
+    },
+    "rx_deleted_toast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 삭제된 처방이에요"
+          }
+        }
+      }
+    },
+    "rx_edit_banner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시각, 양, 반복을 바꾸면 내일부터 적용돼요."
+          }
+        }
+      }
+    },
+    "rx_end_button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그만 먹이기 (처방 끝내기)"
+          }
+        }
+      }
+    },
+    "rx_end_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끝내기"
+          }
+        }
+      }
+    },
+    "rx_end_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끝나는 날"
+          }
+        }
+      }
+    },
+    "rx_end_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘 남은 약과 알림이 없어지고 지난 기록은 남아요. 나중에 다시 먹이기를 할 수 있어요."
+          }
+        }
+      }
+    },
+    "rx_end_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정하지 않음"
+          }
+        }
+      }
+    },
+    "rx_end_none_long" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정하지 않음 · 계속 먹여요"
+          }
+        }
+      }
+    },
+    "rx_end_title %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@ 그만 먹일까요?"
+          }
+        }
+      }
+    },
+    "rx_ended_toast %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 처방을 끝냈어요"
+          }
+        }
+      }
+    },
+    "rx_error_amount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "양은 0보다 커야 해요"
+          }
+        }
+      }
+    },
+    "rx_error_past_date" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘이나 그 뒤의 날짜를 골라 주세요"
+          }
+        }
+      }
+    },
+    "rx_error_same_time %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 이미 있어요"
+          }
+        }
+      }
+    },
+    "rx_error_weekdays" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요일을 1개 이상 골라 주세요"
+          }
+        }
+      }
+    },
+    "rx_handled_given %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 오늘 %2$@ 이미 먹였어요. 그래서 내일부터 시작하도록 해 두었어요."
+          }
+        }
+      }
+    },
+    "rx_handled_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "필요하면 시작일을 오늘로 바꿀 수 있어요. 오늘 등록한 뒤의 시각부터 복용이 생겨요."
+          }
+        }
+      }
+    },
+    "rx_handled_skipped %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 오늘 %2$@ 이미 건너뛰었어요. 그래서 내일부터 시작하도록 해 두었어요."
+          }
+        }
+      }
+    },
+    "rx_interval_minus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "날수 줄이기"
+          }
+        }
+      }
+    },
+    "rx_interval_plus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "날수 늘리기"
+          }
+        }
+      }
+    },
+    "rx_next_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음에 먹일 날을 골라 주세요. 그날부터 세요."
+          }
+        }
+      }
+    },
+    "rx_next_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음에 먹일 날"
+          }
+        }
+      }
+    },
+    "rx_next_month" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 달"
+          }
+        }
+      }
+    },
+    "rx_pet_deleted_toast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 삭제된 반려동물이에요"
+          }
+        }
+      }
+    },
+    "rx_pet_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "누구에게 먹여요?"
+          }
+        }
+      }
+    },
+    "rx_pet_taken %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 이미 먹는 중"
+          }
+        }
+      }
+    },
+    "rx_prev_month" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 달"
+          }
+        }
+      }
+    },
+    "rx_repeat_interval" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "며칠마다"
+          }
+        }
+      }
+    },
+    "rx_repeat_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반복"
+          }
+        }
+      }
+    },
+    "rx_repeat_month" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매달"
+          }
+        }
+      }
+    },
+    "rx_repeat_weekdays" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요일"
+          }
+        }
+      }
+    },
+    "rx_restart_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내일부터 처음부터 다시 시작해요."
+          }
+        }
+      }
+    },
+    "rx_restart_message_cleared" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내일부터 처음부터 다시 시작해요. 지난 끝나는 날은 비웠어요."
+          }
+        }
+      }
+    },
+    "rx_saved_toast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장했어요. 바꾼 내용은 내일부터 적용돼요"
+          }
+        }
+      }
+    },
+    "rx_stale_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그사이 다른 가족이 이 처방을 바꿨어요. 바뀐 내용을 확인해 주세요."
+          }
+        }
+      }
+    },
+    "rx_start_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시작일"
+          }
+        }
+      }
+    },
+    "rx_submit %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에게 걸기"
+          }
+        }
+      }
+    },
+    "rx_submit_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "걸기"
+          }
+        }
+      }
+    },
+    "rx_time_add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+ 시각 추가"
+          }
+        }
+      }
+    },
+    "rx_time_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먹이는 시각과 양"
+          }
+        }
+      }
+    },
+    "rx_time_remove %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 지우기"
+          }
+        }
+      }
+    },
+    "rx_today %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘 (%@)"
+          }
+        }
+      }
+    },
+    "rx_tomorrow %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내일 (%@)"
+          }
+        }
+      }
+    },
+    "rx_warn_late" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "밤 11시 뒤 약은 늦게 기록할 수 없어요"
+          }
+        }
+      }
+    },
+    "rx_year_month %@ %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@년 %2$lld월"
+          }
+        }
+      }
+    },
     "save_failed_message" : {
       "extractionState" : "manual",
       "localizations" : {
