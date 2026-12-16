@@ -1,6 +1,7 @@
 package app.yakmeogeotgae.feature.start
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -28,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.util.lerp
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.yakmeogeotgae.R
 import app.yakmeogeotgae.core.designsystem.AppType
@@ -113,6 +115,17 @@ fun SplashContent(modifier: Modifier = Modifier) {
     }
 }
 
+/** [phase](0~3)에서 [index]번째 점의 불투명도. 켜진 점이 0.3초에 걸쳐 다음 점으로 옮겨 간다(iOS easeInOut). */
+internal fun splashDotAlpha(
+    index: Int,
+    phase: Float,
+): Float {
+    val from = phase.toInt()
+
+    fun alphaWhenLit(lit: Int) = if (lit % DOT_COUNT == index) 1f else ComponentMotion.SPLASH_DOT_DIM
+    return lerp(alphaWhenLit(from), alphaWhenLit(from + 1), EaseInOut.transform(phase - from))
+}
+
 /** 로그인 확인을 기다리는 점 세 개(M13). 차례로 짙어지고, 동작 줄이기면 멈춘다. */
 @Composable
 private fun SplashDots(modifier: Modifier = Modifier) {
@@ -134,7 +147,7 @@ private fun SplashDots(modifier: Modifier = Modifier) {
                 Modifier
                     .size(ComponentSize.splashDot)
                     .graphicsLayer {
-                        alpha = lit?.let { if (it.value.toInt() % DOT_COUNT == index) 1f else ComponentMotion.SPLASH_DOT_DIM } ?: 1f
+                        alpha = lit?.let { splashDotAlpha(index, it.value) } ?: 1f
                     }.background(color, CircleShape),
             )
         }

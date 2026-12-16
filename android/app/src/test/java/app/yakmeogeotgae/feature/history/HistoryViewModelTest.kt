@@ -406,8 +406,23 @@ class HistoryViewModelTest {
             act(viewModel, HistoryAction.Refresh)
             assertEquals(MascotRefreshState.DONE, viewModel.state.value.refresh)
 
-            testScheduler.advanceTimeBy(1_000)
+            testScheduler.advanceTimeBy(999)
             testScheduler.runCurrent()
+            assertEquals(MascotRefreshState.DONE, viewModel.state.value.refresh)
+            testScheduler.advanceTimeBy(1)
+            testScheduler.runCurrent()
+            assertEquals(MascotRefreshState.IDLE, viewModel.state.value.refresh)
+        }
+
+    @Test
+    fun `화면을 떠나면 새로고침 표시를 거둔다 (#40 AC-2)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            viewModel.onAction(HistoryAction.Refresh)
+            testScheduler.runCurrent()
+
+            viewModel.onAction(HistoryAction.Stop)
+
             assertEquals(MascotRefreshState.IDLE, viewModel.state.value.refresh)
         }
 

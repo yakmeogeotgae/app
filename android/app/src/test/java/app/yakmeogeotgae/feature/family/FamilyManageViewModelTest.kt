@@ -369,7 +369,10 @@ class FamilyManageViewModelTest {
             runCurrent()
             assertEquals(MascotRefreshState.DONE, viewModel.state.value.refresh)
 
-            advanceTimeBy(1_000)
+            advanceTimeBy(999)
+            runCurrent()
+            assertEquals(MascotRefreshState.DONE, viewModel.state.value.refresh)
+            advanceTimeBy(1)
             runCurrent()
             assertEquals(MascotRefreshState.IDLE, viewModel.state.value.refresh)
         }

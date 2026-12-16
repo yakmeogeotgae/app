@@ -19,11 +19,11 @@ class SkeletonListTest {
         compose.mainClock.autoAdvance = false
         compose.setContent { YakTheme(darkTheme = false) { SkeletonList() } }
 
-        compose.mainClock.advanceTimeBy(250)
+        compose.mainClock.advanceTimeBy(280)
         // 글자 읽기 대상에서 뺐으므로 의미 트리를 합치지 않고 찾는다
         compose.onNodeWithTag("Skeleton", useUnmergedTree = true).assertDoesNotExist()
 
-        compose.mainClock.advanceTimeBy(200)
+        compose.mainClock.advanceTimeBy(70)
         compose.onNodeWithTag("Skeleton", useUnmergedTree = true).assertExists()
     }
 }

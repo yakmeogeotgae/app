@@ -108,6 +108,8 @@ private fun TodayContentView(
 ) {
     val colors = YakTheme.colors
     Box(modifier.fillMaxSize().background(colors.page).testTag("TodayScreen")) {
+        // 화이트는 상태 바 뒤가 코랄이라 밝은 아이콘이다. 뼈대와 내용이 겹치는 동안 되돌리지 않게 Crossfade 밖에 하나만 둔다.
+        if (!colors.isDark && state.phase != TodayPhase.FAILED) StatusBarIcons(light = true)
         // M11: 뼈대에서 내용으로 0.25초 페이드
         Crossfade(
             targetState = state.phase,
@@ -158,8 +160,6 @@ private fun TodayLoading(
 @Composable
 private fun TodayHeaderArea(header: @Composable () -> Unit) {
     val colors = YakTheme.colors
-    // 화이트는 상태 바 뒤가 코랄이라 밝은 아이콘이다.
-    if (!colors.isDark) StatusBarIcons(light = true)
     Box(Modifier.background(if (colors.isDark) colors.page else colors.accent).statusBarsPadding()) { header() }
 }
 

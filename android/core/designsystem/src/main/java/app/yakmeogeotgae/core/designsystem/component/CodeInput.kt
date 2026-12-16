@@ -94,6 +94,17 @@ object ShakeRule {
     fun plays(reduceMotion: Boolean): Boolean = !reduceMotion
 }
 
+/** 초대 코드 글자가 들어오는 모양(M12). 동작 줄이기면 페이드만 한다. */
+internal enum class CodePop {
+    SCALE,
+    FADE,
+    ;
+
+    companion object {
+        fun of(reduceMotion: Boolean): CodePop = if (reduceMotion) FADE else SCALE
+    }
+}
+
 /** 초대 코드 칸 하나의 테두리 (14-components 6절, M12). 오류면 miss, 지금 칸이면 accent, 아니면 없음. */
 internal fun codeCellBorder(
     colors: AppColors,
@@ -214,10 +225,9 @@ fun CodeInput(
                         transitionSpec = {
                             val fade = Motion.resolve(Motion.enter<Float>(ComponentMotion.CODE_POP), reduceMotion)
                             val enter =
-                                if (reduceMotion) {
-                                    fadeIn(fade)
-                                } else {
-                                    fadeIn(fade) + scaleIn(fade, initialScale = ComponentMotion.CODE_POP_SCALE)
+                                when (CodePop.of(reduceMotion)) {
+                                    CodePop.FADE -> fadeIn(fade)
+                                    CodePop.SCALE -> fadeIn(fade) + scaleIn(fade, initialScale = ComponentMotion.CODE_POP_SCALE)
                                 }
                             (enter togetherWith ExitTransition.None).using(SizeTransform(clip = false))
                         },

@@ -282,18 +282,15 @@ fun DoseRow(
     var pawCount by remember { mutableIntStateOf(0) }
     var mascotCount by remember { mutableIntStateOf(0) }
     val flash = remember { Animatable(0f) }
-    val check = remember { Animatable(1f) }
-    // M1 ③ 방금 기록한 배지의 체크를 0.3초에 긋는다. 동작 줄이기면 다 그린 채로 페이드만 한다
-    LaunchedEffect(effect?.id) {
-        if (effect == null || effect.id == initialEffect || reduceMotion) return@LaunchedEffect
-        check.snapTo(0f)
-        check.animateTo(1f, Motion.enter(ComponentMotion.CHECK_DRAW))
-    }
-    val checkProgress = remember(check) { { check.value } }
     LaunchedEffect(effect?.id) {
         if (effect == null || effect.id == initialEffect) return@LaunchedEffect
         if (effect.kind == DoseRowEffectKind.PAW) pawCount++ else mascotCount++
-        if (!reduceMotion) {
+    }
+    // 반짝임과 체크는 횟수를 따라 돈다. 다른 줄을 눌러 effect가 비어도 끝까지 간다.
+    val plays = pawCount + mascotCount
+    val checkProgress = rememberCheckDraw(plays)
+    LaunchedEffect(plays) {
+        if (plays > 0 && !reduceMotion) {
             flash.animateTo(ComponentMotion.ROW_FLASH_ALPHA, Motion.enter(Motion.SWAP))
             flash.animateTo(0f, Motion.enter(Motion.NORMAL))
         }
@@ -339,6 +336,19 @@ fun DoseRow(
             effects { SwappingTrailing(layout, texts, false, reduceMotion, onTap, onGive, onNudge) }
         }
     }
+}
+
+/** M1 ③ [trigger]가 늘면 배지의 체크를 0.3초에 긋는다(0~1). 동작 줄이기면 다 그린 채로 페이드만 한다. */
+@Composable
+internal fun rememberCheckDraw(trigger: Int): () -> Float {
+    val reduceMotion = rememberReduceMotion()
+    val check = remember { Animatable(1f) }
+    LaunchedEffect(trigger) {
+        if (trigger == 0 || reduceMotion) return@LaunchedEffect
+        check.snapTo(0f)
+        check.animateTo(1f, Motion.enter(ComponentMotion.CHECK_DRAW))
+    }
+    return remember(check) { { check.value } }
 }
 
 /** 오른쪽 영역. 먹임이 되면 0.12초(M1), 버튼이 돌아오거나 놓침이 되면 0.25초(M2, M8)에 크로스페이드한다. */

@@ -320,6 +320,22 @@ class JoinViewModelTest {
         }
 
     @Test
+    fun `차단된 코드도 0,6초 보인 뒤 비운다 (#40 AC-8)`() =
+        runTest(main.dispatcher) {
+            api.mock.simulateRemoval(MockData.ID.FAMILY)
+            val viewModel = codeViewModel()
+
+            viewModel.onAction(JoinCodeAction.ChangeCode(MockData.Code.KONGINE))
+            viewModel.onAction(JoinCodeAction.Submit(MockData.Code.KONGINE))
+            runCurrent()
+            assertEquals(MockData.Code.KONGINE, viewModel.state.value.code)
+
+            advanceTimeBy(600)
+            runCurrent()
+            assertEquals("", viewModel.state.value.code)
+        }
+
+    @Test
     fun `0,6초 전에 글자를 고치면 비우지 않는다 (#40 AC-8)`() =
         runTest(main.dispatcher) {
             val viewModel = codeViewModel()
