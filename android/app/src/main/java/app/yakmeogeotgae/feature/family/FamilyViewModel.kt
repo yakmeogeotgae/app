@@ -134,6 +134,8 @@ sealed interface FamilyDialog {
     data class NewCode(
         val code: String,
     ) : FamilyDialog {
+        val codeTopic: String get() = Josa.attachToCode(code, Josa.Particle.EUN_NEUN)
+
         override fun toString(): String = "NewCode(<redacted>)"
     }
 

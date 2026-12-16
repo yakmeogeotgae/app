@@ -29,6 +29,17 @@ class FamilyScreenTest {
     private var blocked = 0
     private var petRegister = 0
 
+    @Test
+    fun `새 코드 확인 다이얼로그는 코드에 조사를 붙인 문장이다 (#68)`() {
+        compose.setContent {
+            YakTheme(darkTheme = false) {
+                FamilyDialogHost(FamilyDialog.NewCode("K7Q2XM"), {})
+            }
+        }
+
+        compose.onNodeWithText("지금 코드 K7Q2XM은 바로 쓸 수 없게 돼요.").assertIsDisplayed()
+    }
+
     private fun show(state: FamilyUiState) {
         compose.setContent {
             YakTheme(darkTheme = false) {

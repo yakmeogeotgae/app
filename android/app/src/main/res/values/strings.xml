@@ -135,7 +135,7 @@
     <string name="family_tab_delete">가족 삭제</string>
     <string name="family_tab_delete_note">다른 구성원이 없을 때만 할 수 있어요</string>
     <string name="family_tab_new_code_title">새 코드를 만들까요?</string>
-    <string name="family_tab_new_code_message">지금 코드 %1$s는 바로 쓸 수 없게 돼요.</string>
+    <string name="family_tab_new_code_message">지금 코드 %1$s 바로 쓸 수 없게 돼요.</string>
     <string name="member_menu_joined">%1$d월 %2$d일에 참여했어요</string>
     <string name="member_menu_kick">%1$s에서 내보내기</string>
     <string name="member_menu_kick_note">내보내면 같은 코드로 다시 참여할 수 없어요</string>

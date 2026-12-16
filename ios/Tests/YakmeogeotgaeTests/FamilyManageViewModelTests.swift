@@ -337,6 +337,16 @@ struct FamilyManageFlowTests {
         #expect(flow.familyTabPath == [.rename])
     }
 
+    @Test("새 코드 확인 문구의 조사는 코드의 끝 소리를 따른다 [#68]", arguments: [
+        ("K7Q2MX", "지금 코드 K7Q2MX는 바로 쓸 수 없게 돼요."),
+        ("K7Q2XM", "지금 코드 K7Q2XM은 바로 쓸 수 없게 돼요."),
+        ("K7Q22G", "지금 코드 K7Q22G는 바로 쓸 수 없게 돼요."),
+        ("K7Q4ML", "지금 코드 K7Q4ML은 바로 쓸 수 없게 돼요."),
+    ])
+    func newCodeMessage(code: String, expected: String) {
+        #expect(FamilyDialog.newCodeMessage(code) == expected)
+    }
+
     @Test("늦게 온 내보낸 사람의 403은 내보낸 사람 화면만 닫고 그 뒤에 연 화면은 두며, 다른 가족이면 닫지 않는다 [#116]")
     func closeBlocked() {
         let flow = AppFlow(phase: .familyStart)

@@ -887,7 +887,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "지금 코드 %@는 바로 쓸 수 없게 돼요."
+            "value" : "지금 코드 %@ 바로 쓸 수 없게 돼요."
           }
         }
       }
