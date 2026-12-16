@@ -39,6 +39,8 @@ final class AppFlow {
     var familyTabPath: [FamilyTabRoute] = []
     /// 가족 탭에서 반려동물 등록을 연 횟수
     @ObservationIgnored private(set) var petRegisterVisit = 0
+    /// 가족 탭에서 가족 이름 바꾸기를 연 횟수
+    @ObservationIgnored private(set) var familyRenameVisit = 0
     /// 디버그 시작 화면이 가족에 들어가며 가족 탭에 쌓을 화면
     @ObservationIgnored private var launchFamilyTabRoute: [FamilyTabRoute] = []
     /// 반려동물 프로필의 `먹는 약` 줄이 약 탭에 열 것을 요청한 약(#64 AC-6). 탭 화면이 처리하고 비운다
@@ -269,20 +271,33 @@ final class AppFlow {
     }
 
     func showFamilyRename() {
+        familyRenameVisit += 1
         familyTabPath.append(.rename)
     }
 
+    /// 지금 연 이름 바꾸기 화면의 결과 처리. 연 때의 `familyRenameVisit`을 잡아 둔다.
+    func familyRenameResults(
+        _ familyId: String
+    ) -> (renamed: @MainActor (Family) -> Void, close: @MainActor () -> Void) {
+        let visit = familyRenameVisit
+        return (
+            renamed: scoped { [weak self] in self?.familyRenamed($0, visit: visit) },
+            close: scoped { [weak self] in self?.closeFamilyRename(familyId, visit: visit) }
+        )
+    }
+
     /// 이름 바꾸기 화면을 닫는다. 늦게 온 결과가 다른 화면이나 다른 가족의 화면을 닫지 않는다.
-    func closeFamilyRename(_ familyId: String) {
-        guard currentFamily?.id == familyId, familyTabPath.last == .rename else { return }
-        familyTabPath.removeLast()
+    /// `visit`은 요청한 화면을 열 때의 `familyRenameVisit`이다. 뒤로 가서 다시 연 화면은 닫지 않는다.
+    func closeFamilyRename(_ familyId: String, visit: Int) {
+        guard currentFamily?.id == familyId, visit == familyRenameVisit else { return }
+        popFamilyTab(if: .rename)
     }
 
     /// 지금 가족의 이름을 바꿨다. 그새 가족을 바꿨으면 그대로 둔다.
-    func familyRenamed(_ family: Family) {
+    func familyRenamed(_ family: Family, visit: Int) {
         guard currentFamily?.id == family.id else { return }
         currentFamily = family
-        closeFamilyRename(family.id)
+        closeFamilyRename(family.id, visit: visit)
     }
 
     /// 지금 가족이 없어졌다. 비우면 탭 화면이 남은 가족을 불러오고, 없으면 가족 시작이다(FAM-16, FAM-19).

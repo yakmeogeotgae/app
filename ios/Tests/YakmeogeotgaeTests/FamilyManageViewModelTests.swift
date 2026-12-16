@@ -234,7 +234,10 @@ struct FamilyManageFlowTests {
         flow.enterFamily(kongine)
         flow.showFamilyRename()
 
-        flow.familyRenamed(Family(id: ID.family, name: "본가", leaderId: ID.taepung, members: []))
+        flow.familyRenamed(
+            Family(id: ID.family, name: "본가", leaderId: ID.taepung, members: []),
+            visit: flow.familyRenameVisit
+        )
 
         #expect(flow.currentFamily?.name == "본가")
         #expect(flow.familyTabPath.isEmpty)
@@ -280,15 +283,15 @@ struct FamilyManageFlowTests {
         flow.enterFamily(kongine)
         flow.showBlocked()
 
-        flow.closeFamilyRename(ID.family)
+        flow.closeFamilyRename(ID.family, visit: flow.familyRenameVisit)
         #expect(flow.familyTabPath == [.blocked])
 
         flow.popFamilyTab()
         flow.showFamilyRename()
-        flow.closeFamilyRename("family-other")
+        flow.closeFamilyRename("family-other", visit: flow.familyRenameVisit)
         #expect(flow.familyTabPath == [.rename])
 
-        flow.closeFamilyRename(ID.family)
+        flow.closeFamilyRename(ID.family, visit: flow.familyRenameVisit)
         #expect(flow.familyTabPath.isEmpty)
     }
 
@@ -315,6 +318,23 @@ struct FamilyManageFlowTests {
 
         flow.finishPetRegister(ID.family, visit: flow.petRegisterVisit)
         #expect(flow.familyTabPath.isEmpty)
+    }
+
+    @Test("저장 중에 뒤로 갔다가 다시 연 이름 바꾸기 화면은 앞 응답이 닫지 않고, 새 이름은 반영한다 [#68]")
+    func lateRenameKeepsReopenedScreen() {
+        let flow = AppFlow(phase: .familyStart)
+        flow.enterFamily(kongine)
+        flow.showFamilyRename()
+        // 처음 연 화면의 뷰모델이 드는 콜백
+        let results = flow.familyRenameResults(ID.family)
+        flow.popFamilyTab()
+        flow.showFamilyRename()
+
+        results.renamed(Family(id: ID.family, name: "본가", leaderId: ID.taepung, members: []))
+        results.close()
+
+        #expect(flow.currentFamily?.name == "본가")
+        #expect(flow.familyTabPath == [.rename])
     }
 
     @Test("늦게 온 내보낸 사람의 403은 내보낸 사람 화면만 닫고 그 뒤에 연 화면은 두며, 다른 가족이면 닫지 않는다 [#116]")
