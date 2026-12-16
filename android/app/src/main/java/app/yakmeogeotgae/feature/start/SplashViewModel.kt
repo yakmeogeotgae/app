@@ -82,7 +82,7 @@ class SplashViewModel
         /**
          * 디버그 빌드의 `yakSession`이 토큰을 지우거나 넣는다. 저장소를 쓰지 못하면 그대로 둔다.
          * 내보내짐 화면(B6, `yakScreen kicked`)을 찍으려고 지금 회원을 목의 콩이네에서 내보낸다.
-         * 가족 탭 화면(#35)은 콩이네를 마지막 가족으로 두고, 새 가족이나 시안의 남은 시간(23시간 12분)을 만든다.
+         * 가족 탭 화면(#35)과 기록 탭 화면(#32)은 콩이네를 마지막 가족으로 두고, 새 가족이나 시안의 남은 시간(23시간 12분)을 만든다.
          */
         private suspend fun prepare(options: LaunchOptions) {
             try {
@@ -92,7 +92,7 @@ class SplashViewModel
                     LaunchSession.MEMBER -> tokenStore.save(AuthTokens(accessToken = "mock-access", refreshToken = "mock-refresh"))
                 }
                 if (options.screen == LaunchScreen.KICKED) api.simulateSampleRemoval()
-                if (options.screen?.opensFamilyTab == true) {
+                if (options.screen?.opensFamilyTab == true || options.screen?.opensHistoryTab == true) {
                     family.select(Family(MockData.ID.FAMILY, "콩이네", MockData.ID.TAEPUNG, emptyList()))
                     if (options.screen == LaunchScreen.FAMILY_NEW) {
                         api.simulateSampleFreshFamily()

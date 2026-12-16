@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
@@ -22,7 +23,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import app.yakmeogeotgae.core.designsystem.AppShapes
 import app.yakmeogeotgae.core.designsystem.AppType
 import app.yakmeogeotgae.core.designsystem.ComponentInset
+import app.yakmeogeotgae.core.designsystem.ComponentSize
 import app.yakmeogeotgae.core.designsystem.Haptic
+import app.yakmeogeotgae.core.designsystem.PetIcon
 import app.yakmeogeotgae.core.designsystem.Sizes
 import app.yakmeogeotgae.core.designsystem.Space
 import app.yakmeogeotgae.core.designsystem.Strokes
@@ -47,6 +50,7 @@ fun ChoiceChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    petIcon: PetIcon? = null,
 ) {
     val colors = YakTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -69,16 +73,18 @@ fun ChoiceChip(
                 ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = text,
-            style = AppType.banner,
-            color = if (isSelected) colors.accent else colors.text,
+        Row(
             modifier =
                 Modifier
                     .background(if (isSelected) colors.tint else colors.soft, AppShapes.chip)
                     .then(if (isSelected) Modifier.border(Strokes.outline, colors.accent, AppShapes.chip) else Modifier)
                     .padding(ComponentInset.chip),
-        )
+            horizontalArrangement = Arrangement.spacedBy(Space.s6),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (petIcon != null) PetAvatar(petIcon, size = ComponentSize.chipAvatar)
+            Text(text = text, style = AppType.banner, color = if (isSelected) colors.accent else colors.text)
+        }
     }
 }
 

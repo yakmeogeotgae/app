@@ -47,6 +47,14 @@ enum class LaunchScreen(
     /** 탭 화면에서 가족 바꾸기 시트를 연 채로 시작한다 */
     FAMILY_SWITCH("familySwitch"),
 
+    // 기록 탭 (#32)
+
+    /** App-4-History */
+    HISTORY("history"),
+
+    /** 콩이를 고르고 어제를 연 기록 탭(App-4-HistoryPet) */
+    HISTORY_PET("historyPet"),
+
     // 가족 탭 (#35)
 
     /** 가족 탭(App-5-Family). `yakMember mom`이면 App-5-FamilyMember다 */
@@ -65,6 +73,10 @@ enum class LaunchScreen(
     /** 가족 탭에서 시작하는 화면 */
     val opensFamilyTab: Boolean
         get() = this in setOf(FAMILY, FAMILY_NEW, MEMBER_MENU, BLOCKED)
+
+    /** 기록 탭에서 시작하는 화면 */
+    val opensHistoryTab: Boolean
+        get() = this == HISTORY || this == HISTORY_PET
 
     companion object {
         fun of(value: String?): LaunchScreen? = entries.firstOrNull { it.value == value }

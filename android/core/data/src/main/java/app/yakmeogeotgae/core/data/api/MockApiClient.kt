@@ -14,6 +14,8 @@ import app.yakmeogeotgae.core.domain.member.NicknameRules
 import app.yakmeogeotgae.core.domain.member.ProfileIcons
 import app.yakmeogeotgae.core.domain.model.BannedMember
 import app.yakmeogeotgae.core.domain.model.Dose
+import app.yakmeogeotgae.core.domain.model.DoseDayMark
+import app.yakmeogeotgae.core.domain.model.DoseMark
 import app.yakmeogeotgae.core.domain.model.DoseRecord
 import app.yakmeogeotgae.core.domain.model.DoseRecordKind
 import app.yakmeogeotgae.core.domain.model.DoseStatus
@@ -38,6 +40,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 
 /**
  * 백엔드가 준비되기 전의 ApiClient. 서버의 판정을 [TimeRules]로 흉내 낸다.
@@ -162,6 +165,36 @@ class MockApiClient(
                 .filter { FamilyCalendar.date(it.scheduledAt) == date }
                 .sortedBy { it.scheduledAt }
                 .map { withCurrentStatus(it, now) }
+        }
+
+    override suspend fun doseMarks(
+        familyId: String,
+        month: YearMonth,
+        petId: String?,
+    ): List<DoseDayMark> =
+        mutex.withLock {
+            failIfSimulated()
+            if (petId != null && seed.pets.none { it.id == petId && it.familyId == familyId }) throw ApiError.NotFound
+            if (!hasSeed(familyId)) return@withLock emptyList()
+            val now = clock.instant()
+            val starred =
+                seed.pets
+                    .filter { it.starredAt != null }
+                    .map { it.id }
+                    .toSet()
+            seed.doses
+                .filter { dose ->
+                    YearMonth.from(FamilyCalendar.date(dose.scheduledAt)) == month &&
+                        if (petId != null) dose.petId == petId else dose.petId !in starred
+                }.groupBy { FamilyCalendar.date(it.scheduledAt) }
+                .mapNotNull { (date, doses) ->
+                    val statuses = doses.map { withCurrentStatus(it, now).status }
+                    when {
+                        DoseStatus.MISSED in statuses -> DoseDayMark(date, DoseMark.MISSED)
+                        statuses.all { it == DoseStatus.GIVEN || it == DoseStatus.SKIPPED } -> DoseDayMark(date, DoseMark.COMPLETED)
+                        else -> null
+                    }
+                }.sortedBy { it.date }
         }
 
     /** 가족장만 본다. 만료된 코드는 null이다(FAM-9, 백엔드 spec 89 AC-2). */

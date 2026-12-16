@@ -25,6 +25,10 @@ object ComponentSize {
     val pawSize = 28.dp // lint-ui: allow 3절 발도장 (12-motion 3절 M3b)
     val segmentedInset = 4.dp // lint-ui: allow 5절 세그먼트 안쪽
     val softShadow = 2.dp // lint-ui: allow 5절 세그먼트 고른 칸의 옅은 그림자
+    val chipAvatar = 20.dp // lint-ui: allow App-4-History 반려동물 칩의 아바타
+    val calendarDay = 32.dp // lint-ui: allow App-4-History 날짜 원
+    val calendarMark = 16.dp // lint-ui: allow App-4-History 날짜의 표시
+    val legendDot = 10.dp // lint-ui: allow App-4-History 범례의 점
     val finishedTop = 52.dp // lint-ui: allow H4-AllDone 접힌 줄과 `오늘 약은 끝났어요` 사이
     val bottomCTA = 34.dp // lint-ui: allow 8절 BottomCTA 아래 (제스처 막대 자리 포함)
     val planeFlight = 96.dp // lint-ui: allow 12-motion M6 종이비행기가 가는 거리

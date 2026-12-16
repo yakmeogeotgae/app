@@ -121,6 +121,16 @@ class AppFlow
 
         fun consumeOpensFamilyTab(): Boolean = opensFamilyTab.also { opensFamilyTab = false }
 
+        /** 디버그 시작 화면이 기록 탭이면 처음 켤 탭이 기록 탭이다 */
+        private var opensHistoryTab = false
+
+        fun consumeOpensHistoryTab(): Boolean = opensHistoryTab.also { opensHistoryTab = false }
+
+        /** `yakScreen historyPet`이면 콩이를 고르고 어제를 연다 */
+        private var opensHistoryPet = false
+
+        fun consumeOpensHistoryPet(): Boolean = opensHistoryPet.also { opensHistoryPet = false }
+
         /** 뷰모델이 정한 다음 화면. 열린 `FamilyHost`가 받는다 */
         val familyNavRequests: Flow<FamilyNavRequest> = navChannel.receiveAsFlow()
 
@@ -172,6 +182,11 @@ class AppFlow
                     // 목을 준비(스플래시)한 뒤 가족 탭으로 간다.
                     LaunchScreen.FAMILY, LaunchScreen.FAMILY_NEW, LaunchScreen.MEMBER_MENU -> {
                         opensFamilyTab = true
+                        return
+                    }
+                    LaunchScreen.HISTORY, LaunchScreen.HISTORY_PET -> {
+                        opensHistoryTab = true
+                        opensHistoryPet = screen == LaunchScreen.HISTORY_PET
                         return
                     }
                     LaunchScreen.BLOCKED -> {

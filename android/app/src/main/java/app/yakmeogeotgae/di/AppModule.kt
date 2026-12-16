@@ -15,6 +15,7 @@ import app.yakmeogeotgae.core.data.auth.TokenStore
 import app.yakmeogeotgae.core.data.family.FamilyRepository
 import app.yakmeogeotgae.core.data.family.InMemoryLastFamilyStore
 import app.yakmeogeotgae.core.data.family.LastFamilyStore
+import app.yakmeogeotgae.core.data.history.HistoryRepository
 import app.yakmeogeotgae.core.data.medication.MedicationRepository
 import app.yakmeogeotgae.core.data.pet.PetRepository
 import app.yakmeogeotgae.core.data.today.TodayRepository
@@ -110,6 +111,9 @@ object AppModule {
 
     @Provides
     fun todayRepository(api: ApiClient): TodayRepository = TodayRepository(api)
+
+    @Provides
+    fun historyRepository(api: ApiClient): HistoryRepository = HistoryRepository(api)
 
     @Provides
     fun petRepository(api: ApiClient): PetRepository = PetRepository(api)

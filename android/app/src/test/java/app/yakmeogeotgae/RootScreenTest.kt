@@ -45,6 +45,7 @@ class RootScreenTest {
                     today = { Box(it.testTag("TodayScreen")) },
                     familyTab = { FamilyTabForTest(it) },
                     medicationTab = { Box(it.testTag("MedicationListScreen")) },
+                    historyTab = { Box(it.testTag("HistoryScreen")) },
                 )
             }
         }

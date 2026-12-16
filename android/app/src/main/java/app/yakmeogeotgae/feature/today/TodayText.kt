@@ -1,11 +1,10 @@
 package app.yakmeogeotgae.feature.today
 
 import android.content.Context
+import app.yakmeogeotgae.DoseNames
 import app.yakmeogeotgae.R
+import app.yakmeogeotgae.ResourceDoseNames
 import app.yakmeogeotgae.core.domain.Josa
-import app.yakmeogeotgae.core.domain.medication.DoseAmount
-import app.yakmeogeotgae.core.domain.model.DoseUnit
-import app.yakmeogeotgae.label
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -14,7 +13,7 @@ class TodayText
     @Inject
     constructor(
         @param:ApplicationContext private val context: Context,
-    ) {
+    ) : DoseNames by ResourceDoseNames(context) {
         private fun string(
             id: Int,
             vararg args: Any,
@@ -64,20 +63,6 @@ class TodayText
         val finishedTitle: String get() = string(R.string.today_finished_title)
 
         fun finishedNext(time: String): String = string(R.string.today_finished_next, Josa.attach(time, Josa.Particle.IEYO_YEYO))
-
-        fun memberName(
-            nickname: String,
-            isMe: Boolean,
-        ): String = if (isMe) nickname + string(R.string.today_me_suffix) else nickname
-
-        val withdrawnMember: String get() = string(R.string.today_withdrawn_member)
-
-        /** `심장약 0.5정` */
-        fun doseTitle(
-            medication: String,
-            amount: Double,
-            unit: DoseUnit,
-        ): String = string(R.string.today_dose_title, medication, DoseAmount.text(amount), string(unit.label))
 
         /** `콩이 심장약을 먹였어요. 가족에게 알렸어요` */
         fun givenToast(

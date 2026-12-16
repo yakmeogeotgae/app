@@ -41,6 +41,12 @@ object MockData {
         /** 콩이네에서 내보내진 회원(G8-Blocked) */
         const val MINSU = "member-minsu"
 
+        /** 지난 기록에만 남은 탈퇴한 회원(MEM-15) */
+        const val WITHDRAWN = "member-withdrawn"
+
+        /** 별로 보낸 초코에게 남은 지난 복용 */
+        const val DOSE_CHOCO_LEFT = "dose-choco-left"
+
         /** 목에서 가입으로 생기는 회원 */
         const val NEW_MEMBER = "m-new"
 
@@ -114,6 +120,106 @@ object MockData {
         val memberId: String,
         val bannedAt: Instant,
     )
+
+    /** 지난 3일의 복용 하나 */
+    private data class PastPlan(
+        val id: String,
+        val prescription: Prescription,
+        val hour: Int,
+        val member: String? = ID.MOM,
+        val minute: Int = 5,
+        val recordHour: Int = hour,
+        val reason: String? = null,
+    )
+
+    /** 지난 3일의 복용(App-4-History, App-4-HistoryPet). 그저께의 신장 영양제만 놓쳤다. iOS `pastDoses`와 같다. */
+    private fun pastDoses(
+        today: LocalDate,
+        prescriptions: List<Prescription>,
+    ): List<Dose> {
+        fun rx(id: String) = prescriptions.first { it.id == id }
+        val heartAm = PastPlan(ID.DOSE_HEART_AM, rx(ID.RX_HEART), 8, member = ID.TAEPUNG, minute = 6)
+        val eyeDrop = PastPlan(ID.DOSE_EYE_DROP, rx(ID.RX_EYE_DROP), 8, minute = 15)
+        val joint = PastPlan(ID.DOSE_JOINT, rx(ID.RX_JOINT), 13, member = ID.SISTER)
+        val earDrop = PastPlan(ID.DOSE_EAR_DROP, rx(ID.RX_EAR_DROP), 19, member = ID.SISTER)
+        val heartPm = PastPlan(ID.DOSE_HEART_PM, rx(ID.RX_HEART), 20, member = ID.SISTER)
+        val kidney = PastPlan(ID.DOSE_KIDNEY, rx(ID.RX_KIDNEY), 22, member = ID.DAD)
+        val days =
+            listOf(
+                3L to listOf(heartAm, eyeDrop, joint, heartPm, kidney),
+                2L to listOf(heartAm, eyeDrop, joint, earDrop, heartPm, kidney.copy(member = null)),
+                1L to
+                    listOf(
+                        heartAm,
+                        eyeDrop,
+                        joint.copy(member = ID.DAD, reason = "병원에서 쉬래요"),
+                        heartPm.copy(recordHour = 21, minute = 20),
+                        kidney.copy(member = ID.WITHDRAWN, minute = 2),
+                    ),
+            )
+        val past =
+            days.flatMap { (ago, plans) ->
+                val day = today.minusDays(ago)
+                plans.map { plan -> pastDose(plan, day, ago) }
+            }
+        // 별로 보낸 초코의 남은 복용. 목록과 표시에 나오지 않는다(PET-10, AC-7)
+        val left =
+            Dose(
+                id = ID.DOSE_CHOCO_LEFT,
+                prescriptionId = "rx-choco-left",
+                petId = ID.CHOCO,
+                medicationId = ID.HEART,
+                scheduledAt = FamilyCalendar.instant(today.minusDays(3), LocalTime.of(8, 0)),
+                amount = 1.0,
+                status = DoseStatus.PENDING,
+                recordedBy = null,
+                recordedAt = null,
+                givenAt = null,
+                skipReason = null,
+                history = emptyList(),
+            )
+        return past + left
+    }
+
+    private fun pastDose(
+        plan: PastPlan,
+        day: LocalDate,
+        ago: Long,
+    ): Dose {
+        val rx = plan.prescription
+        val kind = if (plan.reason == null) DoseRecordKind.GIVEN else DoseRecordKind.SKIPPED
+        val record =
+            plan.member?.let { member ->
+                DoseRecord(
+                    kind = kind,
+                    memberId = member,
+                    recordedAt = FamilyCalendar.instant(day, LocalTime.of(plan.recordHour, plan.minute)),
+                    givenAt = null,
+                    skipReason = plan.reason,
+                    canceledAt = null,
+                )
+            }
+        return Dose(
+            id = "${plan.id}-p$ago",
+            // 신장 영양제는 지금 처방에 기록이 없어 삭제할 수 있어야 한다(RX-20). 지난 기록은 다른 처방의 것이다.
+            prescriptionId = if (rx.id == ID.RX_KIDNEY) "rx-kidney-past" else rx.id,
+            petId = rx.petId,
+            medicationId = rx.medicationId,
+            scheduledAt = FamilyCalendar.instant(day, LocalTime.of(plan.hour, 0)),
+            amount = rx.times.firstOrNull { it.time.hour == plan.hour }?.amount ?: 0.0,
+            status =
+                when {
+                    record == null -> DoseStatus.PENDING
+                    kind == DoseRecordKind.GIVEN -> DoseStatus.GIVEN
+                    else -> DoseStatus.SKIPPED
+                },
+            recordedBy = record?.memberId,
+            recordedAt = record?.recordedAt,
+            givenAt = null,
+            skipReason = record?.skipReason,
+            history = listOfNotNull(record),
+        )
+    }
 
     @Suppress("LongMethod")
     internal fun seed(
@@ -300,8 +406,9 @@ object MockData {
                 endedAt = null,
             )
         val isLateNight = scenario == MockScenario.LATE_NIGHT
+        val past = pastDoses(today, listOf(rxHeart, rxJoint, rxKidney, rxEyeDrop, rxEarDrop))
         val doses =
-            todayDoses + tomorrowDoses +
+            past + todayDoses + tomorrowDoses +
                 if (isLateNight) listOf(dose(ID.DOSE_THYROID, thyroid, 0, minute = 30, day = tomorrow)) else emptyList()
 
         return Seed(

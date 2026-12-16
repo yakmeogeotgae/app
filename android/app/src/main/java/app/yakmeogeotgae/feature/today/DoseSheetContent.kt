@@ -10,6 +10,9 @@ import app.yakmeogeotgae.core.domain.model.Dose
 import app.yakmeogeotgae.core.domain.model.DoseRecord
 import app.yakmeogeotgae.core.domain.model.DoseRecordKind
 import app.yakmeogeotgae.core.domain.time.KoreanTime
+import app.yakmeogeotgae.doseTitle
+import app.yakmeogeotgae.petIcon
+import app.yakmeogeotgae.recorder
 import java.time.Instant
 
 /** 복용 시트(R0), 건너뛰기 시트(R2), 기록 시트, 잔소리 시트(C2)에 그릴 값. 시간 판정은 `TimeRules`가 한다. iOS `DoseSheetContent`와 같다. */
@@ -137,37 +140,8 @@ data class DoseSheetContent(
     }
 }
 
-fun petIcon(name: String?): PetIcon = PetIcon.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: PetIcon.Dog1
-
-/** `심장약 0.5정` */
-fun TodaySnapshot.doseTitle(
-    dose: Dose,
-    text: TodayText,
-): String = medications.firstOrNull { it.id == dose.medicationId }?.let { text.doseTitle(it.name, dose.amount, it.unit) }.orEmpty()
-
 /** `콩이 심장약 0.5정` */
 fun TodaySnapshot.petDoseName(
     dose: Dose,
     text: TodayText,
 ): String = "${pets.firstOrNull { it.id == dose.petId }?.name.orEmpty()} ${doseTitle(dose, text)}"
-
-/** 기록한 사람. [name]은 나면 ` (나)`를 붙이고 [nickname]은 붙이지 않는다. */
-data class DoseRecorder(
-    val icon: MemberIcon?,
-    val name: String,
-    val nickname: String,
-)
-
-/** 가족에 없거나 닉네임을 지운 회원은 탈퇴한 회원이다(MEM-15). */
-fun TodaySnapshot.recorder(
-    record: DoseRecord,
-    text: TodayText,
-): DoseRecorder {
-    val member = members.firstOrNull { it.id == record.memberId }
-    val nickname = member?.nickname ?: return DoseRecorder(null, text.withdrawnMember, text.withdrawnMember)
-    return DoseRecorder(
-        icon = MemberIcon.entries.firstOrNull { it.name.equals(member.icon, ignoreCase = true) },
-        name = text.memberName(nickname, isMe = record.memberId == meId),
-        nickname = nickname,
-    )
-}
