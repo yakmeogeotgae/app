@@ -1,5 +1,6 @@
 package app.yakmeogeotgae.core.data.auth
 
+import app.yakmeogeotgae.core.data.account.LoginProviderStore
 import app.yakmeogeotgae.core.data.api.ApiClient
 import app.yakmeogeotgae.core.data.api.ApiError
 import app.yakmeogeotgae.core.data.api.AppError
@@ -37,6 +38,7 @@ sealed interface LoginOutcome {
 class AuthRepository(
     private val api: ApiClient,
     private val tokenStore: TokenStore,
+    private val providerStore: LoginProviderStore? = null,
 ) {
     /** 저장된 토큰으로 갈 곳을 정한다. 401이면 토큰을 지우고 로그인으로 간다(04 9절). 저장소를 읽지 못하면 토큰이 없는 것으로 본다. */
     suspend fun restore(): LaunchDestination {
@@ -58,6 +60,7 @@ class AuthRepository(
             LoginResult.NeedsSignup -> LoginOutcome.NeedsSignup
             is LoginResult.SignedIn -> {
                 save(result.tokens)
+                providerStore?.save(provider)
                 LoginOutcome.SignedIn(destinationOrSignOut())
             }
         }
@@ -76,6 +79,7 @@ class AuthRepository(
                 throw AppError.from(e)
             }
         save(result.tokens)
+        providerStore?.save(request.provider)
         return destinationOrSignOut()
     }
 

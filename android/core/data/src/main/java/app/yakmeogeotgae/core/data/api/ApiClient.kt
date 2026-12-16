@@ -15,6 +15,7 @@ import app.yakmeogeotgae.core.domain.model.Invite
 import app.yakmeogeotgae.core.domain.model.InviteCheck
 import app.yakmeogeotgae.core.domain.model.Medication
 import app.yakmeogeotgae.core.domain.model.Member
+import app.yakmeogeotgae.core.domain.model.NextLeader
 import app.yakmeogeotgae.core.domain.model.Pet
 import app.yakmeogeotgae.core.domain.model.PetSpecies
 import app.yakmeogeotgae.core.domain.model.Prescription
@@ -39,6 +40,18 @@ interface ApiClient {
 
     /** 로그인한 회원 */
     suspend fun me(): Member
+
+    /** 내 닉네임과 아이콘 바꾸기(MEM-10, MEM-11, 백엔드 spec 18) */
+    suspend fun updateProfile(
+        nickname: String,
+        icon: String,
+    ): Member
+
+    /** 이 기기의 로그아웃(MEM-5, 백엔드 spec 17) */
+    suspend fun logout(refreshToken: String)
+
+    /** 탈퇴. 가족장인 가족은 [nextLeaders]에 다음 가족장을 담는다(MEM-14, FAM-22, 백엔드 spec 20·65) */
+    suspend fun withdraw(nextLeaders: List<NextLeader>)
 
     /** 내가 속한 가족 */
     suspend fun families(): List<Family>

@@ -70,6 +70,9 @@ sealed class ApiError : Exception(null, null, false, false) {
     /** 409 그 반려동물에게 같은 약의 진행 중인 처방이 있음(RX-17, 백엔드 spec 123) */
     data object PrescriptionAlreadyActive : ApiError()
 
+    /** 409 탈퇴하려면 다음 가족장을 정해야 함(백엔드 spec 65 `FAMILY_NEXT_LEADER_REQUIRED`, FAM-22) */
+    data object NextLeaderRequired : ApiError()
+
     /** 429 받는 사람이 모두 잔소리 대기 중 */
     data class NudgeCooldown(
         val waits: List<NudgeWait>,

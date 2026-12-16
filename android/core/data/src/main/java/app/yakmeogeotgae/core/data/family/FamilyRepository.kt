@@ -79,10 +79,11 @@ class FamilyRepository(
 
     /** 마지막으로 본 가족에 아직 속해 있으면 그 가족, 아니면 첫 가족이다. 고른 가족을 저장한다. 가족이 없으면 null이다. */
     suspend fun currentFamily(): Family? {
+        val session = lastFamilyStore.generation
         val families = families()
         val lastId = lastFamilyStore.load()
         val family = families.firstOrNull { it.id == lastId } ?: families.firstOrNull() ?: return null
-        select(family)
+        select(family, session)
         return family
     }
 
@@ -91,10 +92,19 @@ class FamilyRepository(
         lastFamilyStore.save(family.id)
     }
 
+    /** [session]은 요청을 시작할 때의 [LastFamilyStore.generation]이다. 그사이 로그아웃했으면 저장하지 않는다. */
+    private suspend fun select(
+        family: Family,
+        session: Int,
+    ) {
+        if (lastFamilyStore.generation == session) select(family)
+    }
+
     /** 가족을 만들고 지금 가족으로 한다(FAM-8, FAM-10). */
     suspend fun create(name: String): Family {
+        val session = lastFamilyStore.generation
         val family = mapping { api.createFamily(NicknameRules.normalize(name)) }
-        select(family)
+        select(family, session)
         return family
     }
 
@@ -122,6 +132,7 @@ class FamilyRepository(
         check: InviteCheck,
         code: String,
     ): JoinOutcome {
+        val session = lastFamilyStore.generation
         val family =
             try {
                 api.joinFamily(check.familyId, code)
@@ -134,7 +145,7 @@ class FamilyRepository(
             } catch (e: Exception) {
                 throw AppError.from(e)
             }
-        select(family)
+        select(family, session)
         return JoinOutcome.Joined(family)
     }
 

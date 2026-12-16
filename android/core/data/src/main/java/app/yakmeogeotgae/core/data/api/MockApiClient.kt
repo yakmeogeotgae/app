@@ -26,6 +26,7 @@ import app.yakmeogeotgae.core.domain.model.Invite
 import app.yakmeogeotgae.core.domain.model.InviteCheck
 import app.yakmeogeotgae.core.domain.model.Medication
 import app.yakmeogeotgae.core.domain.model.Member
+import app.yakmeogeotgae.core.domain.model.NextLeader
 import app.yakmeogeotgae.core.domain.model.Pet
 import app.yakmeogeotgae.core.domain.model.PetSpecies
 import app.yakmeogeotgae.core.domain.model.Prescription
@@ -85,6 +86,9 @@ class MockApiClient(
     private val inviteFailures = mutableMapOf<String, List<Instant>>()
     private val inviteBlockedUntil = mutableMapOf<String, Instant>()
 
+    /** 탈퇴한 회원 */
+    private val withdrawn = mutableSetOf<String>()
+
     /** 새로 만든 가족과 반려동물의 번호 */
     private var nextId = 1
 
@@ -121,6 +125,72 @@ class MockApiClient(
     // 읽기
 
     override suspend fun me(): Member = mutex.withLock { currentMember() }
+
+    override suspend fun updateProfile(
+        nickname: String,
+        icon: String,
+    ): Member =
+        mutex.withLock {
+            failIfSimulated()
+            if (currentMemberId in withdrawn) throw ApiError.NotFound
+            if (NicknameRules.validate(nickname) != null || icon !in ProfileIcons.all) throw ApiError.BadRequest
+            val updated = Member(currentMemberId, NicknameRules.normalize(nickname), icon)
+            if (signedUpMember?.id == currentMemberId) signedUpMember = updated
+
+            fun List<Member>.replacing() = map { if (it.id == updated.id) updated else it }
+            seed =
+                seed.copy(
+                    members = seed.members.replacing(),
+                    families = seed.families.map { it.copy(members = it.members.replacing()) },
+                )
+            updated
+        }
+
+    /** 목은 리프레시 토큰을 기록하지 않아 바꿀 것이 없다(백엔드 spec 17 AC-6). */
+    override suspend fun logout(refreshToken: String) {
+        mutex.withLock { failIfSimulated() }
+    }
+
+    /**
+     * 다음 가족장이 필요한 가족을 모두 담지 않았거나, 담은 회원이 그 가족의 다른 구성원이 아니면 409다.
+     * 혼자인 가족은 지우고, 다른 가족은 나를 빼고 담은 회원을 가족장으로 한다(FAM-22, 백엔드 spec 65).
+     */
+    override suspend fun withdraw(nextLeaders: List<NextLeader>) {
+        mutex.withLock {
+            failIfSimulated()
+            if (currentMemberId in withdrawn) throw ApiError.NotFound
+            val me = currentMemberId
+            val next =
+                seed.families
+                    .filter { it.leaderId == me && isMine(it) && it.members.size > 1 }
+                    .associate { family ->
+                        val leader = nextLeaders.firstOrNull { it.familyId == family.id }?.memberId
+                        if (leader == null || leader == me || family.members.none { it.id == leader }) {
+                            throw ApiError.NextLeaderRequired
+                        }
+                        family.id to leader
+                    }
+            val alone = seed.families.filter { family -> isMine(family) && family.members.all { it.id == me } }.map { it.id }
+            seed =
+                seed.copy(
+                    families =
+                        seed.families
+                            .filterNot { it.id in alone }
+                            .map { family ->
+                                if (!isMine(family)) {
+                                    family
+                                } else {
+                                    family.copy(
+                                        leaderId = next[family.id] ?: family.leaderId,
+                                        members = family.members.filterNot { it.id == me },
+                                    )
+                                }
+                            },
+                    invites = seed.invites - alone.toSet(),
+                )
+            withdrawn += me
+        }
+    }
 
     /** 지금 회원이 속한 가족. 가입한 직후의 회원은 없다. 모르는 회원이면 401이다. */
     override suspend fun families(): List<Family> =
@@ -808,10 +878,12 @@ class MockApiClient(
     private val kongine: Family
         get() = seed.families.firstOrNull { it.id == MockData.ID.FAMILY } ?: seed.families.first()
 
-    private fun currentMember(): Member =
-        signedUpMember?.takeIf { it.id == currentMemberId }
+    private fun currentMember(): Member {
+        if (currentMemberId in withdrawn) throw ApiError.Unauthorized
+        return signedUpMember?.takeIf { it.id == currentMemberId }
             ?: seed.members.firstOrNull { it.id == currentMemberId }
             ?: throw ApiError.Unauthorized
+    }
 
     /** 약과 복용의 목 데이터는 콩이네에만 있다. 내가 속한 다른 가족은 비어 있고, 모르는 가족은 404다(#21). */
     private fun hasSeed(familyId: String): Boolean {
