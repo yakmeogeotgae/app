@@ -95,6 +95,7 @@ struct BlockedViewModelTests {
 
     @Test("가족장이 아니게 된 뒤 차단을 풀면(403) 줄을 되돌리고 가족 탭으로 돌아간다 [#33 AC-22, AC-16, FAM-9]")
     func unbanForbidden() async {
+        // lint-vm: covers AppError.forbidden
         let api = api()
         var forbidden = 0
         let viewModel = makeViewModel(api: api) { forbidden += 1 }
@@ -112,6 +113,7 @@ struct BlockedViewModelTests {
 
     @Test("이미 풀린 사람을 풀면(404) 토스트 없이 다시 불러와 줄이 없다 [#33 AC-22, AC-16]")
     func unbanNotFoundReloads() async throws {
+        // lint-vm: covers AppError.notFound
         let api = api()
         let viewModel = makeViewModel(api: api)
         await viewModel.load()

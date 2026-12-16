@@ -192,6 +192,30 @@ struct PrescriptionViewModelTests {
         #expect(list.path.last == .prescribe(MockData.ID.apoquel))
     }
 
+    @Test(
+        "걸기가 거절되면 다시 시도 다이얼로그 대신 알린다 [#26 AC-16]",
+        arguments: [
+            (ApiError.forbidden, MedicationNotice.forbidden, false),
+            (ApiError.notFound, MedicationNotice.petNotFound, true),
+            (ApiError.conflict(.stale), MedicationNotice.prescriptionStale, true),
+        ]
+    )
+    func submitRejected(error: ApiError, notice: MedicationNotice, closes: Bool) async throws {
+        let list = await loadedList()
+        let form = addForm(list, medication: MockData.ID.apoquel)
+        // 다시 불러오면 보이는 서버의 변경
+        try await api.mock.endPrescription(prescriptionId: MockData.ID.rxKidney)
+        api.failMedicationWrite(with: error)
+
+        form.submit()
+        await form.submitTask?.value
+
+        #expect(form.dialog == nil)
+        #expect(list.consumeNotice() == notice)
+        #expect(list.path.contains(.prescribe(MockData.ID.apoquel)) != closes)
+        #expect(list.snapshot?.prescription(MockData.ID.rxKidney)?.endedAt != nil)
+    }
+
     @Test("끝내면 화면을 닫고 되돌리기 알림을 남긴다 [#26 AC-12]")
     func end() async {
         let list = await loadedList()

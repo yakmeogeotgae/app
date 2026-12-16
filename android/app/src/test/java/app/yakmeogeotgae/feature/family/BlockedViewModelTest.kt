@@ -159,6 +159,7 @@ class BlockedViewModelTest {
     @Test
     fun `가족장이 아니게 된 뒤 차단을 풀면(403) 줄을 되돌리고 가족 탭으로 돌아간다 (#35 AC-22·AC-16, FAM-9)`() =
         runTest(main.dispatcher) {
+            // lint-vm: covers AppError.forbidden
             val api = api()
             val viewModel = loaded(api)
             api.switchMember(ID.MOM)
@@ -181,6 +182,7 @@ class BlockedViewModelTest {
     @Test
     fun `이미 풀린 사람을 풀면(404) 토스트 없이 다시 불러와 줄이 없다 (#35 AC-22·AC-16)`() =
         runTest(main.dispatcher) {
+            // lint-vm: covers AppError.notFound
             val api = api()
             val viewModel = loaded(api)
             api.unban(ID.FAMILY, ID.MINSU)

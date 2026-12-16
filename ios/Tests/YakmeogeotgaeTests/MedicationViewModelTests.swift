@@ -154,6 +154,7 @@ struct MedicationViewModelTests {
         ]
     )
     func deleteRejected(error: ApiError, notice: MedicationNotice) async {
+        // lint-vm: covers AppError.notFound
         let list = await loadedList()
         list.open(MockData.ID.apoquel)
         let viewModel = MedicationDetailViewModel(medicationId: MockData.ID.apoquel, list: list)
@@ -163,6 +164,20 @@ struct MedicationViewModelTests {
         await viewModel.deleteTask?.value
 
         #expect(list.consumeNotice() == notice)
+        #expect(list.totalCount == 6)
+    }
+
+    @Test("삭제가 5xx로 실패하면 저장 실패 다이얼로그이고 약이 남는다 [#25 AC-16]")
+    func deleteServerError() async {
+        let list = await loadedList()
+        list.open(MockData.ID.apoquel)
+        let viewModel = MedicationDetailViewModel(medicationId: MockData.ID.apoquel, list: list)
+        api.failMedicationWrite(with: ApiError.server)
+
+        viewModel.confirmDelete()
+        await viewModel.deleteTask?.value
+
+        #expect(viewModel.dialog == .saveFailure)
         #expect(list.totalCount == 6)
     }
 

@@ -269,6 +269,7 @@ struct FamilyTabViewModelTests {
 
     @Test("내보낼 사람이 이미 없으면(404) 토스트 없이 다시 불러온다 [#33 AC-16]")
     func kickNotFoundReloads() async throws {
+        // lint-vm: covers AppError.notFound
         let api = api()
         let viewModel = makeViewModel(api: api)
         await viewModel.load()
@@ -298,6 +299,7 @@ struct FamilyTabViewModelTests {
 
     @Test("가족장이 아니게 된 뒤 내보내면(403) 줄을 되돌리고 가족장 토스트 뒤 다시 불러와 ⋯가 사라진다 [#33 AC-16, FAM-9]")
     func kickForbidden() async {
+        // lint-vm: covers AppError.forbidden
         let api = api()
         let viewModel = makeViewModel(api: api)
         await viewModel.load()
