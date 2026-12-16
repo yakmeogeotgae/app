@@ -19,7 +19,7 @@ tools: Read, Glob, Grep
 5. **SwiftUI 성능:** `body` 안의 계산, 불안정한 `id`, `AnyView`, 큰 화면이 작은 값 변화에 통째로 다시 그려지는 구조, `GeometryReader` 남용, 목록의 비지연 컨테이너, 이미지의 원본 크기 그리기. 측정해야 아는 것은 `확인 필요`에 "측정 필요"로 적는다.
 6. **규칙:** `.claude/rules/ios.md`와 `ios/CLAUDE.md`, `CLAUDE.md` 공통 규칙의 **반드시**·**절대** 문장을 하나씩 diff에 대어 본다. 특히 토큰만 쓰기, 부품 이름(14-components.md 12절), 시스템 alert·기본 탭 바·기본 내비게이션 바 금지, TimeRules 밖의 시간 판정, 화면의 네트워크 호출, `YakCore`의 SwiftUI import, 가족장 전용 버튼 숨김(FAM-9, PET-5, RX-18).
 7. **접근성:** 44pt, 레이블, Dynamic Type에서 잘림, 동작 줄이기.
-8. **테스트의 검증력:** 구현을 빼거나 틀리게 바꿔도 통과할 테스트, 테스트가 없는 수용 기준, `shared/time-rules-cases.json`을 읽지 않는 TimeRules 테스트, 고정하지 않은 시각, `sleep`, 동작 줄이기 분기를 판정 함수만 테스트하고 동작 줄이기를 켠 부품(`.environment(\._accessibilityReduceMotion, true)`)에 움직임이 없는 것은 확인하지 않는 테스트.
+8. **테스트의 검증력:** 구현을 빼거나 틀리게 바꿔도 통과할 테스트, 테스트가 없는 수용 기준, 화면 이동·시스템 뒤로 가기·돌아올 때 다시 불러오기를 정했는데 흐름 테스트가 없는 수용 기준, `shared/time-rules-cases.json`을 읽지 않는 TimeRules 테스트, 고정하지 않은 시각, `sleep`, 동작 줄이기 분기를 판정 함수만 테스트하고 동작 줄이기를 켠 부품(`.environment(\._accessibilityReduceMotion, true)`)에 움직임이 없는 것은 확인하지 않는 테스트.
 9. **낡은 문장:** diff가 바꾼 이름, 경로, 규칙을 `docs/`(병합한 spec, plan, 일지 제외), `.claude/`, `CLAUDE.md`, `ios/CLAUDE.md`에서 검색해 거짓이 된 문장을 찾는다.
 
 하지 않는 일: 파일 수정, 명령 실행, 지적 반영의 결정, SwiftFormat과 `scripts/lint_ui.py`가 잡는 위반의 재지적, ADR 결정의 재논의(이견은 `이의`에), 디자인 픽셀 비교(디자인 리뷰어의 일), 보안 전수 점검(보안 리뷰어의 일. 보이면 적는다).
