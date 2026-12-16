@@ -9,8 +9,9 @@ on:
 permissions:
   contents: read
 
+# PR은 새 커밋이 오면 앞 실행을 취소한다. main은 커밋마다 따로 돌린다. 바뀐 앱만 검사해서, 취소되면 그 변경이 검사에서 빠진다.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 # job의 이름 lint, ios, android, secret-scan이 main 브랜치 보호의 필수 검사다. 이름을 바꾸면 보호 설정도 바꾼다.
@@ -48,9 +49,10 @@ jobs:
       - name: App rule check
         run: python3 scripts/lint_ui.py
 
+  # PR은 빌드하지 않아 ubuntu에서 돌린다(macOS 실행기의 대기를 피한다).
   ios:
     needs: changes
-    runs-on: macos-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'macos-latest' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -59,11 +61,24 @@ jobs:
         if: needs.changes.outputs.ios != 'true'
         run: echo "ios/와 공유 파일이 바뀌지 않아 건너뜁니다."
       - name: Install tools
-        if: needs.changes.outputs.ios == 'true'
+        if: needs.changes.outputs.ios == 'true' && github.event_name != 'pull_request'
         run: brew install xcodegen swiftformat
+      # brew의 최신 판과 같은 버전을 쓴다. 올릴 때는 해시도 함께 바꾼다.
+      - name: Install SwiftFormat (Linux)
+        if: needs.changes.outputs.ios == 'true' && github.event_name == 'pull_request'
+        env:
+          SWIFTFORMAT_VERSION: 0.64.8
+          SWIFTFORMAT_SHA256: 948ceac1e546861725c884027d67af936ceeea0e28ef52d269893e625559ce32
+        run: |
+          curl -sSfLo swiftformat.zip \
+            "https://github.com/nicklockwood/SwiftFormat/releases/download/${SWIFTFORMAT_VERSION}/swiftformat_linux.zip"
+          echo "${SWIFTFORMAT_SHA256}  swiftformat.zip" | sha256sum -c -
+          unzip -q swiftformat.zip -d "$RUNNER_TEMP/swiftformat"
+          install -m 755 "$RUNNER_TEMP/swiftformat/swiftformat_linux" "$RUNNER_TEMP/swiftformat/swiftformat"
+          echo "$RUNNER_TEMP/swiftformat" >> "$GITHUB_PATH"
       # 실행기에 설치된 Xcode 중 가장 새 버전을 쓴다.
       - name: Select Xcode
-        if: needs.changes.outputs.ios == 'true'
+        if: needs.changes.outputs.ios == 'true' && github.event_name != 'pull_request'
         run: |
           xcode=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
           sudo xcode-select -s "$xcode/Contents/Developer"
