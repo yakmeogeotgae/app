@@ -12,7 +12,7 @@ final class DoseSheetUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10))
 
         row.tap()
-        app.buttons["DoseSheetSkip"].tap()
+        tapWhenSettled(app.buttons["DoseSheetSkip"])
         XCTAssertTrue(app.buttons["병원에서 쉬래요"].waitForExistence(timeout: 3))
         app.buttons["병원에서 쉬래요"].tap()
         app.buttons["SkipConfirm"].tap()
@@ -33,6 +33,18 @@ final class DoseSheetUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["기록을 취소했어요"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["오늘 3/6"].waitForExistence(timeout: 3))
+    }
+
+    /// 시트가 올라오는 동안 누르면 빗나가서, 위치가 더 바뀌지 않을 때 누른다.
+    @MainActor
+    private func tapWhenSettled(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 3))
+        var last = CGRect.null
+        for _ in 0 ..< 20 where element.frame != last || !element.isHittable {
+            last = element.frame
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        element.tap()
     }
 
     @MainActor
