@@ -45,15 +45,16 @@ import app.yakmeogeotgae.core.domain.model.Member
 @Composable
 fun MyProfileScreen(
     onBack: () -> Unit,
+    onMissing: () -> Unit,
     viewModel: MyProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.member == null) { if (state.member == null) onBack() }
+    LaunchedEffect(state.member == null) { if (state.member == null) onMissing() }
     MyProfileContent(state = state, onAction = viewModel::onAction, onBack = onBack)
     SaveFailureDialog(
         shows = state.showsSaveFailure,
         onDismiss = { viewModel.onAction(MyProfileAction.DismissSaveFailure) },
-        onRetry = { viewModel.onAction(MyProfileAction.Save) },
+        onRetry = { viewModel.onAction(MyProfileAction.Retry) },
     )
 }
 

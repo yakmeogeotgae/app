@@ -55,6 +55,14 @@ private fun NavHostController.handle(request: SettingsNavRequest) {
     }
 }
 
+/**
+ * 보여 줄 값이 없으면(프로세스를 다시 만듦) 설정으로 돌아간다. 사람이 누른 것이 아니라 전환 중(STARTED)에도
+ * 닫아야 해서 `dropUnlessResumed` 대신 맨 위 경로를 확인한다.
+ */
+private inline fun <reified T : SettingsRoute> NavHostController.closeMissing() {
+    if (currentBackStackEntry?.destination?.hasRoute<T>() == true) popBackStack<SettingsRoute.Settings>(inclusive = false)
+}
+
 /** 설정, 내 프로필, 다음 가족장, 탈퇴 확인의 목적지. */
 internal fun NavGraphBuilder.settingsDestinations(
     navController: NavHostController,
@@ -72,14 +80,21 @@ internal fun NavGraphBuilder.settingsDestinations(
         )
     }
     composable<SettingsRoute.MyProfile> {
-        MyProfileScreen(onBack = dropUnlessResumed { navController.popBackStack() })
+        MyProfileScreen(
+            onBack = dropUnlessResumed { navController.popBackStack() },
+            onMissing = { navController.closeMissing<SettingsRoute.MyProfile>() },
+        )
     }
     composable<SettingsRoute.NextLeader> {
-        NextLeaderScreen(onBack = dropUnlessResumed { navController.popBackStack() })
+        NextLeaderScreen(
+            onBack = dropUnlessResumed { navController.popBackStack() },
+            onMissing = { navController.closeMissing<SettingsRoute.NextLeader>() },
+        )
     }
     composable<SettingsRoute.Withdraw> {
         WithdrawScreen(
             onBack = dropUnlessResumed { navController.popBackStack() },
+            onMissing = { navController.closeMissing<SettingsRoute.Withdraw>() },
             onCancel = dropUnlessResumed { navController.popBackStack<SettingsRoute.Settings>(inclusive = false) },
         )
     }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.yakmeogeotgae.core.designsystem.AppIcons
+import app.yakmeogeotgae.core.designsystem.Space
 import app.yakmeogeotgae.core.designsystem.component.AppToastItem
 import app.yakmeogeotgae.core.designsystem.component.ToastHost
 import app.yakmeogeotgae.core.designsystem.component.rememberToastState
@@ -39,7 +40,8 @@ fun AppRoot(
             toast.show(AppToastItem(AppIcons.check, withdrawn))
         }
     }
-    ToastHost(state = toast) {
+    // 탭 바가 없는 화면이다(iOS와 같은 높이).
+    ToastHost(state = toast, bottomOffset = Space.s24) {
         when (phase) {
             AppPhase.SPLASH -> SplashScreen()
             AppPhase.ONBOARDING -> OnboardingHost(flow = flow, links = links)

@@ -33,8 +33,10 @@ data class WithdrawUiState(
 sealed interface WithdrawAction {
     data object ToggleConfirm : WithdrawAction
 
-    /** `탈퇴하기`와 관리 실패 토스트의 `다시 시도`. 같은 요청을 다시 보낸다(AC-26) */
     data object Withdraw : WithdrawAction
+
+    /** 관리 실패 토스트의 `다시 시도`. 그사이 체크를 풀었어도 같은 요청을 다시 보낸다(AC-26) */
+    data object Retry : WithdrawAction
 
     data class ToastShown(
         val id: Long,
@@ -68,14 +70,15 @@ class WithdrawViewModel
         fun onAction(action: WithdrawAction) {
             when (action) {
                 WithdrawAction.ToggleConfirm -> _state.update { it.copy(confirmed = !it.confirmed) }
-                WithdrawAction.Withdraw -> withdraw()
+                WithdrawAction.Withdraw -> if (_state.value.canWithdraw) withdraw()
+                WithdrawAction.Retry -> withdraw()
                 is WithdrawAction.ToastShown -> _state.update { if (it.offlineToast == action.id) it.copy(offlineToast = null) else it }
             }
         }
 
         private fun withdraw() {
             val current = draft ?: return
-            if (!_state.value.canWithdraw) return
+            if (_state.value.isWithdrawing) return
             _state.update { it.copy(isWithdrawing = true) }
             // 서버에서 탈퇴했으면 화면을 떠났어도 로그인 화면으로 가야 한다.
             requests.detach {

@@ -42,7 +42,7 @@ iOS #34의 "데이터와 API"와 같다. Kotlin의 이름은 다음과 같다.
 - 경로는 `SettingsRoute`(`Settings`, `MyProfile`, `NextLeader`, `Withdraw`)다. `FamilyTabHost`와 `FamilyHost`의 `NavHost`가 같은 목적지를 쌓는다. 경로 인자에는 닉네임과 가족 이름을 담지 않는다. 내 프로필의 회원과 `WithdrawDraft`는 `AppFlow`가 메모리에 들고, 값이 없으면(프로세스를 다시 만듦) 화면은 설정으로 돌아간다. 저장 상태에 개인정보를 남기지 않기 위해서다.
 - 화면 이동 요청은 뷰모델이 `AppFlow`에 하고 호스트가 `Channel`로 받는다(#35와 같은 방식).
 - 로그인 수단은 마지막 가족과 같은 설정 DataStore(`yak_settings`)에 둔다. Android에는 App Group이 없다.
-- 세션 세대 값은 `AppFlow`가 든다. 마지막 가족 저장소는 만들 때의 세대 값이 지금과 다르면 쓰지 않는다(iOS `SessionScopedLastFamilyStore`와 같음).
+- 세션 세대 값은 두 곳에 있다. `AppFlow.session`은 로그아웃 전에 보낸 요청의 결과로 화면을 여는 것을 막는다. `LastFamilyStore.generation`은 `clear()`마다 늘고, `FamilyRepository`는 요청 앞뒤의 값이 다르면 마지막 가족을 저장하지 않는다. Android의 액티비티 범위 뷰모델은 로그아웃 뒤에도 남아 만들 때의 값을 쓰지 않는다(iOS와 결과가 같다).
 - 서버 로그아웃과 탈퇴 요청은 화면을 떠나도 끝까지 보낸다(액티비티 범위의 `FamilyRequestGate.detach`). 로그아웃은 로그인 화면으로 먼저 가므로 `viewModelScope`로는 끝나지 않는다.
 - 앱 버전은 `BuildConfig.VERSION_NAME`이다.
 - 디버그 인텐트 값은 `--es yakScreen settings|myProfile|nextLeader|withdraw`다. `withdraw`는 `--ez yakFillSample true`면 체크한 G6이다. 가족 탭 위에 쌓아 연다.

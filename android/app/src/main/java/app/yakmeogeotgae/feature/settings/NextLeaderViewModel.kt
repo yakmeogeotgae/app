@@ -1,5 +1,6 @@
 package app.yakmeogeotgae.feature.settings
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import app.yakmeogeotgae.core.domain.model.Member
 import app.yakmeogeotgae.flow.AppFlow
@@ -8,9 +9,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import java.util.Collections
 import javax.inject.Inject
 
+@Immutable
 data class NextLeaderUiState(
     val familyName: String = "",
     /** 나를 뺀 구성원, 서버 순서 */
@@ -48,7 +49,7 @@ class NextLeaderViewModel
                 draft?.pendingChoice.let { choice ->
                     NextLeaderUiState(
                         familyName = choice?.family?.name.orEmpty(),
-                        candidates = Collections.unmodifiableList(choice?.candidates.orEmpty()),
+                        candidates = choice?.candidates.orEmpty(),
                         selectedId = choice?.candidates?.firstOrNull()?.id,
                     )
                 },

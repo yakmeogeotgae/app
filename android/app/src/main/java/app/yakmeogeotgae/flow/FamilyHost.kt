@@ -1,9 +1,11 @@
 package app.yakmeogeotgae.flow
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -46,6 +48,15 @@ fun FamilyHost(
             when (request) {
                 is FamilyNavRequest.ShowJoinConfirm -> navController.navigate(request.route) { launchSingleTop = true }
                 FamilyNavRequest.BackToJoinCode -> navController.popBackStack<FamilyRoute.JoinCode>(inclusive = false)
+            }
+        }
+    }
+    val activity = LocalActivity.current
+    DisposableEffect(navController) {
+        onDispose {
+            // 로그아웃으로 사라질 때 설정의 뷰모델(닉네임)을 지운다. 화면 회전처럼 다시 만들 때는 그대로 둔다.
+            if (activity?.isChangingConfigurations != true && navController.currentBackStackEntry != null) {
+                navController.popBackStack(navController.graph.id, inclusive = true)
             }
         }
     }

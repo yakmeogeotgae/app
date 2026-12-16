@@ -8,9 +8,11 @@ import app.yakmeogeotgae.core.data.api.MockData.ID
 import app.yakmeogeotgae.core.data.api.support.DesignTime
 import app.yakmeogeotgae.core.data.api.support.MutableClock
 import app.yakmeogeotgae.core.data.api.support.expectError
+import app.yakmeogeotgae.core.data.auth.AuthRepository
 import app.yakmeogeotgae.core.data.auth.InMemoryTokenStore
 import app.yakmeogeotgae.core.data.family.InMemoryLastFamilyStore
 import app.yakmeogeotgae.core.domain.auth.AuthTokens
+import app.yakmeogeotgae.core.domain.auth.SignupRequest
 import app.yakmeogeotgae.core.domain.auth.SocialProvider
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.model.Member
@@ -189,6 +191,23 @@ class AccountRepositoryTest {
 
             expectAppError(AppError.Offline) { repository(api).withdraw(nextLeaders) }
             assertNotNull(tokens.load())
+        }
+
+    @Test
+    fun `로그인하거나 가입하면 로그인 수단을 저장하고, 가입이 필요하면 저장하지 않는다 (#36 AC-2·AC-3, MEM-3)`() =
+        runTest {
+            val signedIn = InMemoryLoginProviderStore()
+            AuthRepository(mock(), tokens, signedIn).login(SocialProvider.APPLE, "token")
+            assertEquals(SocialProvider.APPLE, signedIn.load())
+
+            val notMember = InMemoryLoginProviderStore()
+            val api = MockApiClient(clock = clock, socialAccountSignedUp = false)
+            val auth = AuthRepository(api, tokens, notMember)
+            auth.login(SocialProvider.KAKAO, "token")
+            assertNull(notMember.load())
+
+            auth.signup(SignupRequest(SocialProvider.KAKAO, "token", "새 회원", "sun", true, true, true))
+            assertEquals(SocialProvider.KAKAO, notMember.load())
         }
 
     private class RecordingApi(

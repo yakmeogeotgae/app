@@ -68,13 +68,14 @@ class SettingsViewModel
         private val _state = MutableStateFlow(SettingsUiState())
         val state: StateFlow<SettingsUiState> = _state.asStateFlow()
         private var loadJob: Job? = null
+        private var withdrawJob: Job? = null
         private var isSigningOut = false
         private var nextToastId = 0L
 
         fun onAction(action: SettingsAction) {
             when (action) {
                 SettingsAction.Load -> load()
-                SettingsAction.EditProfile -> _state.value.member?.let(flow::showMyProfile)
+                SettingsAction.EditProfile -> editProfile()
                 SettingsAction.RequestLogout -> _state.update { it.copy(showsLogoutDialog = true) }
                 SettingsAction.DismissLogout -> _state.update { it.copy(showsLogoutDialog = false) }
                 SettingsAction.ConfirmLogout -> logout()
@@ -100,6 +101,13 @@ class SettingsViewModel
                 }
         }
 
+        /** 설정을 떠나므로 탈퇴 준비를 멈춘다. 늦게 온 계획이 돌아온 설정 위에 열리지 않는다(AC-18). */
+        private fun editProfile() {
+            val member = _state.value.member ?: return
+            withdrawJob?.cancel()
+            flow.showMyProfile(member)
+        }
+
         /** 서버의 결과와 상관없이 이 기기는 로그아웃된다(AC-14). */
         private fun logout() {
             _state.update { it.copy(showsLogoutDialog = false) }
@@ -114,22 +122,23 @@ class SettingsViewModel
         private fun withdraw(fillsChoices: Boolean = false) {
             if (_state.value.isPreparingWithdraw) return
             _state.update { it.copy(isPreparingWithdraw = true) }
-            viewModelScope.launch {
-                try {
-                    var draft = WithdrawDraft(account.withdrawalPlan())
-                    // 디버그 시작 화면(withdraw)은 첫 구성원을 골라 G6까지 간다.
-                    while (fillsChoices) {
-                        val choice = draft.pendingChoice ?: break
-                        draft = draft.choosing(choice.candidates.first().id)
+            withdrawJob =
+                viewModelScope.launch {
+                    try {
+                        var draft = WithdrawDraft(account.withdrawalPlan())
+                        // 디버그 시작 화면(withdraw)은 첫 구성원을 골라 G6까지 간다.
+                        while (fillsChoices) {
+                            val choice = draft.pendingChoice ?: break
+                            draft = draft.choosing(choice.candidates.first().id)
+                        }
+                        flow.showWithdraw(draft)
+                    } catch (e: AppError) {
+                        nextToastId += 1
+                        _state.update { it.copy(offlineToast = nextToastId) }
+                    } finally {
+                        _state.update { it.copy(isPreparingWithdraw = false) }
                     }
-                    flow.showWithdraw(draft)
-                } catch (e: AppError) {
-                    nextToastId += 1
-                    _state.update { it.copy(offlineToast = nextToastId) }
-                } finally {
-                    _state.update { it.copy(isPreparingWithdraw = false) }
                 }
-            }
         }
 
         private fun runLaunchAction() {

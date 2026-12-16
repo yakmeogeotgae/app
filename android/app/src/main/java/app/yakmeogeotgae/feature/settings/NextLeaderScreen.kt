@@ -54,10 +54,11 @@ import app.yakmeogeotgae.core.domain.model.Member
 @Composable
 fun NextLeaderScreen(
     onBack: () -> Unit,
+    onMissing: () -> Unit,
     viewModel: NextLeaderViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.isMissing) { if (state.isMissing) onBack() }
+    LaunchedEffect(state.isMissing) { if (state.isMissing) onMissing() }
     NextLeaderContent(state = state, onAction = viewModel::onAction, onBack = onBack)
 }
 

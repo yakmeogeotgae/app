@@ -59,8 +59,10 @@ sealed interface MyProfileAction {
         override fun toString(): String = "ChangeNickname(<redacted>)"
     }
 
-    /** `저장`과 저장 실패의 `다시 시도` */
     data object Save : MyProfileAction
+
+    /** 저장 실패의 `다시 시도`. 실패한 값을 그대로 다시 보낸다 */
+    data object Retry : MyProfileAction
 
     data object DismissSaveFailure : MyProfileAction
 }
@@ -87,6 +89,9 @@ class MyProfileViewModel
         val state: StateFlow<MyProfileUiState> = _state.asStateFlow()
         private var validationJob: Job? = null
 
+        /** 마지막으로 보낸 닉네임과 아이콘 */
+        private var lastRequest: Pair<String, String>? = null
+
         /** 화면을 떠났는지. 떠난 뒤에 끝난 저장은 화면을 닫지 않는다 */
         private var isGone = false
 
@@ -94,9 +99,10 @@ class MyProfileViewModel
             when (action) {
                 is MyProfileAction.SelectIcon -> _state.update { it.copy(selectedIcon = action.code) }
                 is MyProfileAction.ChangeNickname -> changeNickname(action.text)
-                MyProfileAction.Save -> {
+                MyProfileAction.Save -> save()
+                MyProfileAction.Retry -> {
                     _state.update { it.copy(showsSaveFailure = false) }
-                    save()
+                    lastRequest?.let { (nickname, icon) -> send(nickname, icon) }
                 }
                 MyProfileAction.DismissSaveFailure -> _state.update { it.copy(showsSaveFailure = false) }
             }
@@ -104,12 +110,20 @@ class MyProfileViewModel
 
         private fun save() {
             val current = _state.value
-            if (!current.canSave) return
+            if (current.canSave) send(current.nickname, current.selectedIcon)
+        }
+
+        private fun send(
+            nickname: String,
+            icon: String,
+        ) {
+            if (_state.value.isSaving) return
+            lastRequest = nickname to icon
             _state.update { it.copy(isSaving = true) }
             // 뒤로 가도 보낸 저장은 끝까지 간다(iOS와 같다).
             requests.detach {
                 try {
-                    account.updateProfile(current.nickname, current.selectedIcon)
+                    account.updateProfile(nickname, icon)
                     if (!isGone) flow.finishMyProfile()
                 } catch (e: AppError) {
                     // 적은 내용은 그대로 두고 다시 시도하게 한다(AC-12).

@@ -61,15 +61,16 @@ import app.yakmeogeotgae.feature.start.StartLayout
 @Composable
 fun WithdrawScreen(
     onBack: () -> Unit,
+    onMissing: () -> Unit,
     onCancel: () -> Unit,
     viewModel: WithdrawViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.isMissing) { if (state.isMissing) onBack() }
+    LaunchedEffect(state.isMissing) { if (state.isMissing) onMissing() }
     OfflineRetryToast(
         id = state.offlineToast,
         onShown = { viewModel.onAction(WithdrawAction.ToastShown(it)) },
-        onRetry = { viewModel.onAction(WithdrawAction.Withdraw) },
+        onRetry = { viewModel.onAction(WithdrawAction.Retry) },
     )
     WithdrawContent(state = state, onAction = viewModel::onAction, onBack = onBack, onCancel = onCancel)
 }
