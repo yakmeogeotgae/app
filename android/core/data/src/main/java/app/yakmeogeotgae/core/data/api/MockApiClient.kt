@@ -12,6 +12,7 @@ import app.yakmeogeotgae.core.domain.medication.PrescriptionRules
 import app.yakmeogeotgae.core.domain.medication.occurs
 import app.yakmeogeotgae.core.domain.member.NicknameRules
 import app.yakmeogeotgae.core.domain.member.ProfileIcons
+import app.yakmeogeotgae.core.domain.model.AppNotice
 import app.yakmeogeotgae.core.domain.model.BannedMember
 import app.yakmeogeotgae.core.domain.model.Dose
 import app.yakmeogeotgae.core.domain.model.DoseDayMark
@@ -62,6 +63,12 @@ class MockApiClient(
 ) : ApiClient {
     private val mutex = Mutex()
 
+    override val sessionExpiry = SessionExpiry()
+
+    /** 디버그 상황: 로그인 만료와 앱 안내 */
+    private var isSessionExpired = false
+    private var notice = AppNotice()
+
     /** 가입으로 생긴 회원. 속한 가족이 없다 */
     private var signedUpMember: Member? = null
 
@@ -100,6 +107,8 @@ class MockApiClient(
     ): LoginResult =
         mutex.withLock {
             simulatedFailure?.let { throw it }
+            isSessionExpired = false
+            sessionExpiry.clear()
             if (socialAccountSignedUp) LoginResult.SignedIn(mockTokens(currentMemberId)) else LoginResult.NeedsSignup
         }
 
@@ -195,6 +204,7 @@ class MockApiClient(
     /** 지금 회원이 속한 가족. 가입한 직후의 회원은 없다. 모르는 회원이면 401이다. */
     override suspend fun families(): List<Family> =
         mutex.withLock {
+            failIfSessionExpired()
             (simulatedFailure ?: simulatedFamiliesFailure)?.let { throw it }
             currentMember()
             seed.families.filter(::isMine)
@@ -885,11 +895,18 @@ class MockApiClient(
             ) {
                 throw ApiError.Conflict(ApiConflict.Stale)
             }
+            val petIds =
+                seed.pets
+                    .filter { it.familyId == familyId }
+                    .map { it.id }
+                    .toSet()
             seed =
                 seed.copy(
                     families = seed.families.filterNot { it.id == familyId },
                     invites = seed.invites - familyId,
                     bans = seed.bans - familyId,
+                    prescriptions = seed.prescriptions.filterNot { it.petId in petIds },
+                    doses = seed.doses.filterNot { it.petId in petIds },
                 )
         }
     }
@@ -919,7 +936,29 @@ class MockApiClient(
         }
     }
 
+    // 앱 안내 (#39)
+
+    override suspend fun appNotice(): AppNotice =
+        mutex.withLock {
+            simulatedFailure?.let { throw it }
+            notice
+        }
+
     // 테스트와 디버그
+
+    /** 다시 로그인하기 전까지 읽기와 가족·약 쓰기가 401이다. 기록 요청은 그대로다 */
+    suspend fun simulateSessionExpiry() {
+        mutex.withLock { isSessionExpired = true }
+        sessionExpiry.expire()
+    }
+
+    suspend fun simulateSignedUpAccount() {
+        mutex.withLock { socialAccountSignedUp = true }
+    }
+
+    suspend fun simulateNotice(value: AppNotice) {
+        mutex.withLock { notice = value }
+    }
 
     /** 지금 회원을 그 가족에서 내보낸 것처럼 만든다. 차단하고 안내를 남긴다(FAM-14, NOTI-6). */
     suspend fun simulateRemoval(familyId: String) {
@@ -938,10 +977,17 @@ class MockApiClient(
             if (index < 0) return@withLock
             val family = seed.families[index]
             val fresh = family.copy(members = family.members.filter { it.id == family.leaderId })
+            val petIds =
+                seed.pets
+                    .filter { it.familyId == family.id }
+                    .map { it.id }
+                    .toSet()
             seed =
                 seed.copy(
                     families = seed.families.toMutableList().also { it[index] = fresh },
                     pets = seed.pets.filterNot { it.familyId == family.id },
+                    prescriptions = seed.prescriptions.filterNot { it.petId in petIds },
+                    doses = seed.doses.filterNot { it.petId in petIds },
                     invites = seed.invites - family.id,
                     bans = seed.bans - family.id,
                 )
@@ -1021,13 +1067,19 @@ class MockApiClient(
 
     private fun isMine(family: Family): Boolean = family.members.any { it.id == currentMemberId }
 
+    private fun failIfSessionExpired() {
+        if (isSessionExpired) throw ApiError.Unauthorized
+    }
+
     /** 구성원이 아니거나 없는 가족이면 404다(백엔드 spec 107 AC-9). */
     private fun requireMember(familyId: String) {
+        failIfSessionExpired()
         val family = seed.families.firstOrNull { it.id == familyId }
         if (family == null || !isMine(family)) throw ApiError.NotFound
     }
 
     private fun failIfSimulated() {
+        failIfSessionExpired()
         simulatedFailure?.let { throw it }
     }
 

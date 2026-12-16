@@ -135,6 +135,25 @@ enum class LaunchDialog(
     }
 }
 
+/** 갤러리의 `상황` 쪽과 `yakSituation`이 일으키는 상황(#39 AC-12). iOS `DebugSituation`과 같다. */
+enum class DebugSituation(
+    val value: String,
+    val title: String,
+) {
+    OFFLINE("offline", "오프라인"),
+    SERVER_ERROR("serverError", "서버 오류"),
+    SESSION_EXPIRED("sessionExpired", "로그인 만료 (401)"),
+    FORCE_UPDATE("forceUpdate", "강제 업데이트"),
+    TERMS_CHANGED("termsChanged", "약관 변경"),
+    PERMISSION_SHEET("permissionSheet", "알림 권한 시트"),
+    NOTIFICATIONS_OFF("notificationsOff", "알림 꺼짐"),
+    ;
+
+    companion object {
+        fun of(value: String?): DebugSituation? = entries.firstOrNull { it.value == value }
+    }
+}
+
 /**
  * 디버그 빌드의 시작 상태(spec #19 "AI가 정한 것"). iOS `LaunchOptions`와 같다.
  * 인텐트를 읽는 `LaunchOptionsReader`는 `src/debug`에 있고, 릴리스 빌드는 기본값만 쓴다.
@@ -157,6 +176,8 @@ data class LaunchOptions(
     val scenario: MockScenario? = null,
     /** 오늘의 이 시각(`HH:mm`, 서울)에서 흘러가는 시계로 연다. 경계 시각의 다시 불러오기를 보려고 쓴다 */
     val startTime: LocalTime? = null,
+    /** 화면을 연 뒤 일으킬 상황 */
+    val situation: DebugSituation? = null,
 ) {
     /** 앱의 시계. 시나리오나 시작 시각이 있으면 오늘(서울) 그 시각에서 흘러가는 시계다. */
     fun clock(base: Clock): Clock {
@@ -179,6 +200,7 @@ data class LaunchOptions(
         const val DIALOG = "yakDialog"
         const val SCENARIO = "yakScenario"
         const val NOW = "yakNow"
+        const val SITUATION = "yakSituation"
     }
 }
 

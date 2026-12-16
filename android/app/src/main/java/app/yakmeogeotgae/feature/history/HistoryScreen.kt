@@ -55,6 +55,7 @@ import app.yakmeogeotgae.core.designsystem.component.EmptyState
 import app.yakmeogeotgae.core.designsystem.component.FullScreenError
 import app.yakmeogeotgae.core.designsystem.component.PetAvatar
 import app.yakmeogeotgae.core.designsystem.pressScale
+import app.yakmeogeotgae.feature.alerts.ReloadEffect
 import java.time.LocalDate
 
 private const val DAYS_PER_WEEK = 7
@@ -67,6 +68,7 @@ fun HistoryScreen(
     onFamilyTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    ReloadEffect { onAction(HistoryAction.Retry) }
     LifecycleStartEffect(state.familyId) {
         onAction(HistoryAction.Start)
         onStopOrDispose { onAction(HistoryAction.Stop) }

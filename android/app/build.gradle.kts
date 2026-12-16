@@ -22,6 +22,8 @@ android {
         // 약관 `보기`의 주소(A1-Terms). 값은 gradle.properties의 yak.* 이고, 임시 값이면 화면이 열지 않는다(spec #19).
         buildConfigField("String", "TERMS_URL", "\"${yakProperty("yak.termsUrl")}\"")
         buildConfigField("String", "PRIVACY_URL", "\"${yakProperty("yak.privacyUrl")}\"")
+        // 강제 업데이트의 `업데이트하기`가 여는 주소(Z6d). 임시 값이면 열지 않는다(spec #39).
+        buildConfigField("String", "STORE_URL", "\"${yakProperty("yak.storeUrl")}\"")
     }
 
     buildTypes {
@@ -63,7 +65,7 @@ fun yakProperty(name: String): String = providers.gradleProperty(name).getOrElse
 val verifyReleaseConfig by tasks.registering {
     group = "verification"
     description = "릴리스 설정에 임시 값(PLACEHOLDER_)이 없는지 확인한다"
-    val names = listOf("yak.apiBaseUrl", "yak.termsUrl", "yak.privacyUrl")
+    val names = listOf("yak.apiBaseUrl", "yak.termsUrl", "yak.privacyUrl", "yak.storeUrl")
     val values = names.associateWith { providers.gradleProperty(it).orElse("") }
     doLast {
         val placeholders = values.filter { (_, value) -> value.get().isBlank() || value.get().startsWith("PLACEHOLDER_") }.keys

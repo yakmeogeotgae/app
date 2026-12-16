@@ -1,16 +1,35 @@
 package app.yakmeogeotgae.di
 
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import app.yakmeogeotgae.core.data.api.ApiClient
 import app.yakmeogeotgae.core.data.api.ApiError
 import app.yakmeogeotgae.core.data.api.MockApiClient
 import app.yakmeogeotgae.core.data.api.MockData
 import app.yakmeogeotgae.core.data.api.MockScenario
+import app.yakmeogeotgae.core.domain.model.AppNotice
+import app.yakmeogeotgae.core.domain.time.FamilyCalendar
+import app.yakmeogeotgae.feature.alerts.AlertStore
+import app.yakmeogeotgae.feature.alerts.DataStoreAlertStore
+import app.yakmeogeotgae.feature.alerts.InMemoryAlertStore
+import app.yakmeogeotgae.flow.SituationRunner
+import app.yakmeogeotgae.launch.DebugSituation
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import app.yakmeogeotgae.platform.MockSocialLoginClient
+import app.yakmeogeotgae.platform.NetworkMonitor
+import app.yakmeogeotgae.platform.NotificationPermission
+import app.yakmeogeotgae.platform.NotificationStatus
+import app.yakmeogeotgae.platform.SimulatedNetworkMonitor
+import app.yakmeogeotgae.platform.SimulatedNotificationPermission
 import app.yakmeogeotgae.platform.SocialLoginClient
+import app.yakmeogeotgae.platform.SystemNetworkMonitor
+import app.yakmeogeotgae.platform.SystemNotificationPermission
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.time.Clock
 import javax.inject.Singleton
@@ -41,6 +60,67 @@ object MockApiModule {
 
     @Provides
     fun apiClient(mock: MockApiClient): ApiClient = mock
+
+    @Provides
+    @Singleton
+    fun simulatedNetwork(
+        @ApplicationContext context: Context,
+        launch: LaunchOptionsStore,
+    ): SimulatedNetworkMonitor {
+        // `yakSituation`은 매번 같은 화면이 나오게 실제 네트워크, 권한, 저장 값을 쓰지 않는다.
+        val isolated = launch.options.situation != null
+        return SimulatedNetworkMonitor(if (isolated) null else SystemNetworkMonitor(context))
+    }
+
+    @Provides
+    fun networkMonitor(simulated: SimulatedNetworkMonitor): NetworkMonitor = simulated
+
+    @Provides
+    @Singleton
+    fun alertStore(
+        @SettingsStore dataStore: Lazy<DataStore<Preferences>>,
+        launch: LaunchOptionsStore,
+    ): AlertStore = if (launch.options.situation != null) InMemoryAlertStore() else DataStoreAlertStore(dataStore.get())
+
+    @Provides
+    @Singleton
+    fun simulatedPermission(
+        @ApplicationContext context: Context,
+        launch: LaunchOptionsStore,
+        store: AlertStore,
+    ): SimulatedNotificationPermission {
+        val isolated = launch.options.situation != null
+        return SimulatedNotificationPermission(if (isolated) null else SystemNotificationPermission(context, store))
+    }
+
+    @Provides
+    fun notificationPermission(simulated: SimulatedNotificationPermission): NotificationPermission = simulated
+
+    @Provides
+    @Singleton
+    fun situationRunner(
+        mock: MockApiClient,
+        network: SimulatedNetworkMonitor,
+        permission: SimulatedNotificationPermission,
+        clock: Clock,
+    ): SituationRunner =
+        SituationRunner { situation ->
+            when (situation) {
+                // 보던 화면은 그대로 두고 연결만 끊는다(Z6)
+                DebugSituation.OFFLINE -> network.set(false)
+                DebugSituation.SERVER_ERROR -> mock.simulateFailure(ApiError.Server)
+                DebugSituation.SESSION_EXPIRED -> {
+                    // `로그인하기`가 성공하게 목의 계정을 회원으로 둔다
+                    mock.simulateSignedUpAccount()
+                    mock.simulateSessionExpiry()
+                }
+                DebugSituation.FORCE_UPDATE -> mock.simulateNotice(AppNotice(minimumVersion = "999.0"))
+                DebugSituation.TERMS_CHANGED ->
+                    mock.simulateNotice(AppNotice(termsChangesOn = FamilyCalendar.date(clock.instant()).plusDays(14)))
+                DebugSituation.PERMISSION_SHEET -> permission.set(NotificationStatus.NOT_DETERMINED)
+                DebugSituation.NOTIFICATIONS_OFF -> permission.set(NotificationStatus.DENIED)
+            }
+        }
 
     @Provides
     @Singleton

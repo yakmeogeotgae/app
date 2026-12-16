@@ -11,11 +11,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.yakmeogeotgae.R
 import app.yakmeogeotgae.core.designsystem.AppIcons
@@ -23,8 +26,11 @@ import app.yakmeogeotgae.core.designsystem.StatusBarIcons
 import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.component.AppSheet
 import app.yakmeogeotgae.core.designsystem.component.AppToastItem
+import app.yakmeogeotgae.core.designsystem.component.FullScreenError
 import app.yakmeogeotgae.core.designsystem.component.ToastHost
 import app.yakmeogeotgae.core.designsystem.component.rememberToastState
+import app.yakmeogeotgae.feature.alerts.AlertsAction
+import app.yakmeogeotgae.feature.alerts.AlertsViewModel
 import app.yakmeogeotgae.feature.family.FamilyLoadAction
 import app.yakmeogeotgae.feature.family.FamilyLoadViewModel
 import app.yakmeogeotgae.feature.family.FamilySwitchAction
@@ -38,6 +44,7 @@ import app.yakmeogeotgae.feature.today.TodayAction
 import app.yakmeogeotgae.feature.today.TodayScreen
 import app.yakmeogeotgae.feature.today.TodayViewModel
 import app.yakmeogeotgae.feature.today.showTodayToast
+import app.yakmeogeotgae.launch.DebugSituation
 import app.yakmeogeotgae.platform.LegalLinks
 
 /**
@@ -48,6 +55,8 @@ import app.yakmeogeotgae.platform.LegalLinks
 fun MainHost(
     flow: AppFlow,
     links: LegalLinks,
+    situations: SituationRunner,
+    alerts: AlertsViewModel,
     todayViewModel: TodayViewModel = hiltViewModel(),
     historyViewModel: HistoryViewModel = hiltViewModel(),
 ) {
@@ -90,6 +99,37 @@ fun MainHost(
             }
         }
     }
+    LifecycleStartEffect(alerts) {
+        alerts.onAction(AlertsAction.MainBecameActive)
+        onStopOrDispose {}
+    }
+    DisposableEffect(alerts) {
+        onDispose {
+            if (activity?.isChangingConfigurations != true) alerts.onAction(AlertsAction.LeftMain)
+        }
+    }
+    // 가족을 불러온 뒤에 상황을 일으킨다(#39 AC-12).
+    val latestFamily by rememberUpdatedState(family)
+    val hasFamily = family != null
+    LaunchedEffect(situations, hasFamily) {
+        if (!hasFamily) return@LaunchedEffect
+        situations.requests.collect { situation ->
+            situations.apply(situation)
+            when (situation) {
+                DebugSituation.FORCE_UPDATE, DebugSituation.TERMS_CHANGED -> alerts.onAction(AlertsAction.CheckNotice)
+                DebugSituation.PERMISSION_SHEET -> alerts.onAction(AlertsAction.ShowPermissionSheet)
+                DebugSituation.NOTIFICATIONS_OFF -> alerts.onAction(AlertsAction.MainBecameActive)
+                // 처음 불러오기가 실패한 전체 화면을 보려고 오늘 화면을 새로 연다
+                DebugSituation.SERVER_ERROR ->
+                    latestFamily?.let {
+                        todayViewModel.onAction(TodayAction.Close)
+                        todayViewModel.onAction(TodayAction.Open(it))
+                        todayViewModel.onAction(TodayAction.RetryLoad)
+                    }
+                DebugSituation.OFFLINE, DebugSituation.SESSION_EXPIRED -> Unit
+            }
+        }
+    }
     // 오늘 화면의 토스트는 오늘 탭을 떠나도 띄운다(#21 AC-14, AC-15).
     LaunchedEffect(today.toast?.id) {
         val request = today.toast ?: return@LaunchedEffect
@@ -111,10 +151,17 @@ fun MainHost(
                                 HistoryScreen(history, historyViewModel::onAction, flow::openFamilySwitch, modifier)
                             }
                         },
-                        today = { modifier ->
+                        today = { modifier, onAddMedication, onRegisterPet ->
                             // 뷰모델이 새 가족을 열기 전의 한 프레임에는 앞 가족의 값을 그리지 않는다.
                             if (today.familyId == current.id) {
-                                TodayScreen(today, todayViewModel::onAction, flow::openFamilySwitch, modifier)
+                                TodayScreen(
+                                    today,
+                                    todayViewModel::onAction,
+                                    flow::openFamilySwitch,
+                                    modifier,
+                                    onAddMedication,
+                                    onRegisterPet,
+                                )
                             }
                         },
                     )
@@ -157,9 +204,19 @@ private fun FamilySwitchHost(
     }
 }
 
-/** 지금 가족을 불러오는 동안의 빈 화면. 오류 화면은 #39에서 더한다. */
+/** 지금 가족을 불러오는 동안의 빈 화면. 불러오지 못하면 전체 화면 오류다(#39 AC-13). */
 @Composable
 private fun FamilyLoading(viewModel: FamilyLoadViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.onAction(FamilyLoadAction.Load) }
-    Box(Modifier.fillMaxSize().background(YakTheme.colors.page).testTag("FamilyLoading"))
+    Box(Modifier.fillMaxSize().background(YakTheme.colors.page).testTag("FamilyLoading")) {
+        if (state.error != null) {
+            FullScreenError(
+                title = stringResource(R.string.load_failed_title),
+                message = stringResource(R.string.load_failed_message),
+                retryTitle = stringResource(R.string.common_retry),
+                onRetry = { viewModel.onAction(FamilyLoadAction.Load) },
+            )
+        }
+    }
 }

@@ -64,7 +64,7 @@ fun FamilyTabHost(
     flow: AppFlow,
     family: Family,
     links: LegalLinks,
-    today: @Composable (Modifier) -> Unit,
+    today: @Composable (Modifier, onAddMedication: () -> Unit, onRegisterPet: () -> Unit) -> Unit,
     history: @Composable (Modifier) -> Unit,
     navController: NavHostController = rememberNavController(),
 ) {
@@ -142,7 +142,19 @@ fun FamilyTabHost(
     ) {
         composable<FamilyTabRoute.Tabs> { tabs ->
             RootScreen(
-                today = today,
+                today = { modifier ->
+                    today(
+                        modifier,
+                        dropUnlessResumed {
+                            requestedTab = AppTab.Medication
+                            navController.navigate(MedicationRoute.Add) { launchSingleTop = true }
+                        },
+                        dropUnlessResumed {
+                            requestedTab = AppTab.Family
+                            navController.navigate(FamilyTabRoute.PetRegister) { launchSingleTop = true }
+                        },
+                    )
+                },
                 initialTab = initialTab,
                 requestedTab = requestedTab,
                 onRequestedTabShown = { requestedTab = null },

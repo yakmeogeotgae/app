@@ -54,6 +54,11 @@ annotation class SettingsStore
 @Retention(AnnotationRetention.BINARY)
 annotation class IoDispatcher
 
+/** 설치된 앱의 버전 */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class AppVersion
+
 /**
  * 앱이 쓰는 의존성(ADR-0009 Hilt). API와 소셜 로그인은 빌드마다 다르다. 디버그는 `src/debug`의 `MockApiModule`이 목을 준다.
  * 실제 연결은 #41, #42, #44의 Android 짝에서 `src/release`(또는 여기)에 더한다. 그 전까지 릴리스 꾸러미는 만들어지지 않는다.
@@ -156,6 +161,10 @@ object AppModule {
     fun inviteSender(
         @ApplicationContext context: Context,
     ): InviteSender = SystemInviteSender(context)
+
+    @Provides
+    @AppVersion
+    fun appVersion(): String = BuildConfig.VERSION_NAME
 
     @Provides
     fun legalLinks(): LegalLinks = LegalLinks.of(terms = BuildConfig.TERMS_URL, privacy = BuildConfig.PRIVACY_URL)

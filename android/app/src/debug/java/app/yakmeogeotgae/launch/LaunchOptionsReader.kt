@@ -23,6 +23,7 @@ fun readLaunchOptions(intent: Intent?): LaunchOptions {
         dialog = LaunchDialog.of(intent.getStringExtra(LaunchOptions.Extras.DIALOG)),
         scenario = MockScenario.of(intent.getStringExtra(LaunchOptions.Extras.SCENARIO)),
         startTime = intent.getStringExtra(LaunchOptions.Extras.NOW)?.let(::parseTime),
+        situation = DebugSituation.of(intent.getStringExtra(LaunchOptions.Extras.SITUATION)),
     )
 }
 

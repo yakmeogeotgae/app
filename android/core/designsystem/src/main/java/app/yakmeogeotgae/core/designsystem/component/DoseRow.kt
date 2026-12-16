@@ -497,18 +497,29 @@ private fun RowScope.GiveButton(
 ) {
     val colors = YakTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
+    val disabled = LocalRecordingDisabled.current
     Box(
         modifier =
             Modifier
                 .then(if (fill) Modifier.weight(1f) else Modifier)
                 .defaultMinSize(minWidth = Sizes.touch, minHeight = Sizes.touch)
                 .pressScale(interactionSource)
-                .background(kind.background(colors), AppShapes.doseButton)
-                .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
-                .padding(ComponentInset.doseGive),
+                .background(if (disabled) colors.line else kind.background(colors), AppShapes.doseButton)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = !disabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                ).padding(ComponentInset.doseGive),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = label, style = AppType.buttonInline, color = kind.foreground(colors), textAlign = TextAlign.Center)
+        Text(
+            text = label,
+            style = AppType.buttonInline,
+            color = if (disabled) colors.hint else kind.foreground(colors),
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

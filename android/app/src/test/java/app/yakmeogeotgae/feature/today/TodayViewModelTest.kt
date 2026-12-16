@@ -8,12 +8,15 @@ import app.yakmeogeotgae.core.data.api.MockApiClient
 import app.yakmeogeotgae.core.data.api.MockData
 import app.yakmeogeotgae.core.data.api.MockScenario
 import app.yakmeogeotgae.core.data.today.TodayRepository
+import app.yakmeogeotgae.core.data.today.TodaySnapshot
 import app.yakmeogeotgae.core.designsystem.MascotMood
 import app.yakmeogeotgae.core.designsystem.component.DoseRowEffectKind
 import app.yakmeogeotgae.core.designsystem.component.DoseRowState
 import app.yakmeogeotgae.core.domain.model.Dose
 import app.yakmeogeotgae.core.domain.model.DoseRecordKind
 import app.yakmeogeotgae.core.domain.model.Family
+import app.yakmeogeotgae.core.domain.model.Pet
+import app.yakmeogeotgae.core.domain.model.PetSpecies
 import app.yakmeogeotgae.core.domain.time.FamilyCalendar
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -313,7 +316,7 @@ class TodayViewModelTest {
 
                 assertEquals(DoseRowState.Due, viewModel.row(MockData.ID.DOSE_HEART_PM).state)
                 assertEquals(
-                    TodayToast.Dismiss,
+                    if (error == ApiError.NotFound) TodayToast.Deleted else TodayToast.Dismiss,
                     viewModel.state.value.toast
                         ?.toast,
                 )
@@ -401,6 +404,41 @@ class TodayViewModelTest {
         }
 
     @Test
+    fun `지워진 복용을 기록하면 알리고 다시 불러온다 (#39 AC-11)`() =
+        runTest(dispatcher) {
+            val (viewModel, api) = scripted()
+            viewModel.onAction(TodayAction.Open(family))
+            viewModel.onAction(TodayAction.RetryLoad)
+            testScheduler.runCurrent()
+            val reads = api.doseReads
+            api.giveError = ApiError.NotFound
+
+            viewModel.onAction(TodayAction.Give(MockData.ID.DOSE_HEART_PM))
+            testScheduler.runCurrent()
+
+            assertEquals(
+                TodayToast.Deleted,
+                viewModel.state.value.toast
+                    ?.toast,
+            )
+            assertTrue(api.doseReads > reads)
+        }
+
+    @Test
+    fun `함께 있는 반려동물이 있고 없음에 따라 빈 상태가 다르다 (#39 AC-9, AC-10)`() {
+        val day = FamilyCalendar.date(MockData.designTime)
+        val snapshot =
+            TodaySnapshot(day, emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), MockData.ID.TAEPUNG)
+        val pet = Pet("p", family.id, PetSpecies.DOG, "콩이", "dog1", starredAt = null)
+
+        fun empty(pets: List<Pet>) = TodayContent.of(snapshot.copy(pets = pets), MockData.designTime, text).empty
+
+        assertEquals(TodayContent.Empty.NO_PET, empty(emptyList()))
+        assertEquals(TodayContent.Empty.NO_PET, empty(listOf(pet.copy(starredAt = MockData.designTime))))
+        assertEquals(TodayContent.Empty.NO_PRESCRIPTION, empty(listOf(pet)))
+    }
+
+    @Test
     fun `약이 없는 가족은 0 나누기 0이고 빈 상태다 (#21 AC-26)`() =
         runTest(dispatcher) {
             val (viewModel, _) = scripted()
@@ -409,7 +447,7 @@ class TodayViewModelTest {
             viewModel.onAction(TodayAction.RetryLoad)
             testScheduler.runCurrent()
 
-            assertTrue(viewModel.content().isEmpty)
+            assertNotNull(viewModel.content().empty)
             assertEquals("오늘 0/0", viewModel.content().header.countText)
             assertEquals(MascotMood.Sleep, viewModel.content().header.mood)
         }

@@ -25,6 +25,9 @@ import androidx.compose.ui.semantics.semantics
 import app.yakmeogeotgae.core.designsystem.gallery.ComponentGallery
 import app.yakmeogeotgae.core.designsystem.gallery.GalleryLaunch
 import app.yakmeogeotgae.core.designsystem.gallery.GalleryPage
+import app.yakmeogeotgae.core.designsystem.gallery.GallerySituation
+import app.yakmeogeotgae.flow.SituationRunner
+import app.yakmeogeotgae.launch.DebugSituation
 
 /** 실행 인자의 이름 (spec #14 "AI가 정한 것"). `adb shell am start ... --es gallery Buttons` */
 internal object GalleryExtras {
@@ -52,6 +55,7 @@ private val LocalGalleryOpener = staticCompositionLocalOf<() -> Unit> { {} }
 @Composable
 fun GalleryHost(
     intent: Intent?,
+    situations: SituationRunner? = null,
     content: @Composable () -> Unit,
 ) {
     val initial = remember(intent) { GalleryExtras.launch(intent) }
@@ -65,6 +69,11 @@ fun GalleryHost(
                     onClose = { isOpen = false },
                     launch = initial ?: GalleryLaunch(),
                     modifier = Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
+                    situations = DebugSituation.entries.map { GallerySituation(it.value, it.title) },
+                    onSituation = { id ->
+                        isOpen = false
+                        DebugSituation.of(id)?.let { situations?.request(it) }
+                    },
                 )
             }
         }

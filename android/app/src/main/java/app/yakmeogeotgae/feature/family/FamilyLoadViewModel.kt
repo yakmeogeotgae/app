@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class FamilyLoadUiState(
-    /** 불러오지 못한 이유. 전체 화면 오류는 #39에서 보여 준다 */
+    /** 불러오지 못한 이유. 있으면 전체 화면 오류다(#39 AC-13) */
     val error: AppError? = null,
 )
 
@@ -45,6 +45,7 @@ class FamilyLoadViewModel
 
         private fun load() {
             if (job?.isActive == true) return
+            _state.update { it.copy(error = null) }
             job =
                 viewModelScope.launch {
                     val session = flow.session

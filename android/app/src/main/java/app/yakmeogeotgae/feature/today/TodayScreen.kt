@@ -62,6 +62,7 @@ import app.yakmeogeotgae.core.designsystem.component.TimeHeader
 import app.yakmeogeotgae.core.designsystem.component.TodayHeader
 import app.yakmeogeotgae.core.designsystem.rememberHaptic
 import app.yakmeogeotgae.core.designsystem.rememberReduceMotion
+import app.yakmeogeotgae.feature.alerts.ReloadEffect
 
 /**
  * 오늘 탭의 화면(App-2-Home, C1, H2, H4, H5). 머리 영역 아래에 놓침 배너, 접힌 줄, 시각 묶음, 내일 새벽 구역이 있다.
@@ -74,7 +75,10 @@ fun TodayScreen(
     onAction: (TodayAction) -> Unit,
     onFamilyTap: () -> Unit,
     modifier: Modifier = Modifier,
+    onAddMedication: () -> Unit = {},
+    onRegisterPet: () -> Unit = {},
 ) {
+    ReloadEffect { onAction(TodayAction.RetryLoad) }
     LifecycleStartEffect(state.familyId) {
         onAction(TodayAction.Start)
         onStopOrDispose { onAction(TodayAction.Stop) }
@@ -86,7 +90,7 @@ fun TodayScreen(
         val id = state.celebration?.id
         if (id != null && id != initialCelebration) haptic(Haptic.Success)
     }
-    TodayContentView(state, onAction, onFamilyTap, modifier)
+    TodayContentView(state, onAction, onFamilyTap, modifier, onAddMedication, onRegisterPet)
 }
 
 @Composable
@@ -95,6 +99,8 @@ private fun TodayContentView(
     onAction: (TodayAction) -> Unit,
     onFamilyTap: () -> Unit,
     modifier: Modifier,
+    onAddMedication: () -> Unit = {},
+    onRegisterPet: () -> Unit = {},
 ) {
     val colors = YakTheme.colors
     Box(modifier.fillMaxSize().background(colors.page).testTag("TodayScreen")) {
@@ -109,7 +115,7 @@ private fun TodayContentView(
                 )
             // 가족을 바꾸면 접힌 줄의 펼침 같은 화면 상태를 처음으로 돌린다(spec #21 "AI가 정한 것").
             state.phase == TodayPhase.LOADED && content != null ->
-                key(state.familyId) { TodayLoaded(state, content, onAction, onFamilyTap) }
+                key(state.familyId) { TodayLoaded(state, content, onAction, onFamilyTap, onAddMedication, onRegisterPet) }
         }
     }
 }
@@ -121,6 +127,8 @@ private fun TodayLoaded(
     content: TodayContent,
     onAction: (TodayAction) -> Unit,
     onFamilyTap: () -> Unit,
+    onAddMedication: () -> Unit,
+    onRegisterPet: () -> Unit,
 ) {
     val colors = YakTheme.colors
     // 화이트는 상태 바 뒤가 코랄이라 밝은 아이콘이다.
@@ -138,7 +146,7 @@ private fun TodayLoaded(
                 familyHint = stringResource(R.string.family_switch_open_hint),
             )
         }
-        TodayList(state, content, onAction)
+        TodayList(state, content, onAction, onAddMedication, onRegisterPet)
     }
 }
 
@@ -148,6 +156,8 @@ private fun TodayList(
     state: TodayUiState,
     content: TodayContent,
     onAction: (TodayAction) -> Unit,
+    onAddMedication: () -> Unit,
+    onRegisterPet: () -> Unit,
 ) {
     val reduceMotion = rememberReduceMotion()
     val row: @Composable (DoseRowItem, Boolean) -> Unit = { item, isLast ->
@@ -197,12 +207,14 @@ private fun TodayList(
             }
         }
         content.finished?.let { finished -> item(key = "finished") { Finished(finished) } }
-        if (content.isEmpty) {
+        content.empty?.let { empty ->
             item(key = "empty") {
+                val noPet = empty == TodayContent.Empty.NO_PET
                 EmptyState(
-                    title = stringResource(R.string.today_empty_title),
-                    message = stringResource(R.string.today_empty_message),
-                    mood = MascotMood.Sleep,
+                    title = stringResource(if (noPet) R.string.today_empty_no_pet_title else R.string.today_empty_title),
+                    message = stringResource(if (noPet) R.string.today_empty_no_pet_message else R.string.today_empty_message),
+                    actionTitle = stringResource(if (noPet) R.string.today_empty_no_pet_action else R.string.today_empty_action),
+                    onAction = if (noPet) onRegisterPet else onAddMedication,
                     modifier = Modifier.padding(top = Space.s28),
                 )
             }
@@ -293,7 +305,7 @@ private val previewState =
                 groups = emptyList(),
                 dawn = null,
                 finished = null,
-                isEmpty = false,
+                empty = null,
             ),
     )
 

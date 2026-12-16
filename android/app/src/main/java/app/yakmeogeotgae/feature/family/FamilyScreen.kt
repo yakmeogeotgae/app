@@ -69,6 +69,7 @@ import app.yakmeogeotgae.core.designsystem.pressScale
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.model.FamilyMember
 import app.yakmeogeotgae.core.domain.model.PetSpecies
+import app.yakmeogeotgae.feature.alerts.ReloadEffect
 import app.yakmeogeotgae.gallery.GalleryEntry
 
 /**
@@ -91,6 +92,7 @@ fun FamilyScreen(
         hiltViewModel<FamilyViewModel, FamilyViewModel.Factory>(key = "family-tab-${family.id}") { it.create(family) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ReloadEffect { viewModel.onAction(FamilyAction.Load) }
     LifecycleStartEffect(viewModel) {
         viewModel.onAction(FamilyAction.Load)
         onStopOrDispose {}
