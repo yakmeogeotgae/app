@@ -2,7 +2,7 @@ import SwiftUI
 import YakCore
 import YakDesign
 
-/// G7-StarPets. 별이 된 아이들의 프로필, 지난 기록(#31), 되돌리기(PET-7, PET-10).
+/// G7-StarPets. 별이 된 아이들의 프로필, 지난 기록(#97), 되돌리기(PET-7, PET-10).
 struct StarPetsScreen: View {
     @State private var viewModel: StarPetsViewModel
     @State private var dialog: AppDialogContent?
@@ -124,7 +124,7 @@ private struct StarPetCard: View {
                     leading: { PetAvatar(icon: PetIcon(rawValue: item.pet.icon) ?? .dog1) }
                 )
                 HStack(spacing: Space.s10) {
-                    // 지난 기록 화면은 기록 달력(#31)에서 연다. 그 전에는 누를 것이 없다.
+                    // 지난 기록 화면은 #97에서 만든다. 그 전에는 누를 것이 없다.
                     AppButton(String(localized: "star_pets_history"), kind: .secondary) {}
                     if isLeader {
                         AppButton(String(localized: "star_pets_restore"), kind: .ghost, action: onRestore)
