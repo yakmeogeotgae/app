@@ -36,7 +36,7 @@ final class SimulatedNetworkMonitor: NetworkMonitor {
     func connections() -> AsyncStream<Bool> {
         if let base {
             let continuation = continuation
-            Task {
+            Task { // lint: task-ok 디버그 전달은 앱이 사는 동안 이어진다
                 for await isConnected in base.connections() {
                     continuation.yield(isConnected)
                 }

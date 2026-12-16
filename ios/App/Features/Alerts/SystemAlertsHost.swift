@@ -15,7 +15,7 @@ struct SystemAlertsHost: ViewModifier {
             .environment(\.recordingDisabled, alerts.isOffline)
             .appSheet(isPresented: $alerts.showsPermissionSheet) {
                 NotificationPermissionSheet(
-                    onAllow: { Task { await alerts.allowNotifications() } },
+                    onAllow: { Task { await alerts.allowNotifications() } }, // lint: task-ok 시트를 닫아도 권한 요청은 끝나야 한다
                     onLater: { alerts.showsPermissionSheet = false }
                 )
             }
@@ -83,13 +83,13 @@ struct SystemDialogHost: ViewModifier {
                 message: String(localized: "terms_changed_message \(MedicationText.monthDay(date))"),
                 actions: .pair(
                     cancel: AppDialogButton(String(localized: "common_close"), kind: .secondary) {
-                        Task { await alerts.closeTerms() }
+                        Task { await alerts.closeTerms() } // lint: task-ok 다이얼로그가 닫혀도 본 날짜를 저장해야 한다
                     },
                     confirm: AppDialogButton(String(localized: "terms_view"), kind: .primary) {
                         if let url = legalLinks.terms {
                             openURL(url)
                         }
-                        Task { await alerts.closeTerms() }
+                        Task { await alerts.closeTerms() } // lint: task-ok 다이얼로그가 닫혀도 본 날짜를 저장해야 한다
                     }
                 )
             )

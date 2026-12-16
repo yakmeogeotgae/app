@@ -33,7 +33,7 @@ struct AppRootView: View {
             .onAppear {
                 // 로그인 만료 뒤 다시 로그인하지 못하면 로그아웃처럼 로그인 화면으로 간다.
                 alerts.onSignedOut = { [flow, dependencies] in
-                    Task {
+                    Task { // lint: task-ok 토큰을 지우는 일은 화면이 바뀌어도 끝나야 한다
                         try? await dependencies.tokenStore.clear()
                         await dependencies.providerStore.clear()
                         flow.signOut(toast: nil)

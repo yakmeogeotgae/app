@@ -343,7 +343,7 @@ struct MainView: View {
             clock: dependencies.clock
         )
         viewModel.onPrescribed = { [alerts] in
-            Task { await alerts.prescriptionCreated() }
+            Task { await alerts.prescriptionCreated() } // lint: task-ok 디버그 상황은 갤러리를 닫아도 끝나야 한다
         }
         switch dependencies.launch.screen {
         case .addMedication: viewModel.path = [.add]
