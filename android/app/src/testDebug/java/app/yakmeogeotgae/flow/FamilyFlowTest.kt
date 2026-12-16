@@ -117,6 +117,22 @@ class FamilyFlowTest {
     }
 
     @Test
+    fun `가족 바꾸기 시트에서 코드로 참여해도 참여 토스트가 남는다 (#20 AC-28)`() {
+        launch("familySwitch")
+        waitFor("FamilySwitchSheet")
+
+        compose.onNodeWithTag("FamilySwitchJoin").performClick()
+        waitFor("JoinCodeScreen")
+        field("JoinCodeInput").performTextInput(MockData.Code.PARENTS.lowercase())
+        waitFor("JoinConfirmScreen")
+        compose.onNodeWithTag("JoinConfirmSubmit").performClick()
+
+        compose.waitUntil(TIMEOUT_MS) { appFlow().currentFamily.value?.id == MockData.ID.PARENTS }
+        waitFor("TodayScreen")
+        waitForText("본가에 참여했어요")
+    }
+
+    @Test
     fun `가족 이름에서 시스템 뒤로 가기는 가족 시작으로 가고 가족 시작에서는 앱을 닫는다 (#20 AC-2)`() {
         launch("familyName")
         waitFor("FamilyNameScreen")

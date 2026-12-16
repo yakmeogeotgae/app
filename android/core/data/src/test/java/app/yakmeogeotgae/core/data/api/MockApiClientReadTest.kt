@@ -112,9 +112,9 @@ class MockApiClientReadTest {
         }
 
     @Test
-    fun `다른 날의 복용은 없다`() =
+    fun `내일은 매일 처방의 복용만 있다 (#23 AC-1)`() =
         runTest {
-            assertEquals(emptyList<Any>(), api.doses(ID.FAMILY, DesignTime.day.plusDays(1)))
+            assertEquals(5, api.doses(ID.FAMILY, DesignTime.day.plusDays(1)).size)
         }
 
     @Test

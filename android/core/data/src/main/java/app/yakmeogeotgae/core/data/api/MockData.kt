@@ -62,6 +62,12 @@ object MockData {
         const val RX_EYE_DROP = "rx-eye-drop-bori"
         const val RX_EAR_DROP = "rx-ear-drop-bori"
 
+        /** 내일 새벽 시나리오(H5-LateNight)에만 있다 */
+        const val THYROID = "med-thyroid"
+
+        /** 내일 새벽 시나리오에만 있다. 내일부터 오전 0:30 */
+        const val RX_THYROID = "rx-thyroid-bori"
+
         // 오늘 복용
         const val DOSE_HEART_AM = "dose-heart-0800"
         const val DOSE_EYE_DROP = "dose-eye-drop-0800"
@@ -69,6 +75,12 @@ object MockData {
         const val DOSE_EAR_DROP = "dose-ear-drop-1900"
         const val DOSE_HEART_PM = "dose-heart-2000"
         const val DOSE_KIDNEY = "dose-kidney-2200"
+
+        /** 내일 새벽 시나리오의 내일 오전 0:30 복용 */
+        const val DOSE_THYROID = "dose-thyroid-d1-0030"
+
+        /** 내일 복용. 매일 처방만 있고 귀약(2일마다)은 없다 */
+        fun tomorrow(todayId: String): String = "$todayId-d1"
     }
 
     /** 초대 코드. 콩이네는 쓸 수 있고, 자취방은 만료됐고, 본가는 쓸 수 있다(FAM-5) */
@@ -103,7 +115,10 @@ object MockData {
     )
 
     @Suppress("LongMethod")
-    internal fun seed(now: Instant): Seed {
+    internal fun seed(
+        now: Instant,
+        scenario: MockScenario = MockScenario.DESIGN,
+    ): Seed {
         val today = FamilyCalendar.date(now)
 
         fun at(
@@ -184,8 +199,10 @@ object MockData {
             hour: Int,
             givenBy: String? = null,
             recordedAt: Instant? = null,
+            minute: Int = 0,
+            day: LocalDate = today,
         ): Dose {
-            val amount = rx.times.firstOrNull { it.time.hour == hour }?.amount ?: 0.0
+            val amount = rx.times.firstOrNull { it.time.hour == hour && it.time.minute == minute }?.amount ?: 0.0
             val record =
                 if (givenBy != null && recordedAt != null) {
                     DoseRecord(DoseRecordKind.GIVEN, givenBy, recordedAt, givenAt = null, skipReason = null, canceledAt = null)
@@ -197,7 +214,7 @@ object MockData {
                 prescriptionId = rx.id,
                 petId = rx.petId,
                 medicationId = rx.medicationId,
-                scheduledAt = at(hour, 0),
+                scheduledAt = FamilyCalendar.instant(day, LocalTime.of(hour, minute)),
                 amount = amount,
                 status = if (record == null) DoseStatus.PENDING else DoseStatus.GIVEN,
                 recordedBy = record?.memberId,
@@ -208,22 +225,75 @@ object MockData {
             )
         }
 
-        val doses =
+        // 시나리오가 정한 오늘의 기록. 없으면 기록 전이다
+        fun given(
+            member: String,
+            hour: Int,
+            minute: Int,
+        ): Pair<String, Instant>? =
+            when (scenario) {
+                MockScenario.MISSED -> null
+                MockScenario.DESIGN -> if (hour < 19) member to at(hour, minute) else null
+                MockScenario.ALL_DONE, MockScenario.LATE_NIGHT -> member to at(hour, minute)
+            }
+        val records =
             listOf(
-                dose(ID.DOSE_HEART_AM, rxHeart, 8, givenBy = ID.MOM, recordedAt = at(8, 3)),
-                dose(ID.DOSE_EYE_DROP, rxEyeDrop, 8, givenBy = ID.MOM, recordedAt = at(8, 4)),
-                dose(ID.DOSE_JOINT, rxJoint, 13, givenBy = ID.SISTER, recordedAt = at(13, 10)),
-                dose(ID.DOSE_EAR_DROP, rxEarDrop, 19),
-                dose(ID.DOSE_HEART_PM, rxHeart, 20),
-                dose(ID.DOSE_KIDNEY, rxKidney, 22),
+                given(ID.MOM, 8, 3),
+                given(ID.MOM, 8, 4),
+                given(ID.SISTER, 13, 10),
+                given(ID.SISTER, 19, 20),
+                given(ID.TAEPUNG, 20, 5),
+                given(ID.DAD, 21, 50),
             )
+        val todayPlan =
+            listOf(
+                Triple(ID.DOSE_HEART_AM, rxHeart, 8),
+                Triple(ID.DOSE_EYE_DROP, rxEyeDrop, 8),
+                Triple(ID.DOSE_JOINT, rxJoint, 13),
+                Triple(ID.DOSE_EAR_DROP, rxEarDrop, 19),
+                Triple(ID.DOSE_HEART_PM, rxHeart, 20),
+                Triple(ID.DOSE_KIDNEY, rxKidney, 22),
+            )
+        val todayDoses =
+            todayPlan.zip(records) { (id, rx, hour), record ->
+                dose(id, rx, hour, givenBy = record?.first, recordedAt = record?.second)
+            }
+        // 내일: 매일 처방만 있다. 귀약은 2일마다라 내일은 없다.
+        val tomorrow = today.plusDays(1)
+        val tomorrowDoses =
+            todayPlan
+                .filter { (_, rx, _) -> rx.repeat == RepeatRule.Daily }
+                .map { (id, rx, hour) -> dose(ID.tomorrow(id), rx, hour, day = tomorrow) }
+
+        // 내일 새벽 시나리오의 갑상선약(보리, 내일 0:30)
+        val thyroid =
+            Prescription(
+                ID.RX_THYROID,
+                ID.BORI,
+                ID.THYROID,
+                RepeatRule.Daily,
+                listOf(DoseTime(LocalTime.of(0, 30), 1.0)),
+                startDate = tomorrow,
+                endDate = null,
+                endedAt = null,
+            )
+        val isLateNight = scenario == MockScenario.LATE_NIGHT
+        val doses =
+            todayDoses + tomorrowDoses +
+                if (isLateNight) listOf(dose(ID.DOSE_THYROID, thyroid, 0, minute = 30, day = tomorrow)) else emptyList()
 
         return Seed(
             members = members + minsu,
             families = listOf(family, studio, parents),
             pets = pets,
-            medications = medications,
-            prescriptions = listOf(rxHeart, rxJoint, rxKidney, rxEyeDrop, rxEarDrop),
+            medications =
+                if (isLateNight) {
+                    medications + Medication(ID.THYROID, ID.FAMILY, name = "갑상선약", unit = DoseUnit.TABLET, memo = null)
+                } else {
+                    medications
+                },
+            prescriptions =
+                listOf(rxHeart, rxJoint, rxKidney, rxEyeDrop, rxEarDrop) + if (isLateNight) listOf(thyroid) else emptyList(),
             doses = doses,
             invites =
                 mapOf(

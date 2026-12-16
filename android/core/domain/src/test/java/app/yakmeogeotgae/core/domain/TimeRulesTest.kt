@@ -92,4 +92,24 @@ class TimeRulesTest {
         assertEquals(599, TimeRules.nudgeWaitSeconds(last, last.plusMillis(1500)))
         assertEquals(600, TimeRules.nudgeWaitSeconds(last, last.plusMillis(500)))
     }
+
+    @Test
+    fun `내일 새벽 구역에 들어가는지가 공유 사례와 같다 (#23 AC-1, DOSE-12)`() {
+        assertTrue(cases.tomorrowDawn.isNotEmpty())
+        cases.tomorrowDawn.forEach { item ->
+            val result = TimeRules.isTomorrowDawn(instant(item.scheduled), instant(item.now))
+
+            assertEquals("${item.scheduled} @ ${item.now}", item.inTomorrowDawn, result)
+        }
+    }
+
+    @Test
+    fun `다음에 다시 불러올 시각이 공유 사례와 같다 (#23 AC-1, DOSE-5, DOSE-14)`() {
+        assertTrue(cases.nextRefresh.isNotEmpty())
+        cases.nextRefresh.forEach { item ->
+            val next = TimeRules.nextRefresh(listOf(instant(item.scheduled)), instant(item.now))
+
+            assertEquals("${item.scheduled} @ ${item.now}", instant(item.next), next)
+        }
+    }
 }

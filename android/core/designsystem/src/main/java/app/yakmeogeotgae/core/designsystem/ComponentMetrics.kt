@@ -22,6 +22,7 @@ object ComponentSize {
     val pawSize = 28.dp // lint-ui: allow 3절 발도장 (12-motion 3절 M3b)
     val segmentedInset = 4.dp // lint-ui: allow 5절 세그먼트 안쪽
     val softShadow = 2.dp // lint-ui: allow 5절 세그먼트 고른 칸의 옅은 그림자
+    val finishedTop = 52.dp // lint-ui: allow H4-AllDone 접힌 줄과 `오늘 약은 끝났어요` 사이
     val bottomCTA = 34.dp // lint-ui: allow 8절 BottomCTA 아래 (제스처 막대 자리 포함)
     val hairlineGap = 2.dp // lint-ui: allow 제목과 보조 줄 사이, 점선 둘레 (Space에 2가 없다)
     const val PROGRESS_TRACK_ALPHA = 0.3f // App-2-Home 진행바 바탕(흰색 30%)
@@ -41,6 +42,10 @@ object ComponentInset {
 }
 
 object ComponentMotion {
+    const val DONE_POP = 600 // 12-motion 3절 M3c 마지막 약 마스코트가 튀어나왔다 내려가는 시간 (ms)
+    const val ALL_DONE_FADE = 400 // 12-motion M7 머리 영역 크로스페이드 (ms)
+    const val ROW_SWAP = 250 // 12-motion M2 되돌리기, M8 놓침 전환의 크로스페이드 (ms)
+    const val ROW_FLASH_ALPHA = 0.6f // 12-motion M1 줄이 초록으로 한 번 옅게 반짝
     const val TOAST_DURATION = 3_000L // 10-exceptions 0절 토스트 3초 (되돌리기 있으면 Motion.UNDO_WINDOW)
     const val DIALOG_SCALE = 0.95f // 12-motion 다이얼로그 0.95→1배
     const val PAW_STAGGER = 100 // 12-motion 3절 발도장 두 개 차이 (ms)

@@ -111,6 +111,30 @@ object TimeRules {
         return ceiled.coerceAtLeast(0).toInt()
     }
 
+    // 오늘 화면
+
+    /** 그날 밤 11시. 이때부터 다음 날 0시~1시 전의 복용을 미리 기록할 수 있어 오늘 화면에 보인다(DOSE-12). */
+    fun lateNightFrom(now: Instant): Instant = dayStart(now).plus(Duration.ofHours(23))
+
+    /** 지금이 밤 11시 이후이고, 예정이 다음 날 0시 ≤ 예정 < 1시인지 (DOSE-12, 10-exceptions 5절 `내일 새벽`). */
+    fun isTomorrowDawn(
+        scheduledAt: Instant,
+        now: Instant,
+    ): Boolean {
+        val tomorrow = deadline(now)
+        return now >= lateNightFrom(now) && scheduledAt >= tomorrow && scheduledAt < tomorrow.plus(hour)
+    }
+
+    /** 화면을 다시 불러올 때: 복용마다 기록 가능·예정·놓침·마감과, 지금 날의 밤 11시·자정 중 지금 뒤의 가장 이른 시각(04 7절). */
+    fun nextRefresh(
+        scheduledAts: List<Instant>,
+        now: Instant,
+    ): Instant {
+        val day = listOf(lateNightFrom(now), deadline(now))
+        val doses = scheduledAts.flatMap { listOf(recordableFrom(it), it, missedFrom(it), deadline(it)) }
+        return (day + doses).filter { it > now }.minOrNull() ?: deadline(now)
+    }
+
     // 경계 시각
 
     /** 예정한 날의 0시 */

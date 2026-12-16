@@ -16,7 +16,23 @@ data class TimeRulesCases(
     val skip: List<Skip>,
     val cancel: List<Cancel>,
     val nudgeCooldown: List<NudgeCooldown>,
+    val tomorrowDawn: List<TomorrowDawn>,
+    val nextRefresh: List<NextRefresh>,
 ) {
+    @Serializable
+    data class TomorrowDawn(
+        val scheduled: String,
+        val now: String,
+        val inTomorrowDawn: Boolean,
+    )
+
+    @Serializable
+    data class NextRefresh(
+        val scheduled: String,
+        val now: String,
+        val next: String,
+    )
+
     @Serializable
     data class Row(
         val scheduled: String,
