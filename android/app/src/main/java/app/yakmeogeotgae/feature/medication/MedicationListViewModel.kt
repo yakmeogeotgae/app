@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.data.medication.MedicationRepository
 import app.yakmeogeotgae.core.data.medication.MedicationSnapshot
+import app.yakmeogeotgae.core.data.medication.PrescriptionSaveOutcome
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.model.Medication
 import app.yakmeogeotgae.core.domain.time.FamilyCalendar
@@ -81,12 +82,30 @@ data class MedicationDetail(
 }
 
 /** 약 저장과 삭제의 거절을 알리는 것(10-exceptions 7절) */
-enum class MedicationNotice {
+sealed interface MedicationNotice {
     /** 저장 화면을 떠난 뒤에 저장이 실패했다 */
-    SAVE_FAILED,
-    FORBIDDEN,
-    NOT_FOUND,
-    STALE,
+    data object SaveFailed : MedicationNotice
+
+    data object Forbidden : MedicationNotice
+
+    data object NotFound : MedicationNotice
+
+    data object Stale : MedicationNotice
+
+    data object PrescriptionSaved : MedicationNotice
+
+    data class PrescriptionEnded(
+        val pet: String,
+        val prescriptionId: String,
+    ) : MedicationNotice {
+        override fun toString(): String = "PrescriptionEnded(<redacted>)"
+    }
+
+    data object PrescriptionNotFound : MedicationNotice
+
+    data object PetNotFound : MedicationNotice
+
+    data object PrescriptionStale : MedicationNotice
 }
 
 @Immutable
@@ -119,6 +138,11 @@ sealed interface MedicationListAction {
     ) : MedicationListAction
 
     data object NoticeShown : MedicationListAction
+
+    /** 끝낸 처방의 토스트 `되돌리기` */
+    data class Restart(
+        val prescriptionId: String,
+    ) : MedicationListAction
 }
 
 /** D1-MedList. 지금 가족의 약 목록을 든다. 상세와 수정 화면도 이 목록을 읽는다. iOS `MedicationListViewModel`과 같다. */
@@ -146,7 +170,7 @@ class MedicationListViewModel
             private set
         private var loadCount = 0
 
-        private val today: LocalDate get() = FamilyCalendar.date(clock.instant())
+        val today: LocalDate get() = FamilyCalendar.date(clock.instant())
 
         fun onAction(action: MedicationListAction) {
             when (action) {
@@ -161,13 +185,14 @@ class MedicationListViewModel
                     leaveMissingMedication()
                 }
                 MedicationListAction.NoticeShown -> _state.update { it.copy(notice = null) }
+                is MedicationListAction.Restart -> viewModelScope.launch { restart(action.prescriptionId) }
             }
         }
 
         suspend fun load() {
             val current = ++loadCount
             try {
-                val loaded = repository.load(family.id)
+                val loaded = repository.load(family.id, today)
                 // 더 늦게 시작한 불러오기가 있으면 앞의 결과는 버린다.
                 if (current != loadCount) return
                 _state.update { rebuild(it.copy(snapshot = loaded, phase = MedicationPhase.LOADED)) }
@@ -211,21 +236,107 @@ class MedicationListViewModel
             error: AppError,
             from: MedicationRoute,
         ) {
-            when (error) {
-                AppError.Forbidden -> notify(MedicationNotice.FORBIDDEN)
-                AppError.NotFound -> {
-                    notify(MedicationNotice.NOT_FOUND)
+            val isPrescription = from is MedicationRoute.Prescribe || from is MedicationRoute.EditPrescription
+
+            fun leave() {
+                if (currentRoute == from) move(MedicationNavRequest.Pop(from))
+            }
+            when {
+                error == AppError.Forbidden -> notify(MedicationNotice.Forbidden)
+                // 걸기의 404는 약이나 반려동물이 없어진 것이다. 약이면 아래의 다시 불러오기가 알린다.
+                error == AppError.NotFound && from is MedicationRoute.Prescribe -> {
+                    notify(MedicationNotice.PetNotFound)
+                    leave()
+                }
+                error == AppError.NotFound && isPrescription -> {
+                    notify(MedicationNotice.PrescriptionNotFound)
+                    leave()
+                }
+                error == AppError.NotFound -> {
+                    notify(MedicationNotice.NotFound)
                     if (currentRoute == from) move(MedicationNavRequest.ToList(from))
                 }
-                else -> {
-                    notify(MedicationNotice.STALE)
-                    if (currentRoute == from && from is MedicationRoute.Edit) move(MedicationNavRequest.Pop(from))
+                isPrescription -> {
+                    notify(MedicationNotice.PrescriptionStale)
+                    leave()
                 }
+                else -> {
+                    notify(MedicationNotice.Stale)
+                    if (from is MedicationRoute.Edit) leave()
+                }
+            }
+            load()
+            if (error == AppError.NotFound && from is MedicationRoute.Prescribe && isMissingMedication(from.medicationId)) {
+                notify(MedicationNotice.NotFound)
+                move(MedicationNavRequest.ToList(currentRoute ?: MedicationRoute.Detail(from.medicationId)))
+            }
+        }
+
+        private fun isMissingMedication(medicationId: String): Boolean {
+            val snapshot = _state.value.snapshot ?: return false
+            return snapshot.medication(medicationId) == null
+        }
+
+        fun saveFailedAfterLeaving() = notify(MedicationNotice.SaveFailed)
+
+        fun prescribe(medicationId: String) = push(MedicationRoute.Prescribe(medicationId))
+
+        fun editPrescription(prescriptionId: String) = push(MedicationRoute.EditPrescription(prescriptionId))
+
+        /** RX-17 다이얼로그의 `처방 보기`. 걸기 화면은 처방 화면으로 바꾼다. */
+        fun showPrescription(prescriptionId: String) {
+            val from = currentRoute ?: return
+            val to = MedicationRoute.EditPrescription(prescriptionId)
+            move(
+                if (from is MedicationRoute.Prescribe) {
+                    MedicationNavRequest.Replace(from, to)
+                } else {
+                    MedicationNavRequest.Push(from, to)
+                },
+            )
+        }
+
+        /** 처방을 건 뒤 그 약의 상세로 간다(#26 AC-8). */
+        suspend fun prescribed(from: MedicationRoute) {
+            if (currentRoute == from) move(MedicationNavRequest.Pop(from))
+            load()
+        }
+
+        suspend fun prescriptionChanged(
+            notice: MedicationNotice?,
+            from: MedicationRoute,
+        ) {
+            if (currentRoute == from) move(MedicationNavRequest.Pop(from))
+            _state.update { it.copy(notice = notice) }
+            load()
+        }
+
+        /** 끝낸 처방을 바로 다시 먹인다(토스트의 `되돌리기`). */
+        private suspend fun restart(prescriptionId: String) {
+            val prescription =
+                _state.value.snapshot
+                    ?.prescription(prescriptionId) ?: return
+            val start = today.plusDays(1)
+            try {
+                val outcome = repository.reactivatePrescription(prescriptionId, prescription.endDate?.takeIf { it >= start })
+                if (outcome == PrescriptionSaveOutcome.ALREADY_ACTIVE) notify(MedicationNotice.PrescriptionStale)
+            } catch (e: AppError) {
+                notify(
+                    when (e) {
+                        AppError.Forbidden -> MedicationNotice.Forbidden
+                        AppError.NotFound -> MedicationNotice.PrescriptionNotFound
+                        is AppError.Conflict -> MedicationNotice.PrescriptionStale
+                        else -> MedicationNotice.SaveFailed
+                    },
+                )
             }
             load()
         }
 
-        fun saveFailedAfterLeaving() = notify(MedicationNotice.SAVE_FAILED)
+        private fun push(to: MedicationRoute) {
+            val from = currentRoute ?: return
+            move(MedicationNavRequest.Push(from, to))
+        }
 
         private fun notify(notice: MedicationNotice) = _state.update { it.copy(notice = notice) }
 
@@ -239,14 +350,19 @@ class MedicationListViewModel
         private fun leaveMissingMedication() {
             val snapshot = _state.value.snapshot ?: return
             val route = currentRoute ?: return
-            val id =
-                when (route) {
-                    MedicationRoute.Add -> return
-                    is MedicationRoute.Edit -> route.medicationId
-                    is MedicationRoute.Detail -> route.medicationId
+            when (route) {
+                MedicationRoute.Add -> return
+                is MedicationRoute.Edit -> if (snapshot.medication(route.medicationId) != null) return
+                is MedicationRoute.Detail -> if (snapshot.medication(route.medicationId) != null) return
+                is MedicationRoute.Prescribe -> if (snapshot.medication(route.medicationId) != null) return
+                is MedicationRoute.EditPrescription -> {
+                    if (snapshot.prescription(route.prescriptionId) != null) return
+                    notify(MedicationNotice.PrescriptionNotFound)
+                    move(MedicationNavRequest.Pop(route))
+                    return
                 }
-            if (snapshot.medication(id) != null) return
-            notify(MedicationNotice.NOT_FOUND)
+            }
+            notify(MedicationNotice.NotFound)
             move(MedicationNavRequest.ToList(route))
         }
 
