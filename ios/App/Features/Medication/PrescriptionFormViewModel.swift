@@ -9,6 +9,11 @@ struct PrescriptionPetChip: Identifiable, Equatable {
     let icon: String
     /// 진행 중인 같은 약의 처방. 있으면 칩이 회색이다(RX-17)
     let ongoingId: String?
+
+    /// 칩에 쓰는 글자
+    var label: String {
+        ongoingId == nil ? name : String(localized: "rx_pet_taken \(name)")
+    }
 }
 
 /// 시각 한 줄에 그릴 글자
@@ -17,6 +22,10 @@ struct PrescriptionTimeRow: Identifiable, Equatable {
     let time: String
     let amount: String
     let isLate: Bool
+
+    var removeLabel: String {
+        String(localized: "rx_time_remove \(time)")
+    }
 }
 
 enum PrescriptionRepeatKind: Hashable, CaseIterable {
@@ -164,6 +173,26 @@ final class PrescriptionFormViewModel {
 
     var selectedPet: PrescriptionPetChip? {
         pets.first { $0.id == petId }
+    }
+
+    /// 상단 바의 제목
+    var title: String {
+        isEditing ? "\(petName) · \(medicationName)" : String(localized: "rx_add_title \(medicationName)")
+    }
+
+    var submitTitle: String {
+        guard let pet = selectedPet else { return String(localized: "rx_submit_none") }
+        return String(localized: "rx_submit \(pet.name)")
+    }
+
+    /// 오늘 이미 처리한 약의 안내(RX-12)
+    var handledNotice: String? {
+        guard let handledToday, let pet = selectedPet else { return nil }
+        let subject = Josa.attach(pet.name, .eunNeun)
+        let object = Josa.attach(medicationName, .eulReul)
+        return handledToday == .given
+            ? String(localized: "rx_handled_given \(subject) \(object)")
+            : String(localized: "rx_handled_skipped \(subject) \(object)")
     }
 
     private var defaultStart: LocalDate {

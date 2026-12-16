@@ -99,11 +99,11 @@ private struct MedicationListContent: View {
                         items: [
                             SegmentedItem(
                                 id: MedicationSegment.active,
-                                title: String(localized: "med_segment_active \(viewModel.activeCount)")
+                                title: viewModel.activeSegmentTitle
                             ),
                             SegmentedItem(
                                 id: MedicationSegment.all,
-                                title: String(localized: "med_segment_all \(viewModel.totalCount)")
+                                title: viewModel.allSegmentTitle
                             ),
                         ],
                         selection: $viewModel.segment

@@ -27,7 +27,7 @@ struct PrescriptionScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !viewModel.isEditing {
                 BottomCTA {
-                    AppButton(submitTitle) { viewModel.submit() }
+                    AppButton(viewModel.submitTitle) { viewModel.submit() }
                         .disabled(!viewModel.canSubmit)
                         .accessibilityIdentifier("PrescriptionSubmit")
                 }
@@ -53,16 +53,9 @@ struct PrescriptionScreen: View {
         .appDialog(item: $dialog)
     }
 
-    private var submitTitle: String {
-        guard let pet = viewModel.selectedPet else { return String(localized: "rx_submit_none") }
-        return String(localized: "rx_submit \(pet.name)")
-    }
-
     private var topBar: some View {
         AppTopBar(
-            title: viewModel.isEditing
-                ? "\(viewModel.petName) · \(viewModel.medicationName)"
-                : String(localized: "rx_add_title \(viewModel.medicationName)"),
+            title: viewModel.title,
             leading: viewModel.isEditing ? .back : .close,
             onLeading: viewModel.close,
             actionTitle: viewModel.isEditing ? String(localized: "my_profile_save") : nil,
@@ -78,7 +71,7 @@ struct PrescriptionScreen: View {
             }
         case let .confirmEnd(pet, medication):
             AppDialogContent(
-                title: String(localized: "rx_end_title \(pet) \(Josa.attach(medication, .eulReul))"),
+                title: MedicationText.endTitle(pet: pet, medication: medication),
                 message: String(localized: "rx_end_message"),
                 actions: .pair(
                     cancel: AppDialogButton(String(localized: "common_cancel"), kind: .secondary) {
@@ -117,9 +110,7 @@ extension AppDialogContent {
         onShow: @escaping () -> Void
     ) -> AppDialogContent {
         AppDialogContent(
-            title: String(
-                localized: "rx_already_title \(Josa.attach(pet, .eunNeun)) \(Josa.attach(medication, .eulReul))"
-            ),
+            title: MedicationText.alreadyActiveTitle(pet: pet, medication: medication),
             message: String(localized: "rx_already_message"),
             actions: .pair(
                 cancel: AppDialogButton(String(localized: "common_close"), kind: .secondary, action: onClose),
@@ -176,17 +167,9 @@ private struct PetChips: View {
                 }
             }
             .padding(.bottom, Space.s16)
-            if let kind = viewModel.handledToday, let pet = viewModel.selectedPet {
-                InfoBanner(
-                    String(
-                        localized: kind == .given ? "rx_handled_given \(Josa.attach(pet.name, .eunNeun)) \(Josa.attach(viewModel.medicationName, .eulReul))"
-                            :
-                            "rx_handled_skipped \(Josa.attach(pet.name, .eunNeun)) \(Josa.attach(viewModel.medicationName, .eulReul))"
-                    ),
-                    kind: .warn,
-                    icon: .info
-                )
-                .padding(.bottom, Space.s16)
+            if let notice = viewModel.handledNotice {
+                InfoBanner(notice, kind: .warn, icon: .info)
+                    .padding(.bottom, Space.s16)
             }
         }
     }
@@ -213,7 +196,7 @@ private struct PetChip: View {
                     PetAvatar(icon: icon, size: Size.petAvatarRow - Space.s16)
                         .accessibilityHidden(true)
                 }
-                Text(isTaken ? String(localized: "rx_pet_taken \(chip.name)") : chip.name)
+                Text(chip.label)
                     .appFont(AppFont.banner)
                     .foregroundStyle(isSelected ? AppColor.accent : isTaken ? AppColor.hint : AppColor.text)
             }
@@ -360,7 +343,7 @@ private struct TimeSection: View {
             warning: item.isLate ? String(localized: "rx_warn_late") : nil,
             decrementLabel: String(localized: "rx_amount_minus"),
             incrementLabel: String(localized: "rx_amount_plus"),
-            removeLabel: String(localized: "rx_time_remove \(item.time)"),
+            removeLabel: item.removeLabel,
             onTimeTap: { viewModel.openTime(item.id) },
             onAmountTap: { viewModel.sheet = .amount(item.id) },
             onDecrement: { viewModel.step(item.id, up: false) },

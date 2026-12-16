@@ -71,6 +71,11 @@ final class JoinCodeViewModel {
         String(localized: "join_locked_remaining \(remainingSeconds / 60) \(remainingSeconds % 60)")
     }
 
+    /// 이미 참여한 가족 다이얼로그의 본문(FAM-13)
+    func alreadyJoinedMessage(_ family: Family) -> String {
+        String(localized: "join_already_message \(family.name)")
+    }
+
     /// `CodeInput`이 6자리가 찼을 때 부른다(AC-20).
     func submit(_ code: String) {
         guard !isChecking, !isLocked, code.count == 6 else { return }
