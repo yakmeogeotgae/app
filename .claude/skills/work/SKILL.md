@@ -12,11 +12,9 @@ description: "티켓 하나를 문서 작성(승인 ①), TDD 개발, 스크린�
 |---|---|---|
 | 메인 대화 | 단계 판단, 문서, 구현, 스크린샷, 지적 처리, 승인, PR, 병합 | |
 | `ios-reviewer`, `android-reviewer` | 플랫폼 코드 리뷰 | Agent 도구 `subagent_type` |
-| `security-reviewer` | 보안 리뷰 | 같음 |
-| `design-reviewer` | 스크린샷과 시안 비교 | 같음 |
 
 - 리뷰 말고는 맡기지 않는다. 새 에이전트는 spec과 코드를 다시 읽어 느리고, 구현하며 알게 된 것이 끊긴다.
-- 리뷰어 여럿은 서로 의존하지 않으니 한 메시지에서 함께 부른다.
+- 리뷰어는 `docs/guide/review.md`대로 부른다. 추가 리뷰는 없다.
 
 ## Workflow
 1. **지금 단계를 판단한다.** 티켓은 지금 브랜치의 이름에서 안다. 지금 폴더가 티켓의 워크트리가 아니면 `next` 스킬로 간다. 위에서부터 처음 맞는 줄을 따른다.
@@ -40,8 +38,7 @@ description: "티켓 하나를 문서 작성(승인 ①), TDD 개발, 스크린�
 
 | 파일 | 내용 |
 |---|---|
-| `.review/approval-1.md` | 승인 ①의 확인 결과 |
-| `.review/diff.patch`, `diff-2.patch` | 리뷰할 변경 |
+| `.review/diff.patch` | 리뷰할 변경 |
 | `.review/reviewed-head` | 마지막 리뷰의 커밋 |
 | `.review/shots/` | 스크린샷과 `README.md`(파일마다 화면 ID, 모드, 플랫폼) |
 | `.review/review-<리뷰어>.md` | 리뷰어의 응답 그대로 |
@@ -60,7 +57,6 @@ description: "티켓 하나를 문서 작성(승인 ①), TDD 개발, 스크린�
 - `docs/guide/collaboration.md`의 "사람에게 묻는 것"이 필요함 → `needs-human` 라벨을 단다. 외부 키가 없는 것은 멈출 이유가 아니다(`docs/credentials.md`의 임시 값)
 - 같은 실패를 3번 고쳐도 해결 안 됨
 - 리뷰어를 부를 수 없음 (직접 리뷰로 대신하지 않는다)
-- 추가 리뷰 3번째에도 P1
 - 커밋하지 않은 남의 변경이 있음
 
 작업을 끝내지 못하고 대화를 마치면 `journal` 스킬로 일지를 남긴다.

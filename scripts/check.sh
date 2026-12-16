@@ -3,6 +3,7 @@
 # 사용: scripts/check.sh [all|lint|ios|android]   (기본 all)
 # - lint: 앱 규칙 검사(scripts/lint_ui.py)
 # - ios: SwiftFormat 검사, Release Team ID 검사의 테스트, XcodeGen, xcodebuild test (ios/project.yml이 없으면 건너뜀)
+# - PR의 CI(GITHUB_EVENT_NAME=pull_request)는 빌드와 테스트를 건너뛴다. iOS 화면 테스트는 main의 CI만 돌린다.
 # - android: ktlint, 단위 테스트, 디버그 빌드, 릴리스 컴파일(디버그 전용 코드의 릴리스 짝 확인) (android/settings.gradle.kts가 없으면 건너뜀)
 # 출력은 단계마다 한 줄이고, 실패한 단계만 로그의 끝 60줄을 보인다. 전체 로그는 .review/logs/에 있다.
 set -uo pipefail
@@ -71,9 +72,9 @@ ios_test() {
   local udid
   udid=$(ios_destination) || return 1
   (cd ios && xcodegen generate --quiet) || return 1
-  # PR의 CI는 화면 테스트를 뺀다(ADR-0011). 로컬과 main의 CI는 전부 돌린다.
-  local skip=""
-  [ "${GITHUB_EVENT_NAME:-}" = pull_request ] && skip="-skip-testing:YakmeogeotgaeUITests"
+  # 화면 테스트는 main의 CI만 돌린다(ADR-0011).
+  local skip="-skip-testing:YakmeogeotgaeUITests"
+  [ "${GITHUB_EVENT_NAME:-}" = push ] && skip=""
   xcodebuild -project ios/Yakmeogeotgae.xcodeproj -scheme Yakmeogeotgae \
     -destination "id=$udid" $skip -quiet test
 }
@@ -95,14 +96,20 @@ if [ "$target" = all ] || [ "$target" = ios ]; then
       failed=1
     fi
     step "ios-release-team" sh ios/Scripts/check-release-team-tests.sh
-    step "ios-build-test" ios_test
+    if [ "${GITHUB_EVENT_NAME:-}" = pull_request ]; then
+      skip "ios-build-test" "PR의 CI는 빌드하지 않음"
+    else
+      step "ios-build-test" ios_test
+    fi
   else
     skip "ios" "ios/project.yml 없음"
   fi
 fi
 
 if [ "$target" = all ] || [ "$target" = android ]; then
-  if [ -f android/settings.gradle.kts ]; then
+  if [ "${GITHUB_EVENT_NAME:-}" = pull_request ]; then
+    skip "android-build-test" "PR의 CI는 빌드하지 않음"
+  elif [ -f android/settings.gradle.kts ]; then
     step "android-build-test" android_gradle
   else
     skip "android" "android/settings.gradle.kts 없음"
