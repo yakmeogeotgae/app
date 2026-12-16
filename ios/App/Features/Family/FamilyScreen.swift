@@ -20,6 +20,7 @@ struct FamilyScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     #if DEBUG
         @State private var isGalleryPresented = false
+        @Environment(\.situationRunner) private var situationRunner
     #endif
 
     init(
@@ -96,7 +97,10 @@ struct FamilyScreen: View {
         .accessibilityIdentifier("FamilyScreen")
         #if DEBUG
             .fullScreenCover(isPresented: $isGalleryPresented) {
-                ComponentGallery { isGalleryPresented = false }
+                ComponentGallery(
+                    situations: DebugSituation.allCases.map(\.gallery),
+                    onSituation: situationRunner.run
+                ) { isGalleryPresented = false }
             }
         #endif
     }

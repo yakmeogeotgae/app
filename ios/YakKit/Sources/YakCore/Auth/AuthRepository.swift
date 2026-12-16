@@ -41,6 +41,20 @@ public struct AuthRepository: Sendable {
     }
 
     /// 회원이면 토큰을 저장한다. 회원이 아니면 아무것도 저장하지 않는다(MEM-3).
+    /// 최소 버전과 약관 변경
+    public func appNotice() async throws(AppError) -> AppNotice {
+        do {
+            return try await api.appNotice()
+        } catch {
+            throw AppError(error)
+        }
+    }
+
+    /// 로그인이 만료될 때마다 하나를 준다(NOTI-8)
+    public func sessionExpirations() async -> AsyncStream<Void> {
+        await api.sessionExpiry.events()
+    }
+
     public func login(provider: SocialProvider, providerToken: String) async throws(AppError) -> LoginOutcome {
         let result: LoginResult
         do {

@@ -299,7 +299,7 @@ struct TodayContentEndOfDayTests {
 
         let content = TodayContent(snapshot: empty, now: now)
 
-        #expect(content.isEmpty)
+        #expect(content.empty != nil)
         #expect(content.header.countText == "오늘 0/0")
         #expect(content.header.statusText == "다 챙겼어요")
         #expect(content.header.mood == .sleep)
@@ -335,5 +335,25 @@ struct TodayMotionRuleTests {
     @Test("동작 줄이기가 꺼져 있으면 놓침 배너는 위에서 펼치며 나온다 [#21 AC-22, M8]")
     func bannerSlides() {
         #expect(BannerEntrance.of(reduceMotion: false) == .slide)
+    }
+}
+
+struct TodayContentEmptyTests {
+    @Test("함께 있는 반려동물이 없으면 반려동물 등록을 안내하고, 있으면 약 등록을 안내한다 [#37 AC-9, AC-10]")
+    func kinds() async throws {
+        let now = at(20, 10)
+        let base = try await snapshot(.design, now: now)
+        let empty = { (pets: [Pet]) in
+            TodayContent(
+                snapshot: TodaySnapshot(
+                    day: base.day, doses: [], tomorrowDoses: [], pets: pets,
+                    medications: base.medications, members: base.members, meId: base.meId
+                ),
+                now: now
+            ).empty
+        }
+
+        #expect(empty([]) == .noPet)
+        #expect(empty(base.pets) == .noPrescription)
     }
 }

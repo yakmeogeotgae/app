@@ -12,6 +12,8 @@
         case toasts = "Toasts"
         case frames = "Frames"
         case images = "Images"
+        /// 앱의 상황을 일으키는 디버그 메뉴. 항목은 앱이 넘긴다
+        case situations = "Situations"
 
         public var id: String {
             rawValue
@@ -28,6 +30,7 @@
             case .toasts: "토스트 (Z4)"
             case .frames: "앱 바, 제목, 목록 줄, 카드, 시트"
             case .images: "그림, 빈 상태, 오류 (Z7, Z6b)"
+            case .situations: "상황 일으키기"
             }
         }
 
@@ -50,11 +53,30 @@
         }
     }
 
+    public struct GallerySituation: Identifiable, Sendable {
+        public let id: String
+        public let title: String
+
+        public init(id: String, title: String) {
+            self.id = id
+            self.title = title
+        }
+    }
+
     public struct ComponentGallery: View {
+        private let situations: [GallerySituation]
+        private let onSituation: (String) -> Void
         private let onClose: () -> Void
         @State private var path: [GalleryPage]
 
-        public init(initialPage: GalleryPage? = nil, onClose: @escaping () -> Void) {
+        public init(
+            initialPage: GalleryPage? = nil,
+            situations: [GallerySituation] = [],
+            onSituation: @escaping (String) -> Void = { _ in },
+            onClose: @escaping () -> Void
+        ) {
+            self.situations = situations
+            self.onSituation = onSituation
             self.onClose = onClose
             _path = State(initialValue: initialPage.map { [$0] } ?? [])
         }
@@ -77,7 +99,10 @@
                 }
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: GalleryPage.self) { page in
-                    GalleryPageView(page: page)
+                    GalleryPageView(page: page, situations: situations) { id in
+                        onClose()
+                        onSituation(id)
+                    }
                 }
             }
             .accessibilityElement(children: .contain)
@@ -87,6 +112,8 @@
 
     private struct GalleryPageView: View {
         let page: GalleryPage
+        let situations: [GallerySituation]
+        let onSituation: (String) -> Void
 
         var body: some View {
             switch page {
@@ -99,6 +126,14 @@
             case .toasts: GalleryToastsPage()
             case .frames: GalleryFramesPage()
             case .images: GalleryImagesPage()
+            case .situations:
+                GalleryScaffold(title: page.title, background: AppColor.page) {
+                    ForEach(situations) { situation in
+                        ListRow(title: situation.title, subtitle: situation.id) {
+                            onSituation(situation.id)
+                        }
+                    }
+                }
             }
         }
     }

@@ -5,6 +5,8 @@ public enum AppDialogIcon: Equatable, Sendable {
     case member(MemberIcon)
     case pet(PetIcon)
     case symbol(AppIcon)
+    /// tint 칸의 accent 아이콘(Z6d 강제 업데이트)
+    case accentSymbol(AppIcon)
 }
 
 /// 다이얼로그 버튼 하나
@@ -185,11 +187,17 @@ struct AppDialogCard: View {
         case let .pet(pet):
             PetAvatar(icon: pet, size: ComponentSize.dialogIcon)
         case let .symbol(symbol):
-            symbol.image()
-                .foregroundStyle(AppColor.sub)
-                .frame(width: ComponentSize.dialogSymbolBox, height: ComponentSize.dialogSymbolBox)
-                .background(AppColor.soft, in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
+            symbolBox(symbol, color: AppColor.sub, background: AppColor.soft)
+        case let .accentSymbol(symbol):
+            symbolBox(symbol, color: AppColor.accent, background: AppColor.tint)
         }
+    }
+
+    private func symbolBox(_ symbol: AppIcon, color: Color, background: Color) -> some View {
+        symbol.image()
+            .foregroundStyle(color)
+            .frame(width: ComponentSize.dialogSymbolBox, height: ComponentSize.dialogSymbolBox)
+            .background(background, in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
     }
 }
 

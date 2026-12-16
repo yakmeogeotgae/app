@@ -3,7 +3,11 @@ import Foundation
 /// 백엔드가 준비되기 전의 ApiClient. 서버의 판정을 `TimeRules`로 흉내 낸다.
 /// 시드는 `MockData`(콩이네, 자취방, 본가)이고, 409·429·403·404·400을 실제와 같은 조건에서 낸다.
 public actor MockApiClient: ApiClient {
+    public nonisolated let sessionExpiry = SessionExpiry()
     private let clock: AppClock
+    /// 디버그 상황: 로그인 만료와 앱 안내
+    private var isSessionExpired = false
+    private var notice = AppNotice()
     private var currentMemberId: String
     /// 로그인하는 소셜 계정이 이미 회원인지
     private var socialAccountSignedUp: Bool
@@ -54,12 +58,37 @@ public actor MockApiClient: ApiClient {
         }
     }
 
-    // MARK: - 로그인과 가입
+    // MARK: - 상황 (#37)
 
-    public func login(provider _: SocialProvider, providerToken _: String) throws -> LoginResult {
+    /// 다시 로그인하기 전까지 읽기와 가족·약 쓰기가 401이다. 기록 요청은 그대로다
+    public func simulateSessionExpiry() async {
+        isSessionExpired = true
+        await sessionExpiry.expire()
+    }
+
+    public func simulateSignedUpAccount() {
+        socialAccountSignedUp = true
+    }
+
+    public func simulateNotice(_ notice: AppNotice) {
+        self.notice = notice
+    }
+
+    public func appNotice() throws -> AppNotice {
         if let simulatedFailure {
             throw simulatedFailure
         }
+        return notice
+    }
+
+    // MARK: - 로그인과 가입
+
+    public func login(provider _: SocialProvider, providerToken _: String) async throws -> LoginResult {
+        if let simulatedFailure {
+            throw simulatedFailure
+        }
+        isSessionExpired = false
+        await sessionExpiry.clear()
         return socialAccountSignedUp ? .signedIn(Self.mockTokens(for: currentMemberId)) : .needsSignup
     }
 
@@ -807,7 +836,10 @@ public actor MockApiClient: ApiClient {
             leaderId: family.leaderId,
             members: family.members.filter { $0.id == family.leaderId }
         )
+        let petIds = Set(seed.pets.filter { $0.familyId == family.id }.map(\.id))
         seed.pets.removeAll { $0.familyId == family.id }
+        seed.prescriptions.removeAll { petIds.contains($0.petId) }
+        seed.doses.removeAll { petIds.contains($0.petId) }
         seed.invites[family.id] = nil
         seed.bans[family.id] = nil
     }
@@ -891,6 +923,9 @@ public actor MockApiClient: ApiClient {
     }
 
     private func failIfSimulated() throws {
+        if isSessionExpired {
+            throw ApiError.unauthorized
+        }
         if let simulatedFailure {
             throw simulatedFailure
         }

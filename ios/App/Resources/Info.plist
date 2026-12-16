@@ -44,6 +44,8 @@
 	<string>$(YAK_KEYCHAIN_ACCESS_GROUP)</string>
 	<key>YakPrivacyURL</key>
 	<string>$(YAK_PRIVACY_URL)</string>
+	<key>YakStoreURL</key>
+	<string>$(YAK_STORE_URL)</string>
 	<key>YakTermsURL</key>
 	<string>$(YAK_TERMS_URL)</string>
 </dict>
