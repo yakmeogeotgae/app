@@ -362,6 +362,26 @@ struct MyProfileViewModelTests {
         #expect(!viewModel.showsSaveFailure)
         #expect(saved?.nickname == "콩이 형")
     }
+
+    @Test("다시 시도는 실패한 뒤 칸을 고쳐도 실패한 닉네임과 아이콘을 보낸다 [#68]")
+    func retrySendsFailedValues() async {
+        let account = Account()
+        await account.api.simulateFailure(URLError(.notConnectedToInternet))
+        var saved: Member?
+        let viewModel = makeViewModel(account, onSaved: { saved = $0 })
+        viewModel.nickname = "콩이 형"
+        viewModel.selectedIcon = "moon"
+        viewModel.save()
+        await viewModel.saveTask?.value
+
+        viewModel.nickname = "누나!"
+        viewModel.selectedIcon = "star"
+        await account.api.simulateFailure(nil)
+        viewModel.retry()
+        await viewModel.saveTask?.value
+
+        #expect(saved == Member(id: ID.taepung, nickname: "콩이 형", icon: "moon"))
+    }
 }
 
 // MARK: - G5-NextLeader, G6-Withdraw
