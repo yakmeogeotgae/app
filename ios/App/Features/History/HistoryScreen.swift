@@ -7,6 +7,7 @@ struct HistoryScreen: View {
     let viewModel: HistoryViewModel
     let onFamilyTap: () -> Void
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct RunKey: Equatable {
         let viewModel: ObjectIdentifier
@@ -19,7 +20,8 @@ struct HistoryScreen: View {
             HistoryHeader(familyName: viewModel.family.name, onFamilyTap: onFamilyTap)
             switch viewModel.phase {
             case .loading:
-                Spacer(minLength: 0)
+                SkeletonList()
+                    .transition(.opacity)
             case .failed:
                 FullScreenError(
                     title: TodayText.errorTitle,
@@ -35,11 +37,17 @@ struct HistoryScreen: View {
                         content: content,
                         onPet: viewModel.selectPet,
                         onDay: viewModel.selectDay,
-                        onMonth: viewModel.moveMonth
+                        onMonth: viewModel.moveMonth,
+                        onRefresh: { await viewModel.load() }
                     )
+                    .transition(.opacity)
                 }
             }
         }
+        .animation(
+            Motion.resolve(Motion.enter(ComponentMotion.contentFade), reduceMotion: reduceMotion),
+            value: viewModel.phase
+        )
         .background(AppColor.page.ignoresSafeArea())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("HistoryScreen")
@@ -85,6 +93,7 @@ private struct HistoryLoaded: View {
     let onPet: (String?) -> Void
     let onDay: (LocalDate) -> Void
     let onMonth: (Int) -> Void
+    let onRefresh: @MainActor () async -> Bool
 
     var body: some View {
         ScrollView {
@@ -110,7 +119,7 @@ private struct HistoryLoaded: View {
             .padding(.horizontal, Space.screen)
             .padding(.bottom, Space.s24)
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .mascotRefreshable(onRefresh)
     }
 }
 

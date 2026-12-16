@@ -99,6 +99,7 @@ struct TodayViewModelLoadTests {
     func load() async throws {
         let harness = try await Harness()
 
+        #expect(await harness.viewModel.load())
         #expect(harness.viewModel.phase == .loaded)
         #expect(harness.viewModel.content?.header.countText == "오늘 3/6")
     }
@@ -122,8 +123,10 @@ struct TodayViewModelLoadTests {
         let harness = try await Harness()
         harness.api.failLoad(with: ApiError.server)
 
-        await harness.viewModel.load()
+        let refreshed = await harness.viewModel.load()
 
+        // 당겨서 새로고침은 실패하면 성공 문구를 보이지 않는다(#38 AC-3)
+        #expect(!refreshed)
         #expect(harness.viewModel.phase == .loaded)
         #expect(harness.viewModel.content?.header.countText == "오늘 3/6")
     }
@@ -448,7 +451,7 @@ struct TodayViewModelRejectTests {
         harness.viewModel.give(ID.doseHeartPM)
         await settle()
         gate.open()
-        await reload.value
+        _ = await reload.value
 
         #expect(harness.viewModel.content?.header.countText == "오늘 4/6")
         #expect(harness.row(ID.doseHeartPM)?.state == .done(
@@ -473,7 +476,7 @@ struct TodayViewModelMergeTests {
         harness.viewModel.give(ID.doseHeartPM)
         await settle()
         gate.open()
-        await reload.value
+        _ = await reload.value
 
         #expect(harness.viewModel.content?.header.countText == "오늘 5/6")
         #expect(harness.row(ID.doseEarDrop)?.state == .done(memberIcon: .sun, memberName: "누나", timeText: "오후 8:10"))
@@ -490,7 +493,7 @@ struct TodayViewModelMergeTests {
         await settle()
 
         first.cancel()
-        await first.value
+        _ = await first.value
 
         #expect(viewModel.phase == .loading)
     }

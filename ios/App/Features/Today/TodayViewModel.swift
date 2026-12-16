@@ -150,13 +150,14 @@ final class TodayViewModel {
     // MARK: - 불러오기
 
     /// 서버 값으로 다시 그린다. 실패하면 처음이면 오류 화면, 아니면 보던 목록을 둔다(AC-27).
-    func load() async {
+    @discardableResult
+    func load() async -> Bool {
         loadToken += 1
         let token = loadToken
         let startOrder = saveOrder
         do {
             var loaded = try await repository.load(family: family, now: clock.now)
-            guard token == loadToken else { return }
+            guard token == loadToken else { return false }
             // 불러오는 사이에 받은 기록 결과는 읽은 값보다 새것이다. 그 전의 결과는 읽은 값에 들어 있다(리뷰 #21).
             for entry in saved.values where entry.order > startOrder {
                 loaded = loaded.replacing(entry.dose)
@@ -165,12 +166,14 @@ final class TodayViewModel {
             snapshot = loaded
             phase = .loaded
             rebuild()
+            return true
         } catch {
             // 화면이 작업을 취소한 것은 실패가 아니다. 다음에 다시 불러온다
-            guard token == loadToken, !Task.isCancelled else { return }
+            guard token == loadToken, !Task.isCancelled else { return false }
             if snapshot == nil {
                 phase = .failed
             }
+            return false
         }
     }
 

@@ -132,6 +132,17 @@
           }
         }
       }
+    },
+    "refresh_done": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "방금 새로 불러왔어요"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

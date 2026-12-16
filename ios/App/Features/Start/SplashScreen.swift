@@ -31,6 +31,8 @@ struct SplashScreen: View {
                 .multilineTextAlignment(.center)
                 .opacity(hasAppeared ? 1 : 0)
                 .offset(y: hasAppeared || reduceMotion ? 0 : StartLayout.fadeUpOffset)
+                SplashDots()
+                    .padding(.top, Space.s28)
             }
             .padding(.horizontal, Space.screen)
             .accessibilityElement(children: .combine)
@@ -43,6 +45,36 @@ struct SplashScreen: View {
             }
             guard !holds else { return }
             await viewModel.start()
+        }
+    }
+}
+
+/// 로그인 확인을 기다리는 점 세 개(M13). 차례로 짙어지고, 동작 줄이기면 멈춘다.
+struct SplashDots: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: Space.s6) {
+            ForEach(0 ..< 3, id: \.self) { index in
+                dot(index)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func dot(_ index: Int) -> some View {
+        let circle = Circle()
+            .fill(AppColor.onAccent)
+            .frame(width: ComponentSize.splashDot, height: ComponentSize.splashDot)
+        if MotionRule.moves(reduceMotion: reduceMotion) {
+            circle.phaseAnimator([0, 1, 2]) { view, lit in
+                view.opacity(lit == index ? 1 : ComponentMotion.splashDotDim)
+            } animation: { _ in
+                .easeInOut(duration: ComponentMotion.splashDotPeriod / 3)
+            }
+        } else {
+            circle
         }
     }
 }

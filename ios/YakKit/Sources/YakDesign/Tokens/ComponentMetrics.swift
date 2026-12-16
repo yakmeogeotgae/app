@@ -6,6 +6,13 @@
 import SwiftUI
 
 public enum ComponentSize {
+    public static let refreshMascot: CGFloat = 32      // 12-motion M10 (영상)
+    public static let refreshGap: CGFloat = 56         // 시스템 새로고침이 목록을 내려 둔 자리
+    public static let skeletonAvatar: CGFloat = 44     // M11 (영상) 줄 아바타 자리
+    public static let skeletonTitle = CGSize(width: 120, height: 14)
+    public static let skeletonSubtitle = CGSize(width: 76, height: 12)
+    public static let skeletonButton = CGSize(width: 76, height: 40)
+    public static let splashDot: CGFloat = 7           // M13 (영상) 점 지름
     public static let badgeIcon: CGFloat = 12          // 5절 배지 아이콘
     public static let fieldErrorIcon: CGFloat = 14     // 6절 입력 오류 경고 아이콘
     public static let memberInline: CGFloat = 16       // 2절 done 줄의 회원 아이콘
@@ -57,6 +64,17 @@ public enum ComponentMotion {
     public static let planeFlight: Double = 0.4       // 12-motion M6 종이비행기
     public static let rowSwap: Double = 0.25           // 12-motion M2 되돌리기, M8 놓침 전환의 크로스페이드
     public static let rowFlashOpacity: Double = 0.6    // 12-motion M1 줄이 초록으로 한 번 옅게 반짝
+    public static let checkDraw: Double = 0.3          // 12-motion M1 ③ 체크 선 그리기
+    public static let codePopScale: CGFloat = 0.8      // 12-motion M12 글자가 0.8→1배
+    public static let codePop: Double = 0.12           // 12-motion M12
+    public static let codeErrorHold: Double = 0.6      // 12-motion M12 틀린 코드를 보이는 시간
+    public static let refreshDone: Double = 1          // 12-motion M10 `방금 새로 불러왔어요`
+    public static let refreshSway: Double = 8          // 12-motion M10 마스코트 ±8°
+    public static let skeletonPulse: Double = 1.2      // 12-motion M11 깜빡임 주기
+    public static let skeletonDim: Double = 0.4        // 12-motion M11 옅어진 뼈대의 불투명도
+    public static let contentFade: Double = 0.25       // 12-motion M11 내용이 오면 페이드
+    public static let splashDotPeriod: Double = 0.9    // 12-motion M13 점 세 개가 한 바퀴 도는 시간(영상)
+    public static let splashDotDim: Double = 0.4       // M13 영상의 옅은 점
 }
 
 extension View {
