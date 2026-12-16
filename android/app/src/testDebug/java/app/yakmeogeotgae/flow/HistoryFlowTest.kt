@@ -105,6 +105,8 @@ class HistoryFlowTest {
         compose.onNodeWithTag("HistoryDay1").performTouchInput { swipe(center, center + Offset(SWIPE_PX, 0f)) }
 
         waitFor(hasText("${lastMonth.year}년 ${lastMonth.monthValue}월"))
+        // 고른 말일은 1~3일에 실행하면 목의 지난 기록이 있다. 지난달 1일은 언제나 비어 있다.
+        compose.onNodeWithTag("HistoryDay1").performClick()
         scrollTo(hasText("이날은 기록이 없어요"))
     }
 
