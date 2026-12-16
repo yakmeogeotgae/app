@@ -15,6 +15,9 @@ struct RootView<FamilyTab: View>: View {
     /// 약 탭에 열 약 상세. 열고 `onMedicationOpened`를 부른다(#64 AC-6)
     let requestedMedicationId: String?
     let onMedicationOpened: () -> Void
+    let isOffline: Bool
+    /// 가족 탭에 반려동물 등록을 쌓는다
+    let onRegisterPet: () -> Void
     @State private var selectedTab: AppTab
 
     init(
@@ -25,6 +28,8 @@ struct RootView<FamilyTab: View>: View {
         isFamilyTabPushed: Bool = false,
         requestedMedicationId: String? = nil,
         onMedicationOpened: @escaping () -> Void = {},
+        isOffline: Bool = false,
+        onRegisterPet: @escaping () -> Void = {},
         onFamilyTap: @escaping () -> Void,
         @ViewBuilder familyTab: () -> FamilyTab
     ) {
@@ -36,11 +41,14 @@ struct RootView<FamilyTab: View>: View {
         self.isFamilyTabPushed = isFamilyTabPushed
         self.requestedMedicationId = requestedMedicationId
         self.onMedicationOpened = onMedicationOpened
+        self.isOffline = isOffline
+        self.onRegisterPet = onRegisterPet
         _selectedTab = State(initialValue: initialTab)
     }
 
     #if DEBUG
         /// 실행 인자 `-gallery <쪽>`이면 갤러리의 그 쪽을 바로 연다(스크린샷용).
+        @Environment(\.situationRunner) private var situationRunner
         @State private var launchGalleryPage = GalleryPage.fromLaunchArguments(ProcessInfo.processInfo.arguments)
     #endif
 
@@ -56,15 +64,28 @@ struct RootView<FamilyTab: View>: View {
                 medication: medication,
                 history: history,
                 onFamilyTap: onFamilyTap,
+                onAddMedication: {
+                    selectedTab = .medication
+                    medication.path = [.add]
+                },
+                onRegisterPet: {
+                    selectedTab = .family
+                    onRegisterPet()
+                },
                 familyTab: familyTab
             )
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if !hidesTabBar {
-                    AppTabBar(
-                        items: AppTab.items,
-                        selection: $selectedTab,
-                        bottomInset: proxy.safeAreaInsets.bottom
-                    )
+                    VStack(spacing: 0) {
+                        if isOffline {
+                            OfflineBanner(String(localized: "offline_banner"))
+                        }
+                        AppTabBar(
+                            items: AppTab.items,
+                            selection: $selectedTab,
+                            bottomInset: proxy.safeAreaInsets.bottom
+                        )
+                    }
                 }
             }
         }
@@ -78,7 +99,11 @@ struct RootView<FamilyTab: View>: View {
         }
         #if DEBUG
         .fullScreenCover(item: $launchGalleryPage) { page in
-            ComponentGallery(initialPage: page) { launchGalleryPage = nil }
+            ComponentGallery(
+                initialPage: page,
+                situations: DebugSituation.allCases.map(\.gallery),
+                onSituation: situationRunner.run
+            ) { launchGalleryPage = nil }
         }
         #endif
     }
@@ -90,11 +115,19 @@ private struct TabScreen<FamilyTab: View>: View {
     let medication: MedicationListViewModel
     let history: HistoryViewModel
     let onFamilyTap: () -> Void
+    let onAddMedication: () -> Void
+    let onRegisterPet: () -> Void
     let familyTab: FamilyTab
 
     var body: some View {
         switch tab {
-        case .today: TodayScreen(viewModel: today, onFamilyTap: onFamilyTap)
+        case .today:
+            TodayScreen(
+                viewModel: today,
+                onFamilyTap: onFamilyTap,
+                onAddMedication: onAddMedication,
+                onRegisterPet: onRegisterPet
+            )
         case .medication: MedicationTabStack(viewModel: medication, onFamilyTap: onFamilyTap)
         case .history: HistoryScreen(viewModel: history, onFamilyTap: onFamilyTap)
         case .family: familyTab

@@ -27,6 +27,8 @@ final class TodayViewModel {
         case given(message: String, doseId: String)
         case canceled
         case skipped
+        /// 그사이 지워진 복용(404)
+        case deleted
         /// `누나, 엄마에게 잔소리를 보냈어요`
         case nudged(String)
         case failed(Retry)
@@ -499,6 +501,10 @@ final class TodayViewModel {
         case let .conflict(conflict):
             show(.dismiss)
             explain(conflict, dose: dose)
+            rebuild()
+            await load()
+        case .notFound:
+            show(.deleted)
             rebuild()
             await load()
         default:

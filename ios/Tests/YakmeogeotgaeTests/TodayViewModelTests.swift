@@ -399,7 +399,10 @@ struct TodayViewModelUndoTests {
 
 @MainActor
 struct TodayViewModelRejectTests {
-    @Test("기록이 403으로 거절되면 되돌리고 토스트를 닫고 다시 불러온다 [#21 AC-16]", arguments: [ApiError.forbidden, ApiError.notFound])
+    @Test(
+        "기록이 403, 404로 거절되면 되돌리고 앞 토스트를 치우고 다시 불러온다 [#21 AC-16, #37 AC-11]",
+        arguments: [ApiError.forbidden, ApiError.notFound]
+    )
     func giveRejected(_ error: ApiError) async throws {
         let harness = try await Harness()
         harness.api.failGive(with: error)
@@ -410,7 +413,8 @@ struct TodayViewModelRejectTests {
 
         #expect(harness.row(ID.doseHeartPM)?.state == .due)
         #expect(harness.viewModel.content?.header.countText == "오늘 3/6")
-        #expect(harness.viewModel.toast?.toast == .dismiss)
+        // 404는 지워졌다고 알린다(#37 AC-11)
+        #expect(harness.viewModel.toast?.toast == (error == .notFound ? .deleted : .dismiss))
         #expect(harness.api.loadCount > loadsBefore)
     }
 
@@ -534,5 +538,18 @@ struct TodayViewModelRunTests {
 
         #expect(harness.api.cancelCount == 1)
         #expect(harness.row(ID.doseHeartPM)?.state == .due)
+    }
+}
+
+@MainActor
+struct ScreenReloadTests {
+    @Test("다시 불러오면 오늘의 값을 다시 읽는다 [#37 AC-2, AC-4]")
+    func reload() async throws {
+        let harness = try await Harness()
+        let loads = harness.api.loadCount
+
+        await ScreenReload.run(today: harness.viewModel, medication: nil, history: nil, family: nil)
+
+        #expect(harness.api.loadCount > loads)
     }
 }

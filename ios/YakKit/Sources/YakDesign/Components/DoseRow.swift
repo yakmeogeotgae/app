@@ -194,6 +194,7 @@ public struct DoseRow: View {
     @State private var flashCount = 0
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.recordingDisabled) private var recordingDisabled
 
     public init(
         dose: DoseRowItem,
@@ -369,14 +370,18 @@ public struct DoseRow: View {
         Button(action: onGive) {
             Text(DesignText.doseGive)
                 .appFont(AppFont.buttonInline)
-                .foregroundStyle(kind.foreground)
+                .foregroundStyle(recordingDisabled ? AppColor.hint : kind.foreground)
                 .padding(ComponentInset.doseGive)
                 .frame(maxWidth: fill ? .infinity : nil)
-                .background(kind.background, in: RoundedRectangle(cornerRadius: Radius.doseButton, style: .continuous))
+                .background(
+                    recordingDisabled ? AppColor.line : kind.background,
+                    in: RoundedRectangle(cornerRadius: Radius.doseButton, style: .continuous)
+                )
                 .frame(minHeight: Size.touch)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleStyle())
+        .disabled(recordingDisabled)
         .accessibilityLabel(DesignText.doseGive)
     }
 

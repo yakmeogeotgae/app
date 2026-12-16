@@ -3,6 +3,10 @@ import Foundation
 /// 서버의 API. 구현은 `MockApiClient`이고, 실제 연결 단계에서 `LiveApiClient`를 더한다.
 /// 실패하면 `ApiError`를 던진다.
 public protocol ApiClient: Sendable {
+    /// 로그인 만료(401)를 알리는 곳
+    var sessionExpiry: SessionExpiry { get }
+    /// 최소 버전과 약관 변경. 로그인하지 않아도 읽는다
+    func appNotice() async throws -> AppNotice
     /// 소셜 토큰으로 로그인. 가입한 회원이 없으면 `.needsSignup`이다(MEM-1, MEM-3)
     func login(provider: SocialProvider, providerToken: String) async throws -> LoginResult
     /// 가입. 동의, 닉네임, 아이콘까지 마쳐야 회원이 생긴다(MEM-3)

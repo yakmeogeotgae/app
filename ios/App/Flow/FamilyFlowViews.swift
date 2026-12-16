@@ -141,12 +141,11 @@ private struct FamilyRouteScreen: View {
 struct MainView: View {
     @Bindable var flow: AppFlow
     let dependencies: AppDependencies
+    let alerts: AlertsViewModel
     @State private var toast = ToastCenter()
+    @Environment(\.scenePhase) private var scenePhase
     /// 지금 가족의 가족 탭. 시트와 다이얼로그가 탭 바 위를 덮게 여기서 든다(#33)
     @State private var familyTab: FamilyTabSession?
-    #if DEBUG
-        @Environment(\.scenePhase) private var scenePhase
-    #endif
     /// 지금 가족의 오늘 화면. 탭을 바꿔도 남아 되돌리기 토스트가 그 가족에 닿는다(#21 AC-28).
     @State private var today: TodayViewModel?
     /// 지금 가족의 약 탭. 탭을 바꿔도 목록과 화면 경로가 남는다(#25)
@@ -156,6 +155,9 @@ struct MainView: View {
     /// 마지막으로 연 복용 시트. 닫히는 동안에도 내용을 그린다
     @State private var doseSheet: DoseSheetContent?
     @State private var dialog: AppDialogContent?
+    #if DEBUG
+        @State private var ranSituation = false
+    #endif
 
     var body: some View {
         Group {
@@ -171,6 +173,8 @@ struct MainView: View {
                         isFamilyTabPushed: !flow.familyTabPath.isEmpty,
                         requestedMedicationId: flow.requestedMedicationId,
                         onMedicationOpened: { flow.requestedMedicationId = nil },
+                        isOffline: alerts.isOffline,
+                        onRegisterPet: flow.showPetRegister,
                         onFamilyTap: { flow.showsFamilySwitch = true }
                     ) {
                         if let session = familyTab, session.familyId == family.id {
@@ -191,6 +195,26 @@ struct MainView: View {
             }
         }
         .toastHost(toast)
+        .task(id: scenePhase == .active) {
+            guard scenePhase == .active else { return }
+            await alerts.mainBecameActive()
+            #if DEBUG
+                if let situation = dependencies.launch.situation, !ranSituation {
+                    ranSituation = true
+                    runSituation(situation.rawValue)
+                }
+            #endif
+        }
+        .onDisappear { alerts.leftMain() }
+        .task(id: alerts.reloadCount) {
+            guard alerts.reloadCount > 0 else { return }
+            await ScreenReload.run(
+                today: today, medication: medication, history: history, family: familyTab?.family
+            )
+        }
+        #if DEBUG
+        .environment(\.situationRunner, SituationRunner(run: runSituation))
+        #endif
         .appSheet(isPresented: $flow.showsFamilySwitch) {
             FamilySwitchSheet(
                 viewModel: FamilySwitchViewModel(
@@ -231,6 +255,9 @@ struct MainView: View {
         }
         .fullScreenCover(item: $flow.familyCover) { entry in
             FamilyCoverStack(flow: flow, dependencies: dependencies, entry: entry)
+                .modifier(SystemDialogHost(
+                    alerts: alerts, legalLinks: dependencies.legalLinks, storeURL: dependencies.storeURL
+                ))
         }
         #if DEBUG
         .onChange(of: scenePhase) { _, phase in
@@ -271,6 +298,22 @@ struct MainView: View {
         }
     }
 
+    private func runSituation(_ id: String) {
+        #if DEBUG
+            guard let situation = DebugSituation(rawValue: id),
+                  let controls = dependencies.debugControls else { return }
+            Task {
+                await controls.run(situation, alerts: alerts, clock: dependencies.clock)
+                if situation == .serverError {
+                    // 처음 불러오기가 실패한 전체 화면을 보려고 뷰모델을 새로 만든다
+                    today = flow.currentFamily.map {
+                        TodayViewModel(family: $0, repository: dependencies.today, clock: dependencies.clock)
+                    }
+                }
+            }
+        #endif
+    }
+
     private var launchTab: AppTab {
         if dependencies.launch.screen?.opensMedicationTab == true {
             return .medication
@@ -299,6 +342,9 @@ struct MainView: View {
             repository: dependencies.medications,
             clock: dependencies.clock
         )
+        viewModel.onPrescribed = { [alerts] in
+            Task { await alerts.prescriptionCreated() }
+        }
         switch dependencies.launch.screen {
         case .addMedication: viewModel.path = [.add]
         case .medicationDetail: viewModel.path = [.detail(MockData.ID.heart)]
@@ -325,6 +371,22 @@ enum SameFamilyUpdate {
     }
 }
 
+/// 다시 연결되거나 다시 로그인하면 네 탭의 값을 다시 읽는다(#37 AC-2, AC-4).
+@MainActor
+enum ScreenReload {
+    static func run(
+        today: TodayViewModel?,
+        medication: MedicationListViewModel?,
+        history: HistoryViewModel?,
+        family: FamilyViewModel?
+    ) async {
+        await today?.load()
+        await medication?.load()
+        await history?.load()
+        await family?.load()
+    }
+}
+
 /// 지금 가족을 불러오는 동안의 빈 화면.
 private struct FamilyLoading: View {
     @State private var viewModel: FamilyLoadViewModel
@@ -333,9 +395,24 @@ private struct FamilyLoading: View {
         _viewModel = State(initialValue: viewModel)
     }
 
+    /// `다시 시도`를 누른 횟수. 바뀌면 다시 불러온다
+    @State private var retryCount = 0
+
     var body: some View {
-        AppColor.page
-            .ignoresSafeArea()
-            .task { await viewModel.load() }
+        Group {
+            if viewModel.error == nil {
+                AppColor.page
+            } else {
+                FullScreenError(
+                    title: String(localized: "load_failed_title"),
+                    message: String(localized: "load_failed_message"),
+                    retryTitle: String(localized: "common_retry")
+                ) {
+                    retryCount += 1
+                }
+            }
+        }
+        .ignoresSafeArea()
+        .task(id: retryCount) { await viewModel.load() }
     }
 }

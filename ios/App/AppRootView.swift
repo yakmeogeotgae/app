@@ -5,14 +5,45 @@ import YakDesign
 /// 앱의 뿌리. 시작 흐름(04 6절)의 단계마다 화면을 바꾼다.
 struct AppRootView: View {
     @State private var flow: AppFlow
+    @State private var alerts: AlertsViewModel
     private let dependencies: AppDependencies
 
     init(dependencies: AppDependencies) {
         self.dependencies = dependencies
         _flow = State(initialValue: AppFlow(start: dependencies.launch.screen, session: dependencies.session))
+        _alerts = State(initialValue: AlertsViewModel(
+            auth: dependencies.auth,
+            socialLogin: dependencies.socialLogin,
+            providers: dependencies.providerStore,
+            network: dependencies.network,
+            permission: dependencies.permission,
+            store: dependencies.alertStore,
+            clock: dependencies.clock,
+            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+        ))
     }
 
     var body: some View {
+        phaseView
+            .modifier(SystemAlertsHost(
+                alerts: alerts,
+                legalLinks: dependencies.legalLinks,
+                storeURL: dependencies.storeURL
+            ))
+            .onAppear {
+                // 로그인 만료 뒤 다시 로그인하지 못하면 로그아웃처럼 로그인 화면으로 간다.
+                alerts.onSignedOut = { [flow, dependencies] in
+                    Task {
+                        try? await dependencies.tokenStore.clear()
+                        await dependencies.providerStore.clear()
+                        flow.signOut(toast: nil)
+                    }
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var phaseView: some View {
         switch flow.phase {
         case .splash:
             SplashScreen(
@@ -40,7 +71,7 @@ struct AppRootView: View {
                 FamilyStartStack(flow: flow, dependencies: dependencies)
             }
         case .main:
-            MainView(flow: flow, dependencies: dependencies)
+            MainView(flow: flow, dependencies: dependencies, alerts: alerts)
         }
     }
 }

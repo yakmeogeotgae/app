@@ -8,6 +8,8 @@ import YakDesign
 struct TodayScreen: View {
     let viewModel: TodayViewModel
     let onFamilyTap: () -> Void
+    var onAddMedication: () -> Void = {}
+    var onRegisterPet: () -> Void = {}
     @Environment(\.scenePhase) private var scenePhase
 
     /// 뷰모델(가족)과 앱 상태가 바뀌면 화면의 작업을 다시 시작한다
@@ -41,7 +43,9 @@ struct TodayScreen: View {
                         onFamilyTap: onFamilyTap,
                         onGive: viewModel.give,
                         onRowTap: viewModel.rowTapped,
-                        onNudge: viewModel.openNudge
+                        onNudge: viewModel.openNudge,
+                        onAddMedication: onAddMedication,
+                        onRegisterPet: onRegisterPet
                     )
                     // 가족을 바꾸면 접힌 줄의 펼침 같은 화면 상태를 처음으로 돌린다(spec "AI가 정한 것").
                     .id(viewModel.family.id)
@@ -72,6 +76,8 @@ enum TodayToasts {
                     viewModel?.undoTapped(doseId)
                 }
             ))
+        case .deleted:
+            center.show(AppToastItem(icon: .warn, message: String(localized: "rx_deleted_toast")))
         case .skipped:
             center.show(AppToastItem(icon: .skip, message: String(localized: "today_skipped_toast")))
         case .canceled:
@@ -101,6 +107,8 @@ private struct TodayLoaded: View {
     let onGive: (String) -> Void
     let onRowTap: (String) -> Void
     let onNudge: (String) -> Void
+    let onAddMedication: () -> Void
+    let onRegisterPet: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -121,7 +129,9 @@ private struct TodayLoaded: View {
                     celebration: celebration,
                     onGive: onGive,
                     onRowTap: onRowTap,
-                    onNudge: onNudge
+                    onNudge: onNudge,
+                    onAddMedication: onAddMedication,
+                    onRegisterPet: onRegisterPet
                 )
                 .padding(.horizontal, Space.screen)
                 .padding(.bottom, Space.s24)
@@ -141,6 +151,8 @@ private struct TodayList: View {
     let onGive: (String) -> Void
     let onRowTap: (String) -> Void
     let onNudge: (String) -> Void
+    let onAddMedication: () -> Void
+    let onRegisterPet: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -166,9 +178,15 @@ private struct TodayList: View {
             if let finished = content.finished {
                 TodayFinished(finished: finished)
             }
-            if content.isEmpty {
-                EmptyState(mood: .sleep, title: TodayText.emptyTitle, message: TodayText.emptyMessage)
-                    .padding(.top, Space.s28)
+            if let empty = content.empty {
+                EmptyState(
+                    mood: .happy,
+                    title: empty == .noPet ? TodayText.emptyNoPetTitle : TodayText.emptyTitle,
+                    message: empty == .noPet ? TodayText.emptyNoPetMessage : TodayText.emptyMessage,
+                    actionTitle: empty == .noPet ? TodayText.emptyNoPetAction : TodayText.emptyAction,
+                    action: empty == .noPet ? onRegisterPet : onAddMedication
+                )
+                .padding(.top, Space.s28)
             }
         }
     }

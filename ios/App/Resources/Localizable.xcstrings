@@ -78,6 +78,17 @@
         }
       }
     },
+    "common_later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나중에"
+          }
+        }
+      }
+    },
     "common_ok" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2223,6 +2234,72 @@
         }
       }
     },
+    "notification_ask_allow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림 받기"
+          }
+        }
+      }
+    },
+    "notification_ask_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먹일 시간, 놓친 약, 가족이 먹인 소식, 잔소리를 알림으로 받아요. 알림은 나중에 휴대폰 설정에서 끌 수 있어요."
+          }
+        }
+      }
+    },
+    "notification_ask_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "약 먹일 시간을 알려 드릴게요"
+          }
+        }
+      }
+    },
+    "notification_off_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "약 먹일 시간과 잔소리를 받으려면 휴대폰 설정에서 알림을 켜 주세요."
+          }
+        }
+      }
+    },
+    "notification_off_settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 열기"
+          }
+        }
+      }
+    },
+    "notification_off_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림이 꺼져 있어요"
+          }
+        }
+      }
+    },
     "nudge_banner_all" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2329,6 +2406,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld분 뒤에 보낼 수 있어요"
+          }
+        }
+      }
+    },
+    "offline_banner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "인터넷 연결이 끊겼어요. 기록하려면 연결해 주세요"
           }
         }
       }
@@ -3323,6 +3411,39 @@
         }
       }
     },
+    "session_expired_action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인하기"
+          }
+        }
+      }
+    },
+    "session_expired_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인이 만료됐어요. 알림은 계속 받고 있었어요."
+          }
+        }
+      }
+    },
+    "session_expired_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 로그인해 주세요"
+          }
+        }
+      }
+    },
     "settings_logout" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3829,6 +3950,28 @@
         }
       }
     },
+    "terms_changed_message %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@부터 이용약관이 바뀌어요. 바뀐 내용을 확인해 주세요."
+          }
+        }
+      }
+    },
+    "terms_changed_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "약관이 바뀌어요"
+          }
+        }
+      }
+    },
     "terms_continue" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3972,6 +4115,17 @@
         }
       }
     },
+    "today_empty_action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "약 등록하기"
+          }
+        }
+      }
+    },
     "today_empty_message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3979,6 +4133,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "약을 등록하고 반려동물에게 걸면 여기에 보여요"
+          }
+        }
+      }
+    },
+    "today_empty_no_pet_action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반려동물 등록하기"
+          }
+        }
+      }
+    },
+    "today_empty_no_pet_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "약을 걸 반려동물이 있어야 해요"
+          }
+        }
+      }
+    },
+    "today_empty_no_pet_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반려동물을 먼저 등록해요"
           }
         }
       }
@@ -4320,6 +4507,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "회"
+          }
+        }
+      }
+    },
+    "update_action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업데이트하기"
+          }
+        }
+      }
+    },
+    "update_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 안전하게 쓰려면 업데이트가 필요해요."
+          }
+        }
+      }
+    },
+    "update_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 버전이 나왔어요"
           }
         }
       }

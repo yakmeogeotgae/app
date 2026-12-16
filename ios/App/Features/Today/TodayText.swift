@@ -66,6 +66,22 @@ enum TodayText {
         String(localized: "today_empty_title")
     }
 
+    static var emptyAction: String {
+        String(localized: "today_empty_action")
+    }
+
+    static var emptyNoPetTitle: String {
+        String(localized: "today_empty_no_pet_title")
+    }
+
+    static var emptyNoPetMessage: String {
+        String(localized: "today_empty_no_pet_message")
+    }
+
+    static var emptyNoPetAction: String {
+        String(localized: "today_empty_no_pet_action")
+    }
+
     static var emptyMessage: String {
         String(localized: "today_empty_message")
     }
