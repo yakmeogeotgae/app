@@ -181,6 +181,39 @@ def release_mocks(path, lines):
             and not (ALLOW.search(lines[index]) or (index > 0 and ALLOW.search(lines[index - 1])))]
 
 
+# 화면의 body에서 문자열을 조합하지 않는다(.claude/rules/ios.md, #77). 뷰모델이 만든 값을 읽는다.
+# 지적이 나온 형태(*Screen.swift의 String(localized:))만 본다. Text("키 \(값)")와 시트 파일은 검사하지 않고 리뷰어가 본다.
+# Android는 검사하지 않는다. stringResource의 인자는 리소스의 자리 채우기이고, 화면의 `$` 문자열은 대부분 testTag와 key라 글자로 가릴 수 없다.
+LOCALIZED = re.compile(r"String\(\s*localized:")
+
+
+def call_body(code, start):
+    """`start`가 속한 괄호가 닫히는 곳까지의 코드. 삼항 연산자로 고른 문자열도 그 안에 있다."""
+    depth = 1
+    for position in range(start, len(code)):
+        depth += {"(": 1, ")": -1}.get(code[position], 0)
+        if depth == 0:
+            return code[start:position]
+    return code[start:]
+
+
+def screen_interpolations(path, lines):
+    if path.suffix != ".swift" or "Features" not in path.parts or not path.name.endswith("Screen.swift") \
+            or is_test(path):
+        return []
+    previews = preview_lines(lines)
+    code = "\n".join(strip_comment(line, ".swift") for line in lines)  # 호출이 여러 줄이어도 찾는다
+    found = []
+    for match in LOCALIZED.finditer(code):
+        if "\\(" not in call_body(code, match.end()):
+            continue
+        index = code.count("\n", 0, match.start())
+        if index not in previews and not (ALLOW.search(lines[index])
+                                          or (index > 0 and ALLOW.search(lines[index - 1]))):
+            found.append((index + 1, "화면의 문자열 조합", "String(localized:)에 값을 끼우는 일은 뷰모델에서 한다"))
+    return found
+
+
 # 화면이 `.task` 밖에서 시작한 Task는 화면이 사라져도 취소되지 않는다(.claude/rules/ios.md 동시성, #71).
 # Android는 보지 않는다. `rememberCoroutineScope()`의 작업은 Composable이 사라지면 취소된다.
 # 화면 코드는 ios/App에서 뷰모델을 뺀 전부다. 파일 이름이 `*Screen.swift`가 아닌 곳에도 View가 있다(DoseSheets.swift 등).
@@ -224,6 +257,7 @@ def check(path):
     if rules is SWIFT:
         found.extend(date_pickers_without_time_zone(lines))
     found.extend(release_mocks(path, lines))
+    found.extend(screen_interpolations(path, lines))
     found.extend(screen_tasks(path, lines))
     if rules is SWIFT or rules is KOTLIN:
         previews = preview_lines(lines)

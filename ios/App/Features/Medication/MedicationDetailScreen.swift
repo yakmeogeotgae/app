@@ -67,7 +67,7 @@ struct MedicationDetailScreen: View {
             .saveFailure(onClose: viewModel.closeDialog, onRetry: viewModel.confirmRestart)
         case let .confirmDelete(name):
             AppDialogContent(
-                title: String(localized: "med_delete_confirm_title \(Josa.attach(name, .eulReul))"),
+                title: MedicationText.deleteTitle(medication: name),
                 message: String(localized: "med_delete_confirm_message"),
                 actions: .pair(
                     cancel: AppDialogButton(String(localized: "common_cancel"), kind: .secondary) {

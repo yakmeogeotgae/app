@@ -93,6 +93,14 @@ final class MedicationListViewModel {
         LocalDate(clock.now)
     }
 
+    var activeSegmentTitle: String {
+        String(localized: "med_segment_active \(activeCount)")
+    }
+
+    var allSegmentTitle: String {
+        String(localized: "med_segment_all \(totalCount)")
+    }
+
     func load() async {
         loadCount += 1
         let current = loadCount

@@ -68,9 +68,6 @@ struct PetProfileScreen: View {
 
     /// Z2 (10-exceptions 3절·7절)
     private func content(_ dialog: PetProfileDialog) -> AppDialogContent {
-        let name = viewModel.pet?.name ?? ""
-        let species = viewModel.pet?.species.displayName ?? ""
-        let object = Josa.attach(name, .eulReul)
         let cancel = AppDialogButton(String(localized: "common_cancel"), kind: .secondary) {
             viewModel.dialog = nil
         }
@@ -79,15 +76,15 @@ struct PetProfileScreen: View {
         case .confirmStar:
             return AppDialogContent(
                 icon: viewModel.pet.flatMap { PetIcon(rawValue: $0.icon) }.map(AppDialogIcon.pet),
-                title: String(localized: "pet_star_title \(object) \(species)"),
-                message: String(localized: "pet_star_message \(name)"),
+                title: viewModel.starDialogTitle,
+                message: viewModel.starDialogMessage,
                 actions: .pair(cancel: cancel, confirm: AppDialogButton(
                     String(localized: "pet_star_confirm"), kind: .dark
                 ) { viewModel.confirmStar() })
             )
         case .confirmDelete:
             return AppDialogContent(
-                title: String(localized: "pet_delete_title \(object)"),
+                title: viewModel.deleteDialogTitle,
                 message: String(localized: "pet_delete_message"),
                 actions: .pair(cancel: cancel, confirm: AppDialogButton(
                     String(localized: "pet_delete"), kind: .dangerSolid
@@ -96,7 +93,7 @@ struct PetProfileScreen: View {
         case .cannotDelete:
             return AppDialogContent(
                 title: String(localized: "pet_cannot_delete_title"),
-                message: String(localized: "pet_cannot_delete_message \(name) \(species)"),
+                message: viewModel.cannotDeleteMessage,
                 actions: .single(ok)
             )
         case .saveFailure:
