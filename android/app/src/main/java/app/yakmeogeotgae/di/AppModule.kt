@@ -12,11 +12,14 @@ import app.yakmeogeotgae.core.data.api.ApiClient
 import app.yakmeogeotgae.core.data.api.ApiError
 import app.yakmeogeotgae.core.data.api.MockApiClient
 import app.yakmeogeotgae.core.data.api.MockData
+import app.yakmeogeotgae.core.data.api.MockScenario
 import app.yakmeogeotgae.core.data.auth.AuthRepository
 import app.yakmeogeotgae.core.data.auth.TokenStore
 import app.yakmeogeotgae.core.data.family.FamilyRepository
+import app.yakmeogeotgae.core.data.family.InMemoryLastFamilyStore
 import app.yakmeogeotgae.core.data.family.LastFamilyStore
 import app.yakmeogeotgae.core.data.pet.PetRepository
+import app.yakmeogeotgae.core.data.today.TodayRepository
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import app.yakmeogeotgae.platform.AesGcmTokenCipher
 import app.yakmeogeotgae.platform.DataStoreLastFamilyStore
@@ -60,7 +63,7 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun clock(): Clock = Clock.systemUTC()
+    fun clock(launch: LaunchOptionsStore): Clock = launch.options.clock(Clock.systemUTC())
 
     /** 디버그 빌드의 `yakMember`, `yakFail`을 따른다. 릴리스 빌드는 기본값이다. */
     @Provides
@@ -75,6 +78,7 @@ object AppModule {
             currentMemberId = options.member?.let { "member-$it" } ?: MockData.ID.TAEPUNG,
             socialAccountSignedUp = options.socialAccountSignedUp,
             failure = if (options.failsRequests) ApiError.Server else null,
+            scenario = options.scenario ?: MockScenario.DESIGN,
         )
     }
 
@@ -108,8 +112,11 @@ object AppModule {
     fun lastFamilyStore(
         @ApplicationContext context: Context,
         @IoDispatcher io: CoroutineDispatcher,
-    ): LastFamilyStore =
-        DataStoreLastFamilyStore(
+        launch: LaunchOptionsStore,
+    ): LastFamilyStore {
+        // 시나리오로 열면 그 시나리오의 가족(콩이네)에서 시작하고, 기기에 남은 마지막 가족을 쓰지도 바꾸지도 않는다.
+        if (launch.options.scenario != null) return InMemoryLastFamilyStore(MockData.ID.FAMILY)
+        return DataStoreLastFamilyStore(
             PreferenceDataStoreFactory.create(
                 // 파일이 망가지면 비운다. 첫 가족을 열면 된다.
                 corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
@@ -117,12 +124,16 @@ object AppModule {
                 produceFile = { context.preferencesDataStoreFile(DataStoreLastFamilyStore.FILE) },
             ),
         )
+    }
 
     @Provides
     fun familyRepository(
         api: ApiClient,
         lastFamilyStore: LastFamilyStore,
     ): FamilyRepository = FamilyRepository(api, lastFamilyStore)
+
+    @Provides
+    fun todayRepository(api: ApiClient): TodayRepository = TodayRepository(api)
 
     @Provides
     fun petRepository(api: ApiClient): PetRepository = PetRepository(api)

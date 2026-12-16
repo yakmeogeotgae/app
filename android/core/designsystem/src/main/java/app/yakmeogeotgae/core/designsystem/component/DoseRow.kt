@@ -1,6 +1,12 @@
 package app.yakmeogeotgae.core.designsystem.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,9 +25,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -39,14 +53,18 @@ import app.yakmeogeotgae.core.designsystem.AppIcons
 import app.yakmeogeotgae.core.designsystem.AppShapes
 import app.yakmeogeotgae.core.designsystem.AppType
 import app.yakmeogeotgae.core.designsystem.ComponentInset
+import app.yakmeogeotgae.core.designsystem.ComponentMotion
 import app.yakmeogeotgae.core.designsystem.ComponentSize
 import app.yakmeogeotgae.core.designsystem.MemberIcon
+import app.yakmeogeotgae.core.designsystem.Motion
 import app.yakmeogeotgae.core.designsystem.PetIcon
 import app.yakmeogeotgae.core.designsystem.R
+import app.yakmeogeotgae.core.designsystem.Radius
 import app.yakmeogeotgae.core.designsystem.Sizes
 import app.yakmeogeotgae.core.designsystem.Space
 import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.pressScale
+import app.yakmeogeotgae.core.designsystem.rememberReduceMotion
 
 /** 복용 줄의 상태 7개 (14-components.md 2절). 이름과 값은 iOS `DoseRowState`와 같다. */
 @Immutable
@@ -92,6 +110,25 @@ data class DoseRowItem(
     val timeText: String,
     val state: DoseRowState,
 )
+
+/** 먹였어요의 완료 효과: 평소 발도장(M3b), 그날 마지막 약이면 마스코트(M3c) */
+enum class DoseRowEffectKind { PAW, MASCOT }
+
+/** 완료 효과 한 번. [id]가 바뀌면 다시 튼다 */
+@Immutable
+data class DoseRowEffect(
+    val id: Int,
+    val kind: DoseRowEffectKind,
+)
+
+/** 오른쪽 영역의 모양. 모양이 바뀔 때만 크로스페이드한다 */
+internal val DoseRowLayout.trailingKind: Int
+    get() =
+        when (trailing) {
+            is DoseRowLayout.Trailing.WaitNote -> 0
+            is DoseRowLayout.Trailing.Actions -> 1
+            is DoseRowLayout.Trailing.Badge -> 2
+        }
 
 /** 부품 안의 고정 문구 (strings.xml의 키). 줄 판정을 Android 리소스 없이 시험하려고 값으로 받는다. */
 @Immutable
@@ -230,29 +267,91 @@ fun DoseRow(
     onGive: () -> Unit,
     onNudge: () -> Unit,
     modifier: Modifier = Modifier,
+    effect: DoseRowEffect? = null,
 ) {
     val texts = rememberDoseRowTexts()
     val layout = remember(dose, texts) { DoseRowLayout.of(dose, texts) }
     val stacked = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+    val reduceMotion = rememberReduceMotion()
+    // 처음 그릴 때의 effect는 틀지 않는다. 화면을 다시 조합해도 효과가 다시 나오지 않는다.
+    val initialEffect = remember { effect?.id }
+    var pawCount by remember { mutableIntStateOf(0) }
+    var mascotCount by remember { mutableIntStateOf(0) }
+    val flash = remember { Animatable(0f) }
+    LaunchedEffect(effect?.id) {
+        if (effect == null || effect.id == initialEffect) return@LaunchedEffect
+        if (effect.kind == DoseRowEffectKind.PAW) pawCount++ else mascotCount++
+        if (!reduceMotion) {
+            flash.animateTo(ComponentMotion.ROW_FLASH_ALPHA, Motion.enter(Motion.SWAP))
+            flash.animateTo(0f, Motion.enter(Motion.NORMAL))
+        }
+    }
+    val doneBg = YakTheme.colors.doneBg
+    val flashed =
+        modifier.drawBehind {
+            if (flash.value > 0f) {
+                val bleed = Space.s8.toPx()
+                drawRoundRect(
+                    color = doneBg,
+                    topLeft = Offset(-bleed, 0f),
+                    size = Size(size.width + bleed * 2, size.height),
+                    cornerRadius = CornerRadius(Radius.field.toPx()),
+                    alpha = flash.value,
+                )
+            }
+        }
+    val effects: @Composable (@Composable () -> Unit) -> Unit = { content ->
+        Box(contentAlignment = Alignment.TopCenter) {
+            content()
+            PawBurst(trigger = pawCount)
+            DoneMascotPop(trigger = mascotCount)
+        }
+    }
     if (stacked) {
         Column(
-            modifier = modifier.fillMaxWidth().padding(vertical = Space.rowVertical),
+            modifier = flashed.fillMaxWidth().padding(vertical = Space.rowVertical),
             verticalArrangement = Arrangement.spacedBy(Space.s10),
         ) {
             Summary(dose, layout, onTap, Modifier.fillMaxWidth())
             Box(if (layout.hasActions) Modifier else Modifier.padding(start = Sizes.petAvatarRow + Space.s12)) {
-                Trailing(layout, texts, stacked = true, onTap = onTap, onGive = onGive, onNudge = onNudge)
+                effects { SwappingTrailing(layout, texts, true, reduceMotion, onTap, onGive, onNudge) }
             }
         }
     } else {
         Row(
-            modifier = modifier.fillMaxWidth().padding(vertical = Space.rowVertical),
+            modifier = flashed.fillMaxWidth().padding(vertical = Space.rowVertical),
             horizontalArrangement = Arrangement.spacedBy(Space.s12),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Summary(dose, layout, onTap, Modifier.weight(1f))
-            Trailing(layout, texts, stacked = false, onTap = onTap, onGive = onGive, onNudge = onNudge)
+            effects { SwappingTrailing(layout, texts, false, reduceMotion, onTap, onGive, onNudge) }
         }
+    }
+}
+
+/** 오른쪽 영역. 먹임이 되면 0.12초(M1), 버튼이 돌아오거나 놓침이 되면 0.25초(M2, M8)에 크로스페이드한다. */
+@Composable
+private fun SwappingTrailing(
+    layout: DoseRowLayout,
+    texts: DoseRowTexts,
+    stacked: Boolean,
+    reduceMotion: Boolean,
+    onTap: () -> Unit,
+    onGive: () -> Unit,
+    onNudge: () -> Unit,
+) {
+    AnimatedContent(
+        targetState = layout,
+        contentKey = { it.trailingKind to it.showsMissedPrefix },
+        transitionSpec = {
+            val duration = if (targetState.trailing is DoseRowLayout.Trailing.Badge) Motion.SWAP else ComponentMotion.ROW_SWAP
+            val spec = Motion.resolve(Motion.swap<Float>(duration), reduceMotion)
+            (fadeIn(spec) togetherWith fadeOut(spec)).using(SizeTransform(clip = false))
+        },
+        contentAlignment = Alignment.CenterEnd,
+        label = "doseTrailing",
+    ) { shown ->
+        Trailing(shown, texts, stacked = stacked, onTap = onTap, onGive = onGive, onNudge = onNudge)
     }
 }
 

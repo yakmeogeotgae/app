@@ -1,5 +1,7 @@
 package app.yakmeogeotgae
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -38,7 +40,7 @@ class RootScreenTest {
     @Before
     fun setUp() {
         restorationTester.setContent {
-            YakTheme(darkTheme = false) { RootScreen(familyName = "콩이네", onFamilyTap = {}, familyTab = { FamilyTabForTest(it) }) }
+            YakTheme(darkTheme = false) { RootScreen(today = { Box(it.testTag("TodayScreen")) }, familyTab = { FamilyTabForTest(it) }) }
         }
     }
 

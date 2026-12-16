@@ -1,12 +1,17 @@
 package app.yakmeogeotgae.flow
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -14,6 +19,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.yakmeogeotgae.R
 import app.yakmeogeotgae.core.designsystem.AppIcons
+import app.yakmeogeotgae.core.designsystem.StatusBarIcons
 import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.component.AppSheet
 import app.yakmeogeotgae.core.designsystem.component.AppToastItem
@@ -24,20 +30,32 @@ import app.yakmeogeotgae.feature.family.FamilyLoadViewModel
 import app.yakmeogeotgae.feature.family.FamilySwitchAction
 import app.yakmeogeotgae.feature.family.FamilySwitchSheet
 import app.yakmeogeotgae.feature.family.FamilySwitchViewModel
+import app.yakmeogeotgae.feature.today.TodayAction
+import app.yakmeogeotgae.feature.today.TodayScreen
+import app.yakmeogeotgae.feature.today.TodayViewModel
+import app.yakmeogeotgae.feature.today.showTodayToast
 
 /**
  * 탭 화면과 그 위의 가족 바꾸기 시트(B7), 덮어 연 가족 흐름, 토스트. iOS `MainView`와 같다.
  * 지금 가족이 없으면 마지막으로 본 가족을 불러온다(#20 AC-36).
  */
 @Composable
-fun MainHost(flow: AppFlow) {
+fun MainHost(
+    flow: AppFlow,
+    todayViewModel: TodayViewModel = hiltViewModel(),
+) {
+    val today by todayViewModel.state.collectAsStateWithLifecycle()
     val family by flow.currentFamily.collectAsStateWithLifecycle()
     val showsSwitch by flow.showsFamilySwitch.collectAsStateWithLifecycle()
     val cover by flow.familyCover.collectAsStateWithLifecycle()
     val petSetup by flow.petSetupFamily.collectAsStateWithLifecycle()
     val toast = rememberToastState()
     val resources = LocalResources.current
+    var toastFamilyId by remember { mutableStateOf(family?.id) }
     LaunchedEffect(family) {
+        // 앞 가족의 토스트를 닫은 뒤에 새 가족의 토스트를 띄운다(#21 AC-28, #20 AC-28).
+        if (toastFamilyId != null && toastFamilyId != family?.id) toast.dismiss()
+        toastFamilyId = family?.id
         when (val pending = flow.consumeToast()) {
             is FamilyToast.Joined ->
                 toast.show(
@@ -46,12 +64,37 @@ fun MainHost(flow: AppFlow) {
             null -> Unit
         }
     }
+    LaunchedEffect(family) { family?.let { todayViewModel.onAction(TodayAction.Open(it)) } }
+    val activity = LocalActivity.current
+    DisposableEffect(todayViewModel) {
+        onDispose {
+            // 로그인한 화면을 벗어나면 앞 값을 지운다. 화면 회전처럼 다시 만들 때는 그대로 둔다.
+            if (activity?.isChangingConfigurations != true) todayViewModel.onAction(TodayAction.Close)
+        }
+    }
+    // 오늘 화면의 토스트는 오늘 탭을 떠나도 띄운다(#21 AC-14, AC-15).
+    LaunchedEffect(today.toast?.id) {
+        val request = today.toast ?: return@LaunchedEffect
+        showTodayToast(request.toast, toast, resources, todayViewModel::onAction)
+        todayViewModel.onAction(TodayAction.ToastShown(request.id))
+    }
     Box(Modifier.fillMaxSize()) {
         ToastHost(state = toast) {
             val current = family
             if (current != null) {
                 // 가족이 바뀌면 가족 탭에 쌓은 화면과 뷰모델을 새로 만든다(#35 AC-24).
-                key(current.id) { FamilyTabHost(flow = flow, family = current) }
+                key(current.id) {
+                    FamilyTabHost(
+                        flow = flow,
+                        family = current,
+                        today = { modifier ->
+                            // 뷰모델이 새 가족을 열기 전의 한 프레임에는 앞 가족의 값을 그리지 않는다.
+                            if (today.familyId == current.id) {
+                                TodayScreen(today, todayViewModel::onAction, flow::openFamilySwitch, modifier)
+                            }
+                        },
+                    )
+                }
             } else {
                 FamilyLoading()
             }
@@ -59,6 +102,8 @@ fun MainHost(flow: AppFlow) {
         // 가족을 불러온 뒤에 시트를 연다. 디버그 시작 화면(familySwitch)이 불러오기 전에 열어도 기다린다.
         FamilySwitchHost(flow = flow, isPresented = showsSwitch && family != null)
         cover?.let { entry ->
+            // 덮은 화면은 page 바탕이라 상태 바 아이콘을 모드에 맞춘다.
+            StatusBarIcons(light = YakTheme.colors.isDark)
             Box(Modifier.fillMaxSize().background(YakTheme.colors.page).testTag("FamilyCover")) {
                 val setup = petSetup
                 if (setup != null) PetSetup(family = setup, isCover = true) else FamilyHost(flow = flow, entry = entry)

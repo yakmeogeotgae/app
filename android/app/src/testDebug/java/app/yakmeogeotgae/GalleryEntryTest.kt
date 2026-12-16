@@ -1,6 +1,8 @@
 package app.yakmeogeotgae
 
 import android.content.Intent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -33,7 +35,11 @@ class GalleryEntryTest {
         compose.setContent {
             YakTheme(
                 darkTheme = false,
-            ) { GalleryHost(intent = null) { RootScreen(familyName = "콩이네", onFamilyTap = {}, familyTab = { FamilyTabForTest(it) }) } }
+            ) {
+                GalleryHost(
+                    intent = null,
+                ) { RootScreen(today = { Box(it.testTag("TodayScreen")) }, familyTab = { FamilyTabForTest(it) }) }
+            }
         }
         compose.onNodeWithText("가족").performClick()
         compose.onNodeWithTag("ComponentGallery").assertDoesNotExist()
@@ -54,7 +60,11 @@ class GalleryEntryTest {
         compose.setContent {
             YakTheme(
                 darkTheme = false,
-            ) { GalleryHost(intent = null) { RootScreen(familyName = "콩이네", onFamilyTap = {}, familyTab = { FamilyTabForTest(it) }) } }
+            ) {
+                GalleryHost(
+                    intent = null,
+                ) { RootScreen(today = { Box(it.testTag("TodayScreen")) }, familyTab = { FamilyTabForTest(it) }) }
+            }
         }
         compose.onNodeWithText("가족").performClick()
 

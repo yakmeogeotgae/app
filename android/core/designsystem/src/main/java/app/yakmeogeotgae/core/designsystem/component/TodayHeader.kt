@@ -1,5 +1,6 @@
 package app.yakmeogeotgae.core.designsystem.component
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,15 +27,18 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import app.yakmeogeotgae.core.designsystem.AppIcons
 import app.yakmeogeotgae.core.designsystem.AppShapes
 import app.yakmeogeotgae.core.designsystem.AppType
+import app.yakmeogeotgae.core.designsystem.ComponentMotion
 import app.yakmeogeotgae.core.designsystem.ComponentSize
 import app.yakmeogeotgae.core.designsystem.MascotMood
 import app.yakmeogeotgae.core.designsystem.Motion
@@ -62,6 +66,7 @@ fun TodayHeader(
     mood: MascotMood,
     onFamilyTap: () -> Unit,
     modifier: Modifier = Modifier,
+    familyHint: String? = null,
 ) {
     val colors = YakTheme.colors
     val clamped = progress.coerceIn(0f, 1f)
@@ -70,7 +75,7 @@ fun TodayHeader(
             modifier = modifier.fillMaxWidth().background(colors.page).padding(bottom = Space.s28),
             verticalArrangement = Arrangement.spacedBy(Space.s12),
         ) {
-            FamilyButton(familyName, colors.text, onFamilyTap, Modifier.padding(horizontal = Space.screen))
+            FamilyButton(familyName, colors.text, familyHint, onFamilyTap, Modifier.padding(horizontal = Space.screen))
             Box(
                 modifier =
                     Modifier
@@ -105,7 +110,7 @@ fun TodayHeader(
                     }.padding(start = Space.screen, end = Space.screen, bottom = Space.s24 + Radius.todayCard),
             verticalArrangement = Arrangement.spacedBy(Space.s12),
         ) {
-            FamilyButton(familyName, colors.onAccent, onFamilyTap)
+            FamilyButton(familyName, colors.onAccent, familyHint, onFamilyTap)
             Summary(dateText, countText, statusText, clamped, mood, AppType.todayHeadline)
         }
     }
@@ -115,6 +120,7 @@ fun TodayHeader(
 private fun FamilyButton(
     familyName: String,
     color: Color,
+    hint: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -124,7 +130,16 @@ private fun FamilyButton(
             modifier
                 .defaultMinSize(minHeight = Sizes.touch)
                 .pressScale(interactionSource)
-                .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
+                .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
+                // 읽어 주는 행동 이름으로 무엇이 열리는지 알린다(iOS accessibilityHint)
+                .semantics(mergeDescendants = true) {
+                    if (hint != null) {
+                        onClick(label = hint) {
+                            onClick()
+                            true
+                        }
+                    }
+                }.testTag("TodayFamilyName"),
         horizontalArrangement = Arrangement.spacedBy(Space.s6),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -154,13 +169,27 @@ private fun Summary(
         ) {
             Text(text = dateText, style = AppType.timeHeader, color = onAccent)
             Column {
-                Text(text = countText, style = headline, color = onAccent)
-                Text(text = statusText, style = headline, color = onAccent)
+                Swapping(countText, Motion.PROGRESS) { Text(text = it, style = headline, color = onAccent) }
+                Swapping(statusText, ComponentMotion.ALL_DONE_FADE) { Text(text = it, style = headline, color = onAccent) }
             }
             ProgressTrack(progress, Modifier.padding(top = Space.s16))
         }
-        Mascot(mood, size = Sizes.mascotHeader, sticker = true)
+        Swapping(mood, ComponentMotion.ALL_DONE_FADE) { Mascot(it, size = Sizes.mascotHeader, sticker = true) }
     }
+}
+
+/** 값이 바뀌면 크로스페이드한다(M1 숫자, M7 다 챙김). */
+@Composable
+private fun <T> Swapping(
+    value: T,
+    durationMillis: Int,
+    content: @Composable (T) -> Unit,
+) {
+    Crossfade(
+        targetState = value,
+        animationSpec = Motion.resolve(Motion.enter(durationMillis), rememberReduceMotion()),
+        label = "todayHeader",
+    ) { content(it) }
 }
 
 /** 진행바. 높이 8, 흰색 30% 바탕. 바뀌면 0.5초에 늘어난다(동작 줄이기면 페이드 길이). */

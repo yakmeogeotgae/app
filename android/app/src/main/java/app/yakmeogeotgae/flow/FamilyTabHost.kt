@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
@@ -31,6 +32,7 @@ import app.yakmeogeotgae.feature.family.PetRegisterScreen
 fun FamilyTabHost(
     flow: AppFlow,
     family: Family,
+    today: @Composable (Modifier) -> Unit,
     navController: NavHostController = rememberNavController(),
 ) {
     val reduceMotion = rememberReduceMotion()
@@ -69,8 +71,7 @@ fun FamilyTabHost(
     ) {
         composable<FamilyTabRoute.Tabs> {
             RootScreen(
-                familyName = family.name,
-                onFamilyTap = flow::openFamilySwitch,
+                today = today,
                 initialTab = initialTab,
                 familyTab = { modifier ->
                     FamilyScreen(

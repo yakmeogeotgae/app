@@ -1,5 +1,10 @@
 package app.yakmeogeotgae.launch
 
+import app.yakmeogeotgae.core.data.api.MockScenario
+import app.yakmeogeotgae.core.domain.time.FamilyCalendar
+import app.yakmeogeotgae.core.domain.time.ShiftedClock
+import java.time.Clock
+import java.time.LocalTime
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -98,7 +103,17 @@ data class LaunchOptions(
     val failsRequests: Boolean = false,
     /** 화면을 연 뒤 띄울 다이얼로그 */
     val dialog: LaunchDialog? = null,
+    /** 목의 오늘 복용의 시작 상태(#21). 정하면 그 시나리오의 시각에서 흘러가는 시계로 연다 */
+    val scenario: MockScenario? = null,
+    /** 오늘의 이 시각(`HH:mm`, 서울)에서 흘러가는 시계로 연다. 경계 시각의 다시 불러오기를 보려고 쓴다 */
+    val startTime: LocalTime? = null,
 ) {
+    /** 앱의 시계. 시나리오나 시작 시각이 있으면 오늘(서울) 그 시각에서 흘러가는 시계다. */
+    fun clock(base: Clock): Clock {
+        val time = startTime ?: scenario?.startTime ?: return base
+        return ShiftedClock(FamilyCalendar.instant(FamilyCalendar.date(base.instant()), time), base)
+    }
+
     /** 닉네임을 로그에 남기지 않는다. */
     override fun toString(): String = "LaunchOptions(session=$session, screen=$screen)"
 
@@ -112,6 +127,8 @@ data class LaunchOptions(
         const val MEMBER = "yakMember"
         const val FAIL = "yakFail"
         const val DIALOG = "yakDialog"
+        const val SCENARIO = "yakScenario"
+        const val NOW = "yakNow"
     }
 }
 

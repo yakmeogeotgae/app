@@ -47,6 +47,7 @@ class MockApiClient(
     private var currentMemberId: String = MockData.ID.TAEPUNG,
     private var socialAccountSignedUp: Boolean = true,
     failure: Exception? = null,
+    scenario: MockScenario = MockScenario.DESIGN,
 ) : ApiClient {
     private val mutex = Mutex()
 
@@ -58,7 +59,7 @@ class MockApiClient(
 
     /** 정하면 가족 읽기만 이 오류를 던진다. 로그인 뒤 갈 곳을 정하지 못한 경우를 재현한다 */
     private var simulatedFamiliesFailure: Exception? = null
-    private var seed: MockData.Seed = MockData.seed(clock.instant())
+    private var seed: MockData.Seed = MockData.seed(clock.instant(), scenario)
 
     /** 받는 사람마다 마지막으로 잔소리를 받은 시각(NOTI-16). 복용은 콩이네에만 있다. */
     private val lastNudgeReceivedAt = mutableMapOf<String, Instant>()
@@ -144,7 +145,7 @@ class MockApiClient(
         date: LocalDate,
     ): List<Dose> =
         mutex.withLock {
-            requireFamily(familyId)
+            if (!hasSeed(familyId)) return@withLock emptyList()
             val now = clock.instant()
             seed.doses
                 .filter { FamilyCalendar.date(it.scheduledAt) == date }
@@ -469,11 +470,6 @@ class MockApiClient(
 
     private fun mockTokens(memberId: String) = AuthTokens(accessToken = "mock-access-$memberId", refreshToken = "mock-refresh-$memberId")
 
-    /** 약, 처방, 복용은 콩이네에만 있다. */
-    private fun requireFamily(familyId: String) {
-        if (familyId != MockData.ID.FAMILY) throw ApiError.NotFound
-    }
-
     private val kongine: Family
         get() = seed.families.firstOrNull { it.id == MockData.ID.FAMILY } ?: seed.families.first()
 
@@ -481,6 +477,13 @@ class MockApiClient(
         signedUpMember?.takeIf { it.id == currentMemberId }
             ?: seed.members.firstOrNull { it.id == currentMemberId }
             ?: throw ApiError.Unauthorized
+
+    /** 약과 복용의 목 데이터는 콩이네에만 있다. 내가 속한 다른 가족은 비어 있고, 모르는 가족은 404다(#21). */
+    private fun hasSeed(familyId: String): Boolean {
+        if (familyId == MockData.ID.FAMILY) return true
+        requireMember(familyId)
+        return false
+    }
 
     private fun isMine(family: Family): Boolean = family.members.any { it.id == currentMemberId }
 
