@@ -15,7 +15,10 @@ struct MockApiClientConflictTests {
         let api = MockApiClient(clock: clock, scenario: scenario)
         let today = LocalDate(clock.now)
         let before = try await api.doses(familyId: ID.family, date: today)
-        let dose = try #require(before.first { $0.activeRecord == nil && TimeRules.canRecord(scheduledAt: $0.scheduledAt, now: clock.now) })
+        let dose = try #require(before.first { $0.activeRecord == nil && TimeRules.canRecord(
+            scheduledAt: $0.scheduledAt,
+            now: clock.now
+        ) })
 
         await #expect {
             _ = try await TodayRepository(api: api).give(doseId: dose.id)

@@ -33,12 +33,21 @@ public struct AppDialogContent: Identifiable {
     public let title: String
     public let message: String
     public let actions: AppDialogActions
+    /// 나타난 뒤 좌우로 흔들고 햅틱 warning을 울린다(12-motion M4, 409 동시 기록)
+    public let shakes: Bool
 
-    public init(icon: AppDialogIcon? = nil, title: String, message: String, actions: AppDialogActions) {
+    public init(
+        icon: AppDialogIcon? = nil,
+        title: String,
+        message: String,
+        actions: AppDialogActions,
+        shakes: Bool = false
+    ) {
         self.icon = icon
         self.title = title
         self.message = message
         self.actions = actions
+        self.shakes = shakes
     }
 }
 
@@ -70,6 +79,8 @@ private struct AppDialogModifier: ViewModifier {
                             item = nil
                             button.action()
                         }
+                        .modifier(DialogShake(isActive: dialog.shakes))
+                        .id(dialog.id)
                         .padding(.horizontal, Space.s28)
                         .transition(cardTransition)
                         .accessibilityElement(children: .contain)
@@ -90,6 +101,27 @@ private struct AppDialogModifier: ViewModifier {
             item == nil ? Motion.exit(Motion.reducedFade) : Motion.enter(Motion.fast),
             reduceMotion: reduceMotion
         )
+    }
+}
+
+/// M4: 0.2초 등장이 끝나면 햅틱 warning과 함께 좌우로 0.3초 흔든다. 동작 줄이기면 햅틱만 울린다.
+private struct DialogShake: ViewModifier {
+    let isActive: Bool
+    @State private var trigger = 0
+
+    func body(content: Content) -> some View {
+        content
+            .shake(trigger: trigger)
+            .task {
+                guard isActive else { return }
+                do {
+                    try await Task.sleep(for: .seconds(Motion.fast))
+                } catch {
+                    return
+                }
+                Haptic.warning.play()
+                trigger += 1
+            }
     }
 }
 

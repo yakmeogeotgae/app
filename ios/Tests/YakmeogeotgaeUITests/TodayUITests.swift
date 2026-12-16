@@ -148,4 +148,69 @@ final class TodayShotsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["오늘은 먹일 약이 없어요"].waitForExistence(timeout: 5))
         try shoot("Today-empty")
     }
+
+    @MainActor
+    private func row(_ prefix: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+    }
+
+    /// 복용 시트(R0)와 건너뛰기 시트(R2)
+    @MainActor
+    func testDoseSheets() throws {
+        launch(["-YakScenario", "design"])
+        XCTAssertTrue(row("귀약 3방울").waitForExistence(timeout: 10))
+        row("귀약 3방울").tap()
+        XCTAssertTrue(app.buttons["DoseSheetSkip"].waitForExistence(timeout: 3))
+        try shoot("R0-DoseActions")
+
+        app.buttons["DoseSheetSkip"].tap()
+        app.buttons["병원에서 쉬래요"].tap()
+        try shoot("R2-Skip")
+
+        app.buttons["SkipConfirm"].tap()
+        XCTAssertTrue(app.staticTexts["건너뛰었어요"].waitForExistence(timeout: 3))
+        try shoot("Today-skipped")
+    }
+
+    /// 내 기록 시트와 취소 다이얼로그, 남의 기록 시트
+    @MainActor
+    func testRecordSheets() throws {
+        launch(["-YakScenario", "design"])
+        XCTAssertTrue(app.staticTexts["오늘 3/6"].waitForExistence(timeout: 10))
+        giveButtons.element(boundBy: 1).tap()
+        XCTAssertTrue(app.buttons["되돌리기"].waitForExistence(timeout: 3))
+        row("심장약 0.5정, 콩이").tap()
+        XCTAssertTrue(app.buttons["RecordSheetCancel"].waitForExistence(timeout: 3))
+        try shoot("Record-mine")
+
+        app.buttons["RecordSheetCancel"].tap()
+        XCTAssertTrue(app.staticTexts["기록을 취소할까요?"].waitForExistence(timeout: 3))
+        try shoot("Record-cancelDialog")
+        app.buttons["그만두기"].tap()
+
+        app.buttons.containing(NSPredicate(format: "label CONTAINS '모두 챙겼어요'")).firstMatch.tap()
+        row("관절").tap()
+        XCTAssertTrue(app.staticTexts["RecordSheetOthers"].waitForExistence(timeout: 3))
+        try shoot("Record-others")
+    }
+
+    /// 동시 기록(App-6)
+    @MainActor
+    func testConflictGiven() throws {
+        try conflict("conflictGiven", title: "이미 누나가 기록했어요", name: "App-6-AlreadyGiven")
+    }
+
+    @MainActor
+    func testConflictSkipped() throws {
+        try conflict("conflictSkipped", title: "이미 누나가 건너뛰었어요", name: "App-6-AlreadySkipped")
+    }
+
+    @MainActor
+    private func conflict(_ scenario: String, title: String, name: String) throws {
+        launch(["-YakScenario", scenario])
+        XCTAssertTrue(app.staticTexts["오늘 3/6"].waitForExistence(timeout: 10))
+        giveButtons.element(boundBy: 1).tap()
+        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 3))
+        try shoot(name)
+    }
 }

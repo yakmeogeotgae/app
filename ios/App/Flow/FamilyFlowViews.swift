@@ -149,6 +149,9 @@ struct MainView: View {
     #endif
     /// 지금 가족의 오늘 화면. 탭을 바꿔도 남아 되돌리기 토스트가 그 가족에 닿는다(#21 AC-28).
     @State private var today: TodayViewModel?
+    /// 마지막으로 연 복용 시트. 닫히는 동안에도 내용을 그린다
+    @State private var doseSheet: DoseSheetContent?
+    @State private var dialog: AppDialogContent?
 
     var body: some View {
         Group {
@@ -188,6 +191,28 @@ struct MainView: View {
                 onCreate: { flow.startFamily(.create) },
                 onJoin: { flow.startFamily(.join) }
             )
+        }
+        .appSheet(isPresented: Binding(
+            get: { today?.sheet != nil },
+            set: {
+                if !$0 {
+                    today?.closeSheet()
+                }
+            }
+        )) {
+            if let today, let content = today.sheet ?? doseSheet {
+                DoseSheetView(content: content, viewModel: today)
+            }
+        }
+        .appDialog(item: $dialog)
+        .onChange(of: today?.sheet) { _, sheet in
+            if let sheet {
+                doseSheet = sheet
+            }
+        }
+        // 가족을 바꾸면 새 뷰모델이라 앞 가족의 시트와 다이얼로그가 닫힌다(#22 AC-23).
+        .onChange(of: today?.dialog) { _, request in
+            dialog = today.flatMap { today in request?.kind.content(viewModel: today) }
         }
         // 오늘 화면의 토스트는 오늘 탭을 떠나도 띄운다(#21 AC-14, AC-15). 다른 가족의 뷰모델은 이미 바뀌어 오지 않는다.
         .onChange(of: today?.toast) { _, request in
