@@ -14,6 +14,7 @@ paths:
 - 작업하는 사람은 `@unchecked Sendable`, `nonisolated(unsafe)`를 **절대** 써서는 안 된다. 꼭 필요하면 그 줄에 이유를 주석으로 적고 PR 본문에 적는다.
 - 작업하는 사람은 `DispatchQueue`, `Thread.sleep`, 완료 핸들러 대신 async/await를 **반드시** 써야 한다.
 - 화면이 시작한 비동기 작업은 `.task {}` 수정자로 **반드시** 시작해야 한다. 화면이 사라지면 취소된다.
+- 화면을 떠나도 끝나야 하는 작업은 `// lint: task-ok <이유>`를 적고 `Task {}`로 시작**할 수 있다**(#71).
 - 뷰모델이 직접 만든 `Task`는 프로퍼티로 들고, 다시 시작하거나 화면이 사라질 때 **반드시** 취소해야 한다.
 - 긴 작업은 `Task.checkCancellation()`이나 `Task.isCancelled`로 취소를 **반드시** 확인해야 한다.
 

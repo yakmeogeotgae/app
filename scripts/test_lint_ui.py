@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/lint_ui.py의 '목 API' 검사 사례. 사용: python3 scripts/test_lint_ui.py"""
+"""scripts/lint_ui.py의 '목 API', '화면의 Task' 검사 사례. 사용: python3 scripts/test_lint_ui.py"""
 import tempfile
 import unittest
 from pathlib import Path
@@ -65,6 +65,47 @@ class MockClientTests(unittest.TestCase):
     def test_allow_comment_needs_reason(self):
         self.assertEqual(self.found(ANDROID_MAIN, "MockApiClient() // lint-ui: allow 이유\n"), [])
         self.assertEqual(self.found(ANDROID_MAIN, "MockApiClient() // lint-ui: allow\n"), [1])
+
+
+class ScreenTaskTests(unittest.TestCase):
+    SCREEN = "ios/App/Features/Today/TodayScreen.swift"
+
+    def found(self, name, source):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / name
+            path.parent.mkdir(parents=True)
+            path.write_text(source, encoding="utf-8")
+            return [line for line, rule, _ in check(path) if rule == "화면의 Task"]
+
+    def test_screen_files_fail(self):
+        for name in ("Features/A/AScreen.swift", "Features/A/ASheet.swift", "Flow/AStack.swift", "Flow/AViews.swift",
+                     "Features/A/ASheets.swift", "AppRootView.swift"):
+            self.assertEqual(self.found(f"ios/App/{name}", "Task { await load() }\n"), [1], name)
+
+    def test_task_forms_fail(self):
+        for source in ("Task{ load() }", "Task { @MainActor in load() }", "Task(priority: .high) { load() }",
+                       "Task.detached { load() }", "Task.init { load() }", "Task<Void, Never> { load() }"):
+            self.assertEqual(self.found(self.SCREEN, source + "\n"), [1], source)
+
+    def test_other_task_uses_pass(self):
+        source = ("    .task { await load() }\n    .task(id: phase) { await load() }\n"
+                  "try await Task.sleep(for: .seconds(1))\nguard !Task.isCancelled else { return }\n"
+                  "var saveTask: Task<Void, Never>?\n// Task { }\nlet text = \"Task {\"\n")
+        self.assertEqual(self.found(self.SCREEN, source), [])
+
+    def test_debug_and_preview_pass(self):
+        self.assertEqual(self.found(self.SCREEN, "#if DEBUG\nTask { load() }\n#endif\n"), [])
+        self.assertEqual(self.found(self.SCREEN, "#Preview {\n    Button { Task { load() } }\n}\n"), [])
+
+    def test_reason_comment_passes(self):
+        self.assertEqual(self.found(self.SCREEN, "Task { load() } // lint: task-ok 끝까지 보낸다\n"), [])
+        self.assertEqual(self.found(self.SCREEN, "// lint: task-ok 끝까지 보낸다\nTask { load() }\n"), [])
+        self.assertEqual(self.found(self.SCREEN, "Task { load() } // lint: task-ok\n"), [1])
+
+    def test_non_screen_files_pass(self):
+        for name in ("ios/App/Features/A/AViewModel.swift", "ios/Tests/AppTests/AScreen.swift",
+                     "ios/YakKit/Sources/YakDesign/AScreen.swift"):
+            self.assertEqual(self.found(name, "Task { load() }\n"), [], name)
 
 
 if __name__ == "__main__":
