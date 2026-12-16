@@ -19,11 +19,14 @@ final class DoseSheetUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["건너뛰었어요"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["오늘 4/6"].exists)
+        // 토스트가 누를 줄을 가리지 않게 사라진 뒤에 누른다.
+        XCTAssertTrue(app.staticTexts["건너뛰었어요"].waitForNonExistence(timeout: 5))
         // 다 챙긴 묶음이라 접힌 줄을 펼쳐서 누른다.
         app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "모두 챙겼어요")).firstMatch.tap()
         let skipped = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "건너뜀")).firstMatch
         XCTAssertTrue(skipped.waitForExistence(timeout: 3))
         skipped.tap()
+        XCTAssertTrue(app.buttons["RecordSheetCancel"].waitForExistence(timeout: 3))
         app.buttons["RecordSheetCancel"].tap()
         XCTAssertTrue(app.staticTexts["건너뛰기를 취소할까요?"].waitForExistence(timeout: 3))
         app.buttons["건너뛰기 취소"].tap()
