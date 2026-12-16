@@ -248,9 +248,13 @@ struct MainView: View {
             if let new {
                 if let today, today.family.id == new.id {
                     // 같은 가족의 값(이름, 구성원)만 바뀌었다. 하던 기록과 토스트는 그대로 둔다.
-                    today.family = new
-                    medication?.familyName = new.name
-                    history?.family = new
+                    SameFamilyUpdate.apply(
+                        new,
+                        today: today,
+                        medication: medication,
+                        history: history,
+                        familyTab: familyTab
+                    )
                 } else {
                     // 앞 가족의 토스트와 요청 결과는 새 가족 화면에 반영하지 않는다(#21 AC-28).
                     toast.dismiss()
@@ -299,6 +303,23 @@ struct MainView: View {
         default: break
         }
         return viewModel
+    }
+}
+
+/// 같은 가족의 새 값(이름, 구성원)을 네 탭의 뷰모델에 넣는다(#65 AC-3).
+@MainActor
+enum SameFamilyUpdate {
+    static func apply(
+        _ family: Family,
+        today: TodayViewModel,
+        medication: MedicationListViewModel?,
+        history: HistoryViewModel?,
+        familyTab: FamilyTabSession?
+    ) {
+        today.family = family
+        medication?.familyName = family.name
+        history?.family = family
+        familyTab?.family.familyName = family.name
     }
 }
 

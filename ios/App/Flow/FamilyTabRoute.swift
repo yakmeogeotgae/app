@@ -4,6 +4,8 @@ enum FamilyTabRoute: Hashable {
     case blocked
     /// B3-PetRegister. 뒤로 가기가 있다
     case petRegister
+    /// 가족 이름 바꾸기(#65)
+    case rename
     /// 설정과 그 위의 화면(#34)
     case settings(SettingsRoute)
 }

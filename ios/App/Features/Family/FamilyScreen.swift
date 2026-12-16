@@ -12,6 +12,7 @@ struct FamilyScreen: View {
     let onFamilyTap: () -> Void
     let onBlocked: () -> Void
     let onPetRegister: () -> Void
+    let onRename: () -> Void
     let onSettings: () -> Void
     @Environment(ToastCenter.self) private var toastCenter
     @Environment(\.scenePhase) private var scenePhase
@@ -24,12 +25,14 @@ struct FamilyScreen: View {
         onFamilyTap: @escaping () -> Void,
         onBlocked: @escaping () -> Void,
         onPetRegister: @escaping () -> Void,
+        onRename: @escaping () -> Void,
         onSettings: @escaping () -> Void
     ) {
         self.viewModel = viewModel
         self.onFamilyTap = onFamilyTap
         self.onBlocked = onBlocked
         self.onPetRegister = onPetRegister
+        self.onRename = onRename
         self.onSettings = onSettings
     }
 
@@ -52,7 +55,12 @@ struct FamilyScreen: View {
                     onRetry: { reloadKey += 1 }
                 )
             case .loaded:
-                FamilyContent(viewModel: viewModel, onBlocked: onBlocked, onPetRegister: onPetRegister)
+                FamilyContent(
+                    viewModel: viewModel,
+                    onBlocked: onBlocked,
+                    onPetRegister: onPetRegister,
+                    onRename: onRename
+                )
             }
         }
         .background(AppColor.page)
@@ -145,6 +153,7 @@ private struct FamilyContent: View {
     let viewModel: FamilyViewModel
     let onBlocked: () -> Void
     let onPetRegister: () -> Void
+    let onRename: () -> Void
 
     var body: some View {
         ScrollView {
@@ -182,7 +191,12 @@ private struct FamilyContent: View {
                 )
                 .accessibilityIdentifier("FamilyStarRow")
                 if viewModel.isLeader {
-                    LeaderRows(bannedCountText: viewModel.bannedCountText, onBlocked: onBlocked)
+                    LeaderRows(
+                        bannedCountText: viewModel.bannedCountText,
+                        onBlocked: onBlocked,
+                        onRename: onRename,
+                        onDelete: viewModel.requestDelete
+                    )
                 }
             }
             .padding(.horizontal, Space.screen)
@@ -330,10 +344,12 @@ private struct PetSection: View {
     }
 }
 
-/// 가족장만 보는 줄: 내보낸 사람, 가족 이름 바꾸기(#65), 가족 삭제(#65).
+/// 가족장만 보는 줄: 내보낸 사람, 가족 이름 바꾸기, 가족 삭제.
 private struct LeaderRows: View {
     let bannedCountText: String
     let onBlocked: () -> Void
+    let onRename: () -> Void
+    let onDelete: () -> Void
 
     var body: some View {
         ListRow(
@@ -345,31 +361,47 @@ private struct LeaderRows: View {
         .accessibilityIdentifier("FamilyBlockedRow")
         ListRow(
             title: String(localized: "family_tab_rename"),
-            action: {},
+            action: onRename,
             leading: { RowIcon(icon: .edit, color: AppColor.sub) }
         )
+        .accessibilityIdentifier("FamilyRenameRow")
         ListRow(
             title: String(localized: "family_tab_delete"),
             titleColor: AppColor.miss,
             subtitle: String(localized: "family_tab_delete_note"),
             showsDivider: false,
-            action: {},
+            action: onDelete,
             leading: { RowIcon(icon: .trash, color: AppColor.miss) }
         )
+        .accessibilityIdentifier("FamilyDeleteRow")
     }
 }
 
 #if DEBUG
     #Preview("화이트") {
-        FamilyScreen(viewModel: .preview, onFamilyTap: {}, onBlocked: {}, onPetRegister: {}, onSettings: {})
-            .toastHost(ToastCenter())
-            .preferredColorScheme(.light)
+        FamilyScreen(
+            viewModel: .preview,
+            onFamilyTap: {},
+            onBlocked: {},
+            onPetRegister: {},
+            onRename: {},
+            onSettings: {}
+        )
+        .toastHost(ToastCenter())
+        .preferredColorScheme(.light)
     }
 
     #Preview("다크") {
-        FamilyScreen(viewModel: .preview, onFamilyTap: {}, onBlocked: {}, onPetRegister: {}, onSettings: {})
-            .toastHost(ToastCenter())
-            .preferredColorScheme(.dark)
+        FamilyScreen(
+            viewModel: .preview,
+            onFamilyTap: {},
+            onBlocked: {},
+            onPetRegister: {},
+            onRename: {},
+            onSettings: {}
+        )
+        .toastHost(ToastCenter())
+        .preferredColorScheme(.dark)
     }
 
     extension FamilyViewModel {

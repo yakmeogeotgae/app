@@ -58,11 +58,17 @@ struct MemberMenuItem: Equatable {
 enum FamilyDialog: Equatable, Identifiable {
     case kick(FamilyMember)
     case newCode(String)
+    /// 혼자일 때의 삭제 확인(FAM-16)
+    case delete
+    /// 구성원이 있어 삭제할 수 없음(FAM-16)
+    case hasMembers
 
     var id: String {
         switch self {
         case let .kick(member): "kick-\(member.id)"
         case let .newCode(code): "newCode-\(code)"
+        case .delete: "delete"
+        case .hasMembers: "hasMembers"
         }
     }
 }
@@ -72,6 +78,7 @@ enum FamilyLaunchAction {
     case memberMenu
     case kickDialog
     case newCodeDialog
+    case deleteDialog
 }
 
 /// 화면이 `ToastCenter`로 띄울 토스트. `retry`면 `다시 시도`가 `retryLastAction()`을 부른다.
@@ -86,7 +93,8 @@ struct FamilyToast: Equatable, Identifiable {
 @MainActor
 final class FamilyViewModel {
     let familyId: String
-    let familyName: String
+    /// 이름을 바꾸면 `MainView`가 새 이름을 넣는다
+    var familyName: String
     private(set) var loadState: LoadState = .loading
     private(set) var overview: FamilyOverview? {
         didSet { makeItems() }
@@ -98,6 +106,8 @@ final class FamilyViewModel {
     private(set) var isCreatingInvite = false
     /// 내보내기 요청 중
     private(set) var isRemoving = false
+    /// 가족 삭제 요청 중
+    private(set) var isDeleting = false
     /// 구성원 메뉴 시트(G9)
     var menuMember: FamilyMember?
     var dialog: FamilyDialog?
@@ -108,15 +118,19 @@ final class FamilyViewModel {
     @ObservationIgnored private let waitUntil: @Sendable (Date) async throws -> Void
     @ObservationIgnored private let copy: @MainActor (String) -> Void
     @ObservationIgnored private let share: @MainActor (String) -> Void
+    @ObservationIgnored private let onDeleted: @MainActor () -> Void
     /// 디버그 시작 화면(`-YakScreen memberMenu`, `-YakDialog`)이 첫 불러오기 뒤에 열 것
     @ObservationIgnored var launchAction: FamilyLaunchAction?
     @ObservationIgnored private var lastAction: Action?
     @ObservationIgnored private(set) var actionTask: Task<Void, Never>?
     @ObservationIgnored private(set) var countdownTask: Task<Void, Never>?
+    /// 화면이 사라져도 멈추지 않는다. 서버에서 지워진 가족을 앱이 계속 보여 주지 않게 한다
+    @ObservationIgnored private(set) var deleteTask: Task<Void, Never>?
 
     private enum Action {
         case kick(FamilyMember)
         case createInvite
+        case delete
     }
 
     /// - Parameters:
@@ -129,7 +143,8 @@ final class FamilyViewModel {
         clock: AppClock,
         waitUntil: @escaping @Sendable (Date) async throws -> Void,
         copy: @escaping @MainActor (String) -> Void,
-        share: @escaping @MainActor (String) -> Void
+        share: @escaping @MainActor (String) -> Void,
+        onDeleted: @escaping @MainActor () -> Void = {}
     ) {
         self.familyId = familyId
         self.familyName = familyName
@@ -138,6 +153,7 @@ final class FamilyViewModel {
         self.waitUntil = waitUntil
         self.copy = copy
         self.share = share
+        self.onDeleted = onDeleted
     }
 
     var isLeader: Bool {
@@ -254,6 +270,24 @@ final class FamilyViewModel {
         dialog = .kick(member)
     }
 
+    // MARK: - 가족 삭제
+
+    /// 다른 구성원이 있으면 할 수 없다고 알리고, 혼자면 한 번 더 확인받는다(FAM-16, AC-5, AC-6).
+    func requestDelete() {
+        guard isLeader, !isDeleting, let overview else { return }
+        dialog = overview.members.count > 1 ? .hasMembers : .delete
+    }
+
+    /// 되돌릴 수 없어 응답을 받은 뒤에 화면을 옮긴다(spec #65 "AI가 정한 것").
+    func delete() {
+        guard isLeader, !isDeleting else { return }
+        isDeleting = true
+        lastAction = .delete
+        deleteTask = Task { [weak self] in
+            await self?.performDelete()
+        }
+    }
+
     func dismissDialog() {
         dialog = nil
     }
@@ -265,6 +299,8 @@ final class FamilyViewModel {
         switch dialog {
         case let .kick(member): kick(member)
         case .newCode: createInvite()
+        case .delete: delete()
+        case .hasMembers: return
         }
     }
 
@@ -273,6 +309,7 @@ final class FamilyViewModel {
         switch lastAction {
         case let .kick(member): kick(member)
         case .createInvite: createInvite()
+        case .delete: delete()
         case nil: return
         }
     }
@@ -297,6 +334,7 @@ final class FamilyViewModel {
         case .memberMenu: menuMember = target
         case .kickDialog: dialog = target.map(FamilyDialog.kick)
         case .newCodeDialog: dialog = overview.invite.map { .newCode($0.code) }
+        case .deleteDialog: requestDelete()
         }
     }
 
@@ -330,6 +368,20 @@ final class FamilyViewModel {
         } catch {
             isRemoving = false
             overview = before
+            await handle(error)
+        }
+    }
+
+    private func performDelete() async {
+        defer { isDeleting = false }
+        do {
+            try await family.delete(familyId: familyId)
+            onDeleted()
+        } catch {
+            // 그사이 구성원이 생겼다(409).
+            if case .conflict = error {
+                dialog = .hasMembers
+            }
             await handle(error)
         }
     }

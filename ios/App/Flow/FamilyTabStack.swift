@@ -3,7 +3,7 @@ import UIKit
 import YakCore
 import YakDesign
 
-/// 가족 탭과 그 위에 쌓는 화면(내보낸 사람, 반려동물 등록). 지금 가족이 바뀌면 새로 만든다(#33 AC-24).
+/// 가족 탭과 그 위에 쌓는 화면(내보낸 사람, 반려동물 등록, 이름 바꾸기, 설정). 지금 가족이 바뀌면 새로 만든다(#33 AC-24).
 struct FamilyTabStack: View {
     @Bindable var flow: AppFlow
     let dependencies: AppDependencies
@@ -17,6 +17,7 @@ struct FamilyTabStack: View {
                 onFamilyTap: { flow.showsFamilySwitch = true },
                 onBlocked: flow.showBlocked,
                 onPetRegister: flow.showPetRegister,
+                onRename: flow.showFamilyRename,
                 onSettings: flow.openSettings
             )
             .navigationDestination(for: FamilyTabRoute.self) { route in
@@ -35,6 +36,22 @@ struct FamilyTabStack: View {
                         ),
                         onBack: flow.popFamilyTab
                     )
+                case .rename:
+                    FamilyRenameScreen(
+                        viewModel: FamilyRenameViewModel(
+                            familyId: family.id,
+                            familyName: family.name,
+                            family: dependencies.family,
+                            errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
+                            onRenamed: flow.scoped { [flow] in flow.familyRenamed($0) },
+                            onForbidden: flow.scoped { [flow, weak viewModel = session.family] in
+                                viewModel?.notifyForbidden()
+                                flow.closeFamilyRename(family.id)
+                            },
+                            onNotFound: flow.scoped { [flow] in flow.leaveFamily(family.id) }
+                        ),
+                        onBack: flow.popFamilyTab
+                    )
                 case let .settings(route):
                     SettingsDestination(route: route, flow: flow, dependencies: dependencies)
                 }
@@ -49,7 +66,7 @@ struct FamilyTabStack: View {
 extension FamilyTabSession {
     /// 지금 가족의 가족 탭 뷰모델들을 만든다. 디버그 시작 화면이면 열 것을 정해 둔다.
     static func make(family: Family, dependencies: AppDependencies, flow: AppFlow) -> FamilyTabSession {
-        let familyViewModel = makeFamilyViewModel(family: family, dependencies: dependencies)
+        let familyViewModel = makeFamilyViewModel(family: family, dependencies: dependencies, flow: flow)
         return FamilyTabSession(
             familyId: family.id,
             family: familyViewModel,
@@ -63,7 +80,11 @@ extension FamilyTabSession {
         )
     }
 
-    private static func makeFamilyViewModel(family: Family, dependencies: AppDependencies) -> FamilyViewModel {
+    private static func makeFamilyViewModel(
+        family: Family,
+        dependencies: AppDependencies,
+        flow: AppFlow
+    ) -> FamilyViewModel {
         let clock = dependencies.clock
         let viewModel = FamilyViewModel(
             familyId: family.id,
@@ -75,12 +96,14 @@ extension FamilyTabSession {
                 try await Task.sleep(for: .seconds(seconds))
             },
             copy: { UIPasteboard.general.string = $0 },
-            share: Self.share
+            share: Self.share,
+            onDeleted: flow.scoped { [weak flow] in flow?.leaveFamily(family.id) }
         )
         switch (dependencies.launch.screen, dependencies.launch.dialog) {
         case (.memberMenu, _): viewModel.launchAction = .memberMenu
         case (_, .kick): viewModel.launchAction = .kickDialog
         case (_, .newCode): viewModel.launchAction = .newCodeDialog
+        case (_, .deleteFamily): viewModel.launchAction = .deleteDialog
         default: break
         }
         return viewModel

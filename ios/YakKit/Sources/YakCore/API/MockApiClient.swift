@@ -634,6 +634,34 @@ public actor MockApiClient: ApiClient {
         seed.bans[familyId]?.remove(at: index)
     }
 
+    /// 이름 규칙은 만들 때와 같다(FAM-10, 백엔드 spec 64 AC-1·AC-2).
+    public func renameFamily(familyId: String, name: String) throws -> Family {
+        try failIfSimulated()
+        try requireLeader(of: familyId)
+        guard NicknameRules.validate(name) == nil else { throw ApiError.badRequest }
+        guard let index = seed.families.firstIndex(where: { $0.id == familyId }) else { throw ApiError.notFound }
+        let family = seed.families[index]
+        let renamed = Family(
+            id: family.id,
+            name: NicknameRules.normalize(name),
+            leaderId: family.leaderId,
+            members: family.members
+        )
+        seed.families[index] = renamed
+        return renamed
+    }
+
+    /// 다른 구성원이 있으면 409다. 초대 코드와 차단 기록을 지우고, 내보내짐 안내는 남긴다(FAM-16, 백엔드 spec 64 AC-5~AC-8).
+    public func deleteFamily(familyId: String) throws {
+        try failIfSimulated()
+        try requireLeader(of: familyId)
+        guard let family = seed.families.first(where: { $0.id == familyId }) else { throw ApiError.notFound }
+        guard family.members.count == 1 else { throw ApiError.conflict(.stale) }
+        seed.families.removeAll { $0.id == familyId }
+        seed.invites[familyId] = nil
+        seed.bans[familyId] = nil
+    }
+
     // MARK: - 계정
 
     /// 서버와 같은 규칙으로 검사하고, 회원과 가족 구성원의 값을 함께 바꾼다(MEM-7, MEM-8, MEM-10, MEM-11, 백엔드 spec 18).
