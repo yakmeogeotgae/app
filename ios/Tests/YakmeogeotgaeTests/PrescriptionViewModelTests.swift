@@ -139,7 +139,14 @@ struct PrescriptionViewModelTests {
 
         #expect(form.petId == MockData.ID.bori)
         #expect(form.handledToday == .given)
+        #expect(form.handledNotice == "보리는 오늘 눈약을 이미 먹였어요. 그래서 내일부터 시작하도록 해 두었어요.")
         #expect(form.startDate == today.adding(days: 1))
+    }
+
+    @Test("처방 다이얼로그의 제목은 반려동물 다음에 약 이름을 넣는다")
+    func dialogTitles() {
+        #expect(MedicationText.endTitle(pet: "콩이", medication: "관절 영양제") == "콩이 관절 영양제를 그만 먹일까요?")
+        #expect(MedicationText.alreadyActiveTitle(pet: "콩이", medication: "관절 영양제") == "콩이는 이미 관절 영양제를 먹고 있어요")
     }
 
     @Test("같은 시각은 넣지 않고, 시각은 이른 순서다 [#26 AC-4]")

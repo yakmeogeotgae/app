@@ -181,6 +181,7 @@ def release_mocks(path, lines):
 
 
 # 화면의 body에서 문자열을 조합하지 않는다(.claude/rules/ios.md, #77). 뷰모델이 만든 값을 읽는다.
+# 지적이 나온 형태(*Screen.swift의 String(localized:))만 본다. Text("키 \(값)")와 시트 파일은 검사하지 않고 리뷰어가 본다.
 # Android는 검사하지 않는다. stringResource의 인자는 리소스의 자리 채우기이고, 화면의 `$` 문자열은 대부분 testTag와 key라 글자로 가릴 수 없다.
 LOCALIZED = re.compile(r"String\(\s*localized:")
 

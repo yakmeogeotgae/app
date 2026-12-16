@@ -30,6 +30,9 @@ class ScreenInterpolationTests(unittest.TestCase):
         source = 'String(\n    localized: isOn ? "a \\(name)"\n        : "b"\n)\n'
         self.assertEqual(self.found(SCREEN, source), [1])
 
+    def test_interpolation_after_nested_parentheses_fails(self):
+        self.assertEqual(self.found(SCREEN, 'String(localized: isOn(a) ? "b" : "c \\(d)")\n'), [1])
+
     def test_key_without_value_passes(self):
         self.assertEqual(self.found(SCREEN, 'String(localized: "title")\nText("\\(a) · \\(b)")\n'), [])
         self.assertEqual(self.found(SCREEN, 'String(localized: "a"), "\\(b)"\n'), [])
