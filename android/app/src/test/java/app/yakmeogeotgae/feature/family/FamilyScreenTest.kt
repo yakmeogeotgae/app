@@ -96,6 +96,8 @@ class FamilyScreenTest {
         compose.onNodeWithText("엄마 (나)").assertIsDisplayed()
         compose.onNodeWithTag("MemberMenu-member-taepung").assertDoesNotExist()
         compose.onNodeWithTag("FamilyBlockedRow").assertDoesNotExist()
+        compose.onNodeWithTag("FamilyRenameRow").assertDoesNotExist()
+        compose.onNodeWithTag("FamilyDeleteRow").assertDoesNotExist()
         compose.onNodeWithText("더 보기").assertDoesNotExist()
         compose.onNodeWithTag("FamilyStarRow").performScrollTo().assertIsDisplayed()
     }

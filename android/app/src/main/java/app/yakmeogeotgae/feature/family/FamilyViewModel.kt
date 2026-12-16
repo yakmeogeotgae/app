@@ -15,6 +15,7 @@ import app.yakmeogeotgae.core.domain.model.Invite
 import app.yakmeogeotgae.core.domain.model.PetSpecies
 import app.yakmeogeotgae.core.domain.time.FamilyCalendar
 import app.yakmeogeotgae.flow.AppFlow
+import app.yakmeogeotgae.flow.FamilyRequestGate
 import app.yakmeogeotgae.launch.LaunchDialog
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import app.yakmeogeotgae.launch.LaunchScreen
@@ -133,6 +134,16 @@ sealed interface FamilyDialog {
     ) : FamilyDialog {
         override fun toString(): String = "NewCode(<redacted>)"
     }
+
+    /** `{가족}을 삭제할까요?` 혼자일 때의 확인(FAM-16) */
+    data class Delete(
+        val familyObject: String,
+    ) : FamilyDialog {
+        override fun toString(): String = "Delete(<redacted>)"
+    }
+
+    /** `아직 가족이 남아 있어요` 구성원이 있어 삭제할 수 없음(FAM-16) */
+    data object HasMembers : FamilyDialog
 }
 
 /** 가족 탭의 토스트 문구(10-exceptions 2절, 7절). */
@@ -175,6 +186,8 @@ data class FamilyUiState(
     val isCreatingInvite: Boolean = false,
     /** 내보내기 요청 중. `⋯`를 끈다 */
     val isRemoving: Boolean = false,
+    /** 가족 삭제 요청 중 */
+    val isDeleting: Boolean = false,
     val menu: MemberMenuItem? = null,
     val dialog: FamilyDialog? = null,
     val toast: FamilyTabToast? = null,
@@ -188,6 +201,16 @@ sealed interface FamilyAction {
     data object Load : FamilyAction
 
     data object CreateInvite : FamilyAction
+
+    /** `가족 삭제` 줄 */
+    data object RequestDelete : FamilyAction
+
+    /** 이름 바꾸기가 끝나 지금 가족의 이름이 달라졌다 */
+    data class FamilyRenamed(
+        val name: String,
+    ) : FamilyAction {
+        override fun toString(): String = "FamilyRenamed(<redacted>)"
+    }
 
     data object RequestNewCode : FamilyAction
 
@@ -228,6 +251,7 @@ class FamilyViewModel
         private val flow: AppFlow,
         private val clock: Clock,
         private val sender: InviteSender,
+        private val requests: FamilyRequestGate,
         launch: LaunchOptionsStore,
     ) : ViewModel() {
         @AssistedFactory
@@ -235,7 +259,7 @@ class FamilyViewModel
             fun create(family: Family): FamilyViewModel
         }
 
-        private enum class LaunchAction { MEMBER_MENU, KICK_DIALOG, NEW_CODE_DIALOG }
+        private enum class LaunchAction { MEMBER_MENU, KICK_DIALOG, NEW_CODE_DIALOG, DELETE_DIALOG }
 
         private sealed interface LastAction {
             data class Kick(
@@ -243,11 +267,14 @@ class FamilyViewModel
             ) : LastAction
 
             data object CreateInvite : LastAction
+
+            data object Delete : LastAction
         }
 
         private val _state = MutableStateFlow(FamilyUiState(familyName = family.name))
         val state: StateFlow<FamilyUiState> = _state.asStateFlow()
 
+        private var familyName = family.name
         private var overview: FamilyOverview? = null
         private var loadJob: Job? = null
         private var countdownJob: Job? = null
@@ -260,13 +287,31 @@ class FamilyViewModel
                 launch.options.screen == LaunchScreen.MEMBER_MENU -> LaunchAction.MEMBER_MENU
                 launch.options.dialog == LaunchDialog.KICK -> LaunchAction.KICK_DIALOG
                 launch.options.dialog == LaunchDialog.NEW_CODE -> LaunchAction.NEW_CODE_DIALOG
+                launch.options.dialog == LaunchDialog.DELETE_FAMILY -> LaunchAction.DELETE_DIALOG
                 else -> null
             }
+
+        init {
+            // 이름 바꾸기의 403은 그 화면을 떠난 뒤에 와도 바로 알린다(#65 AC-4).
+            viewModelScope.launch {
+                flow.renameRejected.collect {
+                    if (flow.consumeRenameRejected()) {
+                        showToast(FamilyTabToastMessage.Forbidden)
+                        load()
+                    }
+                }
+            }
+        }
 
         fun onAction(action: FamilyAction) {
             when (action) {
                 FamilyAction.Load -> load()
                 FamilyAction.CreateInvite -> createInvite()
+                FamilyAction.RequestDelete -> requestDelete()
+                is FamilyAction.FamilyRenamed -> {
+                    familyName = action.name
+                    _state.update { it.copy(familyName = action.name) }
+                }
                 FamilyAction.RequestNewCode -> currentCode()?.let { code -> _state.update { it.copy(dialog = FamilyDialog.NewCode(code)) } }
                 FamilyAction.CopyCode -> copyCode()
                 FamilyAction.ShareCode -> shareCode()
@@ -329,7 +374,7 @@ class FamilyViewModel
             val code = currentCode() ?: return
             val current = overview ?: return
             val me = current.members.firstOrNull { it.id == current.meId }?.nickname ?: return
-            sender.share(Josa.attach(me, Josa.Particle.I_GA), family.name, code)
+            sender.share(Josa.attach(me, Josa.Particle.I_GA), familyName, code)
         }
 
         private fun currentCode(): String? = (_state.value.invite as? InviteCardState.Code)?.code
@@ -355,7 +400,7 @@ class FamilyViewModel
                 member = member,
                 nameObject = Josa.attach(name, Josa.Particle.EUL_REUL),
                 nameTopic = Josa.attach(name, Josa.Particle.EUN_NEUN),
-                familyObject = Josa.attach(family.name, Josa.Particle.EUL_REUL),
+                familyObject = Josa.attach(familyName, Josa.Particle.EUL_REUL),
                 nameSubject = Josa.attach(name, Josa.Particle.I_GA),
             )
         }
@@ -366,6 +411,8 @@ class FamilyViewModel
             when (dialog) {
                 is FamilyDialog.Kick -> kick(dialog.member)
                 is FamilyDialog.NewCode -> createInvite()
+                is FamilyDialog.Delete -> delete()
+                FamilyDialog.HasMembers -> Unit
             }
         }
 
@@ -373,6 +420,7 @@ class FamilyViewModel
             when (val action = lastAction) {
                 is LastAction.Kick -> kick(action.member)
                 LastAction.CreateInvite -> createInvite()
+                LastAction.Delete -> delete()
                 null -> Unit
             }
         }
@@ -402,6 +450,51 @@ class FamilyViewModel
             }
         }
 
+        // 가족 삭제
+
+        /** 다른 구성원이 있으면 할 수 없다고 알리고, 혼자면 한 번 더 확인받는다(FAM-16, #65 AC-5·AC-6). */
+        private fun requestDelete() {
+            val current = overview ?: return
+            if (!current.isLeader || _state.value.isDeleting) return
+            val dialog =
+                if (current.members.size > 1) {
+                    FamilyDialog.HasMembers
+                } else {
+                    FamilyDialog.Delete(Josa.attach(familyName, Josa.Particle.EUL_REUL))
+                }
+            _state.update { it.copy(dialog = dialog) }
+        }
+
+        /**
+         * 되돌릴 수 없어 응답을 받은 뒤에 화면을 옮긴다(spec #65 "AI가 정한 것").
+         * 화면이 사라져도 끝까지 보낸다. 서버에서 지워진 가족을 앱이 계속 보여 주지 않게 한다(#67 AC-11).
+         */
+        private fun delete() {
+            if (_state.value.isDeleting) return
+            _state.update { it.copy(isDeleting = true) }
+            lastAction = LastAction.Delete
+            val session = flow.session
+            requests.detach {
+                try {
+                    repository.delete(family.id)
+                    if (flow.session == session) flow.leaveFamily(family.id)
+                } catch (e: AppError) {
+                    viewModelScope.launch { handleDelete(e) }
+                } finally {
+                    _state.update { it.copy(isDeleting = false) }
+                }
+            }
+        }
+
+        private suspend fun handleDelete(error: AppError) {
+            if (error is AppError.Conflict) {
+                _state.update { it.copy(dialog = FamilyDialog.HasMembers) }
+                reload()
+            } else {
+                handle(error)
+            }
+        }
+
         /** 오프라인·5xx는 다시 시도 토스트, 403은 토스트 뒤 다시 불러오기, 그 밖은 다시 불러오기다(AC-16, spec #33 "AI가 정한 것"). */
         private suspend fun handle(error: AppError) {
             when (error) {
@@ -426,6 +519,7 @@ class FamilyViewModel
             val target = current.members.lastOrNull { it.id != current.meId }
             when (action) {
                 LaunchAction.MEMBER_MENU -> target?.let(::openMenu)
+                LaunchAction.DELETE_DIALOG -> requestDelete()
                 LaunchAction.KICK_DIALOG -> target?.let { member -> _state.update { it.copy(dialog = kickDialog(member)) } }
                 LaunchAction.NEW_CODE_DIALOG ->
                     current.invite?.let { invite ->

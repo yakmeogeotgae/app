@@ -82,6 +82,7 @@ fun FamilyScreen(
     onFamilyTap: () -> Unit,
     onBlocked: () -> Unit,
     onPetRegister: () -> Unit,
+    onRename: () -> Unit,
     onSettings: () -> Unit,
     onPet: (String) -> Unit,
     onStarPets: () -> Unit,
@@ -94,6 +95,8 @@ fun FamilyScreen(
         viewModel.onAction(FamilyAction.Load)
         onStopOrDispose {}
     }
+    // 이름을 바꿔도 이 뷰모델은 그대로라 새 이름을 알려 준다(#65 AC-3).
+    LaunchedEffect(viewModel, family.name) { viewModel.onAction(FamilyAction.FamilyRenamed(family.name)) }
     FamilyToastEffect(toast = state.toast, onAction = viewModel::onAction)
     FamilyContent(
         state = state,
@@ -101,6 +104,7 @@ fun FamilyScreen(
         onFamilyTap = onFamilyTap,
         onBlocked = onBlocked,
         onPetRegister = onPetRegister,
+        onRename = onRename,
         onSettings = onSettings,
         onPet = onPet,
         onStarPets = onStarPets,
@@ -168,6 +172,7 @@ fun FamilyContent(
     onBlocked: () -> Unit,
     onPetRegister: () -> Unit,
     modifier: Modifier = Modifier,
+    onRename: () -> Unit = {},
     onSettings: () -> Unit = {},
     onPet: (String) -> Unit = {},
     onStarPets: () -> Unit = {},
@@ -190,7 +195,8 @@ fun FamilyContent(
                     onRetry = { onAction(FamilyAction.Load) },
                     modifier = Modifier.weight(1f),
                 )
-            LoadState.LOADED -> FamilyLoaded(state, onAction, onBlocked, onPetRegister, onPet, onStarPets, Modifier.weight(1f))
+            LoadState.LOADED ->
+                FamilyLoaded(state, onAction, onBlocked, onRename, onPetRegister, onPet, onStarPets, Modifier.weight(1f))
         }
     }
 }
@@ -252,6 +258,7 @@ private fun FamilyLoaded(
     state: FamilyUiState,
     onAction: (FamilyAction) -> Unit,
     onBlocked: () -> Unit,
+    onRename: () -> Unit,
     onPetRegister: () -> Unit,
     onPet: (String) -> Unit,
     onStarPets: () -> Unit,
@@ -296,7 +303,14 @@ private fun FamilyLoaded(
             leading = { RowIcon(AppIcons.star, colors.sub) },
             modifier = Modifier.testTag("FamilyStarRow"),
         )
-        if (state.isLeader) LeaderRows(bannedCount = state.bannedCount, onBlocked = onBlocked)
+        if (state.isLeader) {
+            LeaderRows(
+                bannedCount = state.bannedCount,
+                onBlocked = onBlocked,
+                onRename = onRename,
+                onDelete = { onAction(FamilyAction.RequestDelete) },
+            )
+        }
     }
 }
 
@@ -469,11 +483,13 @@ private fun PetRow(
     )
 }
 
-/** 가족장만 보는 줄: 내보낸 사람, 가족 이름 바꾸기(#67), 가족 삭제(#67). */
+/** 가족장만 보는 줄: 내보낸 사람, 가족 이름 바꾸기, 가족 삭제. */
 @Composable
 private fun LeaderRows(
     bannedCount: Int,
     onBlocked: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val colors = YakTheme.colors
     ListRow(
@@ -485,16 +501,18 @@ private fun LeaderRows(
     )
     ListRow(
         title = stringResource(R.string.family_tab_rename),
-        onClick = {},
+        onClick = onRename,
         leading = { RowIcon(AppIcons.edit, colors.sub) },
+        modifier = Modifier.testTag("FamilyRenameRow"),
     )
     ListRow(
         title = stringResource(R.string.family_tab_delete),
         titleColor = colors.miss,
         subtitle = stringResource(R.string.family_tab_delete_note),
         showsDivider = false,
-        onClick = {},
+        onClick = onDelete,
         leading = { RowIcon(AppIcons.trash, colors.miss) },
+        modifier = Modifier.testTag("FamilyDeleteRow"),
     )
 }
 

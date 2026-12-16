@@ -18,6 +18,10 @@ sealed interface FamilyTabRoute {
     @Serializable
     data object PetRegister : FamilyTabRoute
 
+    /** 가족 이름 바꾸기(#67) */
+    @Serializable
+    data object Rename : FamilyTabRoute
+
     /** G3-PetProfile. 별이 된 아이의 프로필은 읽기만 한다(#64 AC-14) */
     @Serializable
     data class PetProfile(
@@ -49,6 +53,11 @@ sealed interface PetExitNotice {
 sealed interface FamilyTabNavRequest {
     /** 반려동물 등록이 끝났다. 맨 위가 반려동물 등록일 때만 꺼낸다 */
     data object PetRegistered : FamilyTabNavRequest
+
+    /** 이름을 바꿨거나 403을 받았다. 맨 위가 이름 바꾸기일 때만 꺼낸다 */
+    data class RenameClosed(
+        val familyId: String,
+    ) : FamilyTabNavRequest
 
     /** 내보낸 사람이 403을 받았다. 맨 위가 내보낸 사람일 때만 꺼낸다 */
     data object BlockedForbidden : FamilyTabNavRequest

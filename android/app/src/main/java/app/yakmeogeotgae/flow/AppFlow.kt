@@ -138,6 +138,9 @@ class AppFlow
         /** 내보낸 사람이 403을 받았다. 가족 탭이 다시 불러올 때 `가족장만 할 수 있어요`를 띄운다 */
         private var familyTabForbidden = false
 
+        private val _renameRejected = MutableStateFlow(false)
+        val renameRejected: StateFlow<Boolean> = _renameRejected.asStateFlow()
+
         /** 가족 탭이 처음 그려질 때 탭 화면 위에 쌓을 경로. 디버그 시작 화면만 쓴다 */
         private var initialFamilyTabPath: List<Any> = emptyList()
 
@@ -224,6 +227,11 @@ class AppFlow
                     LaunchScreen.STAR_PETS -> {
                         opensFamilyTab = true
                         initialFamilyTabPath = listOf(FamilyTabRoute.StarPets)
+                        return
+                    }
+                    LaunchScreen.FAMILY_RENAME -> {
+                        opensFamilyTab = true
+                        initialFamilyTabPath = listOf(FamilyTabRoute.Rename)
                         return
                     }
                     LaunchScreen.BLOCKED -> {
@@ -343,6 +351,7 @@ class AppFlow
                 // 앞 가족의 가족 탭에 보낸 요청이 새 가족의 가족 탭에 닿지 않게 한다(AC-24).
                 while (familyTabChannel.tryReceive().isSuccess) Unit
                 familyTabForbidden = false
+                _renameRejected.value = false
             }
             _currentFamily.value = family
             pendingToast = toast
@@ -376,6 +385,41 @@ class AppFlow
             notice: PetExitNotice?,
         ) {
             familyTabChannel.trySend(FamilyTabNavRequest.PetProfileClosed(petId, pop, notice))
+        }
+
+        /**
+         * 지금 가족의 이름을 바꿨다. 그새 가족을 바꿨으면 그대로 둔다(#65 AC-3).
+         * [closesScreen]은 요청을 보낸 화면이 아직 있다는 뜻이다. 떠난 화면의 응답은 다시 연 화면을 닫지 않는다(#67 AC-11).
+         */
+        fun familyRenamed(
+            family: Family,
+            closesScreen: Boolean,
+        ) {
+            if (_currentFamily.value?.id != family.id) return
+            _currentFamily.value = family
+            if (closesScreen) familyTabChannel.trySend(FamilyTabNavRequest.RenameClosed(family.id))
+        }
+
+        /** 이름 바꾸기가 403을 받았다. 가족 탭이 바로 `가족장만 할 수 있어요`를 띄우고 다시 불러온다(#65 AC-4). */
+        fun rejectRename(
+            familyId: String,
+            closesScreen: Boolean,
+        ) {
+            if (_currentFamily.value?.id != familyId) return
+            _renameRejected.value = true
+            if (closesScreen) familyTabChannel.trySend(FamilyTabNavRequest.RenameClosed(familyId))
+        }
+
+        fun consumeRenameRejected(): Boolean = _renameRejected.value.also { _renameRejected.value = false }
+
+        /** 지금 가족이 없어졌다. 비우면 탭 화면이 남은 가족을 불러오고, 없으면 가족 시작이다(FAM-16, FAM-19). */
+        fun leaveFamily(familyId: String) {
+            if (_currentFamily.value?.id != familyId) return
+            resetFamilyFlow()
+            while (familyTabChannel.tryReceive().isSuccess) Unit
+            familyTabForbidden = false
+            _renameRejected.value = false
+            _currentFamily.value = null
         }
 
         fun consumeFamilyTabForbidden(): Boolean = familyTabForbidden.also { familyTabForbidden = false }
@@ -412,6 +456,7 @@ class AppFlow
             settingsLaunchAction = null
             removalNotices = emptyList()
             familyTabForbidden = false
+            _renameRejected.value = false
             while (familyTabChannel.tryReceive().isSuccess) Unit
             while (settingsChannel.tryReceive().isSuccess) Unit
             go(LaunchDestination.LOGIN)

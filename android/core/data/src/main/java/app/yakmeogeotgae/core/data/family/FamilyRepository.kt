@@ -214,6 +214,23 @@ class FamilyRepository(
         memberId: String,
     ) = mapping { api.unban(familyId, memberId) }
 
+    /** 가족 이름을 바꾼다(FAM-10). */
+    suspend fun rename(
+        familyId: String,
+        name: String,
+    ): Family = mapping { api.renameFamily(familyId, NicknameRules.normalize(name)) }
+
+    /** 가족을 삭제한다(FAM-16). 이미 없는 가족(404)은 삭제한 것으로 본다. */
+    suspend fun delete(familyId: String) {
+        try {
+            api.deleteFamily(familyId)
+        } catch (e: ApiError.NotFound) {
+            return
+        } catch (e: Exception) {
+            throw AppError.from(e)
+        }
+    }
+
     private suspend fun <T> mapping(block: suspend () -> T): T =
         try {
             block()

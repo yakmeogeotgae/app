@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -203,6 +204,93 @@ class FamilyTabFlowTest {
         compose.onNodeWithText("가족").performClick()
         waitForText("구성원 2명")
         waitFor("InviteMemberNote")
+    }
+
+    private fun openRename() {
+        launch()
+        waitFor("FamilyRenameRow")
+        compose.onNodeWithTag("FamilyRenameRow").performScrollTo().performClick()
+        waitFor("FamilyRenameScreen")
+    }
+
+    private fun typeName(name: String) =
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("FamilyRenameField"))).performTextReplacement(name)
+
+    @Test
+    fun `이름을 저장하면 가족 탭으로 돌아오고 가족 탭과 오늘에 새 이름이 있다 (#65 AC-3)`() {
+        openRename()
+
+        typeName("콩이 집")
+        compose.onNodeWithTag("FamilyRenameSubmit").performClick()
+
+        waitForGone("FamilyRenameScreen")
+        waitForText("콩이 집")
+        compose.onNodeWithText("오늘").performClick()
+        waitFor("TodayScreen")
+        waitForText("콩이 집")
+    }
+
+    @Test
+    fun `이름 바꾸기에서 시스템 뒤로 가기는 가족 탭이다 (#67 AC-10)`() {
+        openRename()
+
+        pressSystemBack()
+
+        waitForGone("FamilyRenameScreen")
+        waitFor("FamilyScreen")
+    }
+
+    @Test
+    fun `저장이 403이면 가족 탭으로 돌아와 가족장 토스트를 띄운다 (#65 AC-4)`() {
+        openRename()
+        runTest { api.switchMember(MockData.ID.MOM) }
+
+        typeName("콩이 집")
+        compose.onNodeWithTag("FamilyRenameSubmit").performClick()
+
+        waitForGone("FamilyRenameScreen")
+        waitForText("가족장만 할 수 있어요")
+        waitFor("InviteMemberNote")
+    }
+
+    private fun deleteAloneFamily() {
+        waitFor("FamilyDeleteRow")
+        waitForText("구성원 1명")
+        compose.onNodeWithTag("FamilyDeleteRow").performScrollTo().performClick()
+        waitForText("콩이네를 삭제할까요?")
+        compose.onNodeWithText("삭제").performClick()
+    }
+
+    @Test
+    fun `가족을 삭제하고 남은 가족이 있으면 그 가족의 오늘 화면이다 (#65 AC-7)`() {
+        launch("familyNew")
+
+        deleteAloneFamily()
+
+        compose.waitUntil(TIMEOUT_MS) {
+            appFlow()
+                .currentFamily.value
+                ?.id
+                .let { it != null && it != MockData.ID.FAMILY }
+        }
+        waitFor("TodayScreen")
+    }
+
+    @Test
+    fun `가족을 삭제하고 남은 가족이 없으면 가족 시작이다 (#65 AC-7, FAM-19)`() {
+        launch("familyNew")
+        waitForText("구성원 1명")
+        runTest {
+            api.families().filter { it.id != MockData.ID.FAMILY }.forEach { other ->
+                api.switchMember(other.leaderId)
+                api.removeMember(other.id, MockData.ID.TAEPUNG)
+                api.switchMember(MockData.ID.TAEPUNG)
+            }
+        }
+
+        deleteAloneFamily()
+
+        compose.waitUntil(TIMEOUT_MS) { appFlow().phase.value == AppPhase.FAMILY_START }
     }
 
     private companion object {
