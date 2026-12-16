@@ -29,7 +29,14 @@ data class Prescription(
     val startDate: LocalDate,
     val endDate: LocalDate?,
     val endedAt: Instant?,
-)
+    /** 먹임이나 건너뛰기 기록이 한 번이라도 있는지(RX-20). 서버가 주지 않으면 null이다. */
+    val hasRecords: Boolean? = null,
+    /** 며칠마다를 세는 기준일(RX-14). 없으면 시작일이다. */
+    val intervalStartDate: LocalDate? = null,
+) {
+    /** 며칠마다를 세는 기준일 */
+    val anchorDate: LocalDate get() = intervalStartDate ?: startDate
+}
 
 /** 종료하지 않았고, 끝나는 날이 없거나 [today](가족 시간대)나 그 뒤다(RX-6, RX-13). */
 fun Prescription.isOngoing(today: LocalDate): Boolean = endedAt == null && (endDate?.let { it >= today } ?: true)

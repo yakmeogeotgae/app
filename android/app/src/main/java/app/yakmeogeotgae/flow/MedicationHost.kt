@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -19,6 +20,7 @@ import app.yakmeogeotgae.core.designsystem.component.AppDialog
 import app.yakmeogeotgae.core.designsystem.component.AppDialogActions
 import app.yakmeogeotgae.core.designsystem.component.AppDialogButton
 import app.yakmeogeotgae.core.designsystem.component.AppDialogContent
+import app.yakmeogeotgae.core.designsystem.component.AppToastAction
 import app.yakmeogeotgae.core.designsystem.component.AppToastItem
 import app.yakmeogeotgae.core.designsystem.component.ButtonKind
 import app.yakmeogeotgae.core.designsystem.component.LocalToastState
@@ -43,6 +45,8 @@ private fun NavBackStackEntry.medicationRoute(): MedicationRoute? =
         destination.hasRoute<MedicationRoute.Add>() -> MedicationRoute.Add
         destination.hasRoute<MedicationRoute.Edit>() -> toRoute<MedicationRoute.Edit>()
         destination.hasRoute<MedicationRoute.Detail>() -> toRoute<MedicationRoute.Detail>()
+        destination.hasRoute<MedicationRoute.Prescribe>() -> toRoute<MedicationRoute.Prescribe>()
+        destination.hasRoute<MedicationRoute.EditPrescription>() -> toRoute<MedicationRoute.EditPrescription>()
         else -> null
     }
 
@@ -67,42 +71,69 @@ fun MedicationHost(
             if (navController.currentBackStackEntry?.medicationRoute() != request.from) return@collect
             when (request) {
                 is MedicationNavRequest.Pop -> navController.popBackStack()
-                is MedicationNavRequest.OpenDetail ->
+                is MedicationNavRequest.OpenDetail -> {
                     navController.navigate(MedicationRoute.Detail(request.medicationId)) {
                         popUpTo<FamilyTabRoute.Tabs>()
                     }
+                    navController.navigate(MedicationRoute.Prescribe(request.medicationId))
+                }
+                is MedicationNavRequest.Push -> navController.navigate(request.to)
+                is MedicationNavRequest.Replace -> {
+                    navController.popBackStack()
+                    navController.navigate(request.to)
+                }
                 is MedicationNavRequest.ToList -> navController.popBackStack<FamilyTabRoute.Tabs>(inclusive = false)
             }
         }
     }
-    MedicationNoticeHost(state.notice) { list.onAction(MedicationListAction.NoticeShown) }
+    MedicationNoticeHost(
+        state.notice,
+        onRestart = { list.onAction(MedicationListAction.Restart(it)) },
+    ) { list.onAction(MedicationListAction.NoticeShown) }
 }
 
 @Composable
 private fun MedicationNoticeHost(
     notice: MedicationNotice?,
+    onRestart: (String) -> Unit,
     onShown: () -> Unit,
 ) {
     val toast = LocalToastState.current
     val resources = LocalResources.current
+    val restart by rememberUpdatedState(onRestart)
     LaunchedEffect(notice) {
-        val message =
+        val item =
             when (notice) {
-                MedicationNotice.SAVE_FAILED -> R.string.save_failed_title
-                MedicationNotice.FORBIDDEN -> R.string.error_forbidden_toast
-                MedicationNotice.NOT_FOUND -> R.string.med_deleted_toast
+                MedicationNotice.SaveFailed -> AppToastItem(AppIcons.warn, resources.getString(R.string.save_failed_title))
+                MedicationNotice.Forbidden -> AppToastItem(AppIcons.warn, resources.getString(R.string.error_forbidden_toast))
+                MedicationNotice.NotFound -> AppToastItem(AppIcons.warn, resources.getString(R.string.med_deleted_toast))
+                MedicationNotice.PrescriptionNotFound -> AppToastItem(AppIcons.warn, resources.getString(R.string.rx_deleted_toast))
+                MedicationNotice.PetNotFound -> AppToastItem(AppIcons.warn, resources.getString(R.string.rx_pet_deleted_toast))
+                MedicationNotice.PrescriptionSaved -> AppToastItem(AppIcons.check, resources.getString(R.string.rx_saved_toast))
+                is MedicationNotice.PrescriptionEnded ->
+                    AppToastItem(
+                        AppIcons.check,
+                        resources.getString(R.string.rx_ended_toast, notice.pet),
+                        action =
+                            AppToastAction(resources.getString(R.string.today_undo), isUndo = true) {
+                                restart(notice.prescriptionId)
+                            },
+                    )
                 // 다이얼로그로 알린다
-                MedicationNotice.STALE, null -> return@LaunchedEffect
+                MedicationNotice.Stale, MedicationNotice.PrescriptionStale, null -> return@LaunchedEffect
             }
-        toast?.show(AppToastItem(AppIcons.warn, resources.getString(message)))
+        toast?.show(item)
         onShown()
     }
     val title = stringResource(R.string.dose_stale_title)
-    val message = stringResource(R.string.dose_stale_message)
+    val message =
+        stringResource(
+            if (notice == MedicationNotice.PrescriptionStale) R.string.rx_stale_message else R.string.dose_stale_message,
+        )
     val ok = stringResource(R.string.common_ok)
     val dialog =
         remember(notice, title, message, ok) {
-            if (notice != MedicationNotice.STALE) {
+            if (notice != MedicationNotice.Stale && notice != MedicationNotice.PrescriptionStale) {
                 null
             } else {
                 AppDialogContent(title, message, AppDialogActions.Single(AppDialogButton(ok, ButtonKind.Primary)))

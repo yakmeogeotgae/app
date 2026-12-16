@@ -574,6 +574,68 @@ public actor MockApiClient: ApiClient {
         return pet
     }
 
+    public func updatePet(
+        familyId: String, petId: String, species: PetSpecies, name: String, icon: String
+    ) throws -> Pet {
+        try failIfSimulated()
+        try requireMember(of: familyId)
+        let (index, old) = try familyPet(familyId, petId, starred: false)
+        guard NicknameRules.validate(name) == nil, PetIcons.all.contains(icon) else { throw ApiError.badRequest }
+        let normalized = NicknameRules.normalize(name)
+        guard !seed.pets.contains(where: {
+            $0.familyId == familyId && $0.id != petId && $0.name.lowercased() == normalized.lowercased()
+        }) else { throw ApiError.petNameDuplicated }
+        let pet = Pet(
+            id: old.id, familyId: familyId, species: species, name: normalized, icon: icon, starredAt: old.starredAt
+        )
+        seed.pets[index] = pet
+        return pet
+    }
+
+    public func deletePet(familyId: String, petId: String) throws {
+        try failIfSimulated()
+        try requireLeader(of: familyId)
+        let (index, _) = try familyPet(familyId, petId, starred: false)
+        let prescriptionIds = seed.prescriptions.filter { $0.petId == petId }.map(\.id)
+        guard !prescriptionIds.contains(where: hasRecords) else { throw ApiError.petHasRecords }
+        seed.pets.remove(at: index)
+        seed.prescriptions.removeAll { $0.petId == petId }
+        seed.doses.removeAll { $0.petId == petId }
+    }
+
+    /// 진행 중인 처방을 끝내고, 놓침이 아닌 기록 없는 복용을 지운다(PET-6, 백엔드 spec 132·171).
+    public func starPet(familyId: String, petId: String) throws {
+        try failIfSimulated()
+        try requireLeader(of: familyId)
+        let (index, pet) = try familyPet(familyId, petId, starred: false)
+        let now = clock.now
+        let today = LocalDate(now)
+        seed.doses.removeAll {
+            $0.petId == petId && $0.activeRecord == nil
+                && TimeRules.unrecordedStatus(scheduledAt: $0.scheduledAt, now: now) != .missed
+        }
+        for (i, prescription) in seed.prescriptions.enumerated()
+            where prescription.petId == petId && prescription.isOngoing(on: today)
+        {
+            seed.prescriptions[i] = prescription.with(endedAt: now)
+        }
+        seed.pets[index] = pet.with(starredAt: now)
+    }
+
+    public func unstarPet(familyId: String, petId: String) throws {
+        try failIfSimulated()
+        try requireLeader(of: familyId)
+        let (index, pet) = try familyPet(familyId, petId, starred: true)
+        seed.pets[index] = pet.with(starredAt: nil)
+    }
+
+    private func familyPet(_ familyId: String, _ petId: String, starred: Bool) throws -> (Int, Pet) {
+        guard let index = seed.pets.firstIndex(where: { $0.id == petId && $0.familyId == familyId }),
+              (seed.pets[index].starredAt != nil) == starred
+        else { throw ApiError.notFound }
+        return (index, seed.pets[index])
+    }
+
     public func removalNotices() throws -> [RemovalNotice] {
         try failIfSimulated()
         return notices[currentMemberId] ?? []
@@ -920,6 +982,12 @@ public actor MockApiClient: ApiClient {
             status: TimeRules.unrecordedStatus(scheduledAt: dose.scheduledAt, now: now),
             history: dose.history
         )
+    }
+}
+
+private extension Pet {
+    func with(starredAt: Date?) -> Pet {
+        Pet(id: id, familyId: familyId, species: species, name: name, icon: icon, starredAt: starredAt)
     }
 }
 

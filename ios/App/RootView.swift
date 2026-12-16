@@ -12,6 +12,9 @@ struct RootView<FamilyTab: View>: View {
     let familyTab: FamilyTab
     /// 가족 탭에서 화면을 밀어 넣었는지. 밀어 넣은 화면에는 탭 바가 없다(G8, B3)
     let isFamilyTabPushed: Bool
+    /// 약 탭에 열 약 상세. 열고 `onMedicationOpened`를 부른다(#64 AC-6)
+    let requestedMedicationId: String?
+    let onMedicationOpened: () -> Void
     @State private var selectedTab: AppTab
 
     init(
@@ -20,6 +23,8 @@ struct RootView<FamilyTab: View>: View {
         history: HistoryViewModel,
         initialTab: AppTab = .today,
         isFamilyTabPushed: Bool = false,
+        requestedMedicationId: String? = nil,
+        onMedicationOpened: @escaping () -> Void = {},
         onFamilyTap: @escaping () -> Void,
         @ViewBuilder familyTab: () -> FamilyTab
     ) {
@@ -29,6 +34,8 @@ struct RootView<FamilyTab: View>: View {
         self.onFamilyTap = onFamilyTap
         self.familyTab = familyTab()
         self.isFamilyTabPushed = isFamilyTabPushed
+        self.requestedMedicationId = requestedMedicationId
+        self.onMedicationOpened = onMedicationOpened
         _selectedTab = State(initialValue: initialTab)
     }
 
@@ -63,10 +70,16 @@ struct RootView<FamilyTab: View>: View {
         }
         // 키보드 높이가 탭 바 아래 여백에 들어가지 않게 한다. 탭 바가 없는 입력 화면은 키보드를 피한다(#25 AC-17).
         .ignoresSafeArea(hidesTabBar ? [] : .keyboard, edges: .bottom)
+        .onChange(of: requestedMedicationId) { _, id in
+            guard let id else { return }
+            medication.path = [.detail(id)]
+            selectedTab = .medication
+            onMedicationOpened()
+        }
         #if DEBUG
-            .fullScreenCover(item: $launchGalleryPage) { page in
-                ComponentGallery(initialPage: page) { launchGalleryPage = nil }
-            }
+        .fullScreenCover(item: $launchGalleryPage) { page in
+            ComponentGallery(initialPage: page) { launchGalleryPage = nil }
+        }
         #endif
     }
 }

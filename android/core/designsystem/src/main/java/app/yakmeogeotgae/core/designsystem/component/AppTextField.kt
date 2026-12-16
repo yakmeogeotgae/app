@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -92,6 +93,7 @@ fun AppTextField(
     count: Int? = null,
     isLocked: Boolean = false,
     isMultiline: Boolean = false,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
     val colors = YakTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -110,6 +112,7 @@ fun AppTextField(
             value = value,
             onValueChange = onValueChange,
             enabled = !isLocked,
+            keyboardOptions = keyboardOptions,
             singleLine = !isMultiline,
             minLines = if (isMultiline) 3 else 1,
             maxLines = if (isMultiline) 5 else 1,

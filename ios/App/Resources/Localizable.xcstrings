@@ -2333,6 +2333,72 @@
         }
       }
     },
+    "pet_cannot_delete_message %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@에게 먹이거나 건너뛴 기록이 있어요. 떠났다면 %2$@별로 보내기를 해 주세요."
+          }
+        }
+      }
+    },
+    "pet_cannot_delete_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제할 수 없어요"
+          }
+        }
+      }
+    },
+    "pet_delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제"
+          }
+        }
+      }
+    },
+    "pet_delete_blocked_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먹이거나 건너뛴 기록이 있어서 삭제할 수 없어요"
+          }
+        }
+      }
+    },
+    "pet_delete_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "잘못 등록한 반려동물을 지워요. 걸어 둔 처방도 함께 지워지고 되돌릴 수 없어요."
+          }
+        }
+      }
+    },
+    "pet_delete_title %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 삭제할까요?"
+          }
+        }
+      }
+    },
     "pet_error_duplicate %@ %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2340,6 +2406,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@에 이미 %2$@ 있어요"
+          }
+        }
+      }
+    },
+    "pet_error_star_duplicate %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "별이 된 %@의 이름이라 쓸 수 없어요"
           }
         }
       }
@@ -2377,6 +2454,17 @@
         }
       }
     },
+    "pet_leader_only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가족장만 할 수 있어요"
+          }
+        }
+      }
+    },
     "pet_name_label" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2384,6 +2472,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이름"
+          }
+        }
+      }
+    },
+    "pet_profile_meds_more %@ %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 외 %2$lld개"
+          }
+        }
+      }
+    },
+    "pet_profile_meds_title %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 먹는 약"
+          }
+        }
+      }
+    },
+    "pet_profile_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장"
           }
         }
       }
@@ -2461,6 +2582,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "종류"
+          }
+        }
+      }
+    },
+    "pet_star_action %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@별로 보내기"
+          }
+        }
+      }
+    },
+    "pet_star_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보내기"
+          }
+        }
+      }
+    },
+    "pet_star_message %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 약과 알림이 모두 멈춰요. 함께한 기록은 '별이 된 아이들'에 남아요. 가족에게 따로 알림은 가지 않아요."
+          }
+        }
+      }
+    },
+    "pet_star_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "약과 알림이 멈추고, 기록은 남아요"
+          }
+        }
+      }
+    },
+    "pet_star_title %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@별로 보낼까요?"
+          }
+        }
+      }
+    },
+    "pet_star_toast %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@별로 보냈어요"
           }
         }
       }
@@ -3473,6 +3660,105 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "반려동물 약, 가족이 함께 챙겨요"
+          }
+        }
+      }
+    },
+    "star_pets_date %lld %lld %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld월 %2$lld일에 %3$@별로 갔어요"
+          }
+        }
+      }
+    },
+    "star_pets_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "별이 된 아이가 없어요"
+          }
+        }
+      }
+    },
+    "star_pets_gone %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@별로 갔어요"
+          }
+        }
+      }
+    },
+    "star_pets_history" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지난 기록 보기"
+          }
+        }
+      }
+    },
+    "star_pets_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "함께한 기록은 여기 남아 있어요"
+          }
+        }
+      }
+    },
+    "star_pets_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "되돌리기는 가족장만 할 수 있어요. 되돌려도 끝난 처방은 자동으로 다시 시작하지 않아요."
+          }
+        }
+      }
+    },
+    "star_pets_restore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "되돌리기"
+          }
+        }
+      }
+    },
+    "star_pets_restore_message %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 평소 화면에 다시 보여요. 끝난 처방은 필요한 것만 직접 다시 먹이기를 해 주세요."
+          }
+        }
+      }
+    },
+    "star_pets_restore_title %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 다시 데려올까요?"
           }
         }
       }

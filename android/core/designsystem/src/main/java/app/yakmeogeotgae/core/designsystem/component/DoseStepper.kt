@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +48,9 @@ fun DoseStepper(
     onIncrement: () -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
+    warning: String? = null,
+    onTimeTap: (() -> Unit)? = null,
+    onAmountTap: (() -> Unit)? = null,
 ) {
     val colors = YakTheme.colors
     Row(
@@ -58,19 +62,30 @@ fun DoseStepper(
         horizontalArrangement = Arrangement.spacedBy(Space.s8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = timeText, style = AppType.button, color = colors.text, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s4)) {
+            Box(Modifier.defaultMinSize(minHeight = Sizes.touch).tappable(onTimeTap), contentAlignment = Alignment.CenterStart) {
+                Text(text = timeText, style = AppType.button, color = colors.text)
+            }
+            if (warning != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.s4)) {
+                    Icon(painterResource(AppIcons.info), null, tint = colors.warn, modifier = Modifier.size(Sizes.iconButton))
+                    Text(text = warning, style = AppType.caption, color = colors.warn)
+                }
+            }
+        }
         Row(
             modifier = Modifier.background(colors.surface, AppShapes.field),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StepButton("−", decrementLabel, amountText, onDecrement)
-            Text(
-                text = amountText,
-                style = AppType.button,
-                color = colors.text,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.defaultMinSize(minWidth = Sizes.touch).clearAndSetSemantics {},
-            )
+            Box(
+                Modifier
+                    .defaultMinSize(minWidth = Sizes.touch, minHeight = Sizes.touch)
+                    .tappable(onAmountTap),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(text = amountText, style = AppType.button, color = colors.text, textAlign = TextAlign.Center)
+            }
             StepButton("+", incrementLabel, amountText, onIncrement)
         }
         IconTapTarget(removeLabel, onRemove) {
@@ -89,6 +104,15 @@ private fun StepButton(
     IconTapTarget(label, onClick, stateText = amountText) {
         Text(text = symbol, style = AppType.button, color = YakTheme.colors.sub)
     }
+}
+
+/** [onClick]이 있으면 누를 수 있는 글자 */
+@Composable
+private fun Modifier.tappable(onClick: (() -> Unit)?): Modifier {
+    if (onClick == null) return this
+    val interactionSource = remember { MutableInteractionSource() }
+    return pressScale(interactionSource)
+        .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
 }
 
 /** 44×44 누를 곳 하나. 이름과 상태를 TalkBack이 읽는다. */
