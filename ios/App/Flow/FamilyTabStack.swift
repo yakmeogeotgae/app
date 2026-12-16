@@ -9,6 +9,7 @@ struct FamilyTabStack: View {
     let dependencies: AppDependencies
     let family: Family
     let session: FamilyTabSession
+    @Environment(ToastCenter.self) private var toastCenter
 
     var body: some View {
         NavigationStack(path: $flow.familyTabPath) {
@@ -17,6 +18,8 @@ struct FamilyTabStack: View {
                 onFamilyTap: { flow.showsFamilySwitch = true },
                 onBlocked: flow.showBlocked,
                 onPetRegister: flow.showPetRegister,
+                onPet: { flow.showPetProfile($0) },
+                onStarPets: flow.showStarPets,
                 onSettings: flow.openSettings
             )
             .navigationDestination(for: FamilyTabRoute.self) { route in
@@ -34,6 +37,31 @@ struct FamilyTabStack: View {
                             onFinished: { [flow] in flow.popFamilyTab() }
                         ),
                         onBack: flow.popFamilyTab
+                    )
+                case let .petProfile(id, readOnly):
+                    PetProfileScreen(
+                        viewModel: PetProfileViewModel(
+                            family: family,
+                            petId: id,
+                            readOnly: readOnly,
+                            pets: dependencies.pets,
+                            clock: dependencies.clock,
+                            errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
+                            onExit: { [flow, toastCenter] message in
+                                flow.popFamilyTab()
+                                if let message {
+                                    toastCenter.show(AppToastItem(icon: .check, message: message))
+                                }
+                            }
+                        ),
+                        onBack: flow.popFamilyTab,
+                        onMedication: { flow.requestedMedicationId = $0 }
+                    )
+                case .starPets:
+                    StarPetsScreen(
+                        viewModel: StarPetsViewModel(familyId: family.id, pets: dependencies.pets),
+                        onBack: flow.popFamilyTab,
+                        onPet: { flow.showPetProfile($0, readOnly: true) }
                     )
                 case let .settings(route):
                     SettingsDestination(route: route, flow: flow, dependencies: dependencies)

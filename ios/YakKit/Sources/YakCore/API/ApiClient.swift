@@ -65,6 +65,14 @@ public protocol ApiClient: Sendable {
     func joinFamily(familyId: String, code: String) async throws -> Family
     /// 반려동물 등록(PET-3, PET-4, PET-8, 백엔드 spec 107)
     func registerPet(familyId: String, species: PetSpecies, name: String, icon: String) async throws -> Pet
+    /// 반려동물 정보 수정. 모든 구성원이 한다(PET-5, 백엔드 spec 108)
+    func updatePet(familyId: String, petId: String, species: PetSpecies, name: String, icon: String) async throws -> Pet
+    /// 반려동물 삭제. 처방도 함께 지운다. 기록이 있으면 `petHasRecords`다(PET-9, 백엔드 spec 108·133)
+    func deletePet(familyId: String, petId: String) async throws
+    /// 별로 보내기. 가족장만 한다(PET-6, 백엔드 spec 109)
+    func starPet(familyId: String, petId: String) async throws
+    /// 별로 보낸 것 되돌리기. 가족장만 한다(PET-7, 백엔드 spec 109)
+    func unstarPet(familyId: String, petId: String) async throws
     /// 확인하지 않은 내보내짐 안내(NOTI-6, 백엔드 spec 62)
     func removalNotices() async throws -> [RemovalNotice]
     /// 내보내짐 안내 확인. 차단은 남는다(백엔드 spec 62 AC-15)

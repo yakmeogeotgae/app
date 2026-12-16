@@ -169,6 +169,8 @@ struct MainView: View {
                         history: history,
                         initialTab: launchTab,
                         isFamilyTabPushed: !flow.familyTabPath.isEmpty,
+                        requestedMedicationId: flow.requestedMedicationId,
+                        onMedicationOpened: { flow.requestedMedicationId = nil },
                         onFamilyTap: { flow.showsFamilySwitch = true }
                     ) {
                         if let session = familyTab, session.familyId == family.id {

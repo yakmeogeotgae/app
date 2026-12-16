@@ -302,6 +302,24 @@ final class ControlledApi: ApiClient {
         try await mock.registerPet(familyId: familyId, species: species, name: name, icon: icon)
     }
 
+    func updatePet(
+        familyId: String, petId: String, species: PetSpecies, name: String, icon: String
+    ) async throws -> Pet {
+        try await mock.updatePet(familyId: familyId, petId: petId, species: species, name: name, icon: icon)
+    }
+
+    func deletePet(familyId: String, petId: String) async throws {
+        try await mock.deletePet(familyId: familyId, petId: petId)
+    }
+
+    func starPet(familyId: String, petId: String) async throws {
+        try await mock.starPet(familyId: familyId, petId: petId)
+    }
+
+    func unstarPet(familyId: String, petId: String) async throws {
+        try await mock.unstarPet(familyId: familyId, petId: petId)
+    }
+
     func removalNotices() async throws -> [RemovalNotice] {
         try await mock.removalNotices()
     }

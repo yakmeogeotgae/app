@@ -12,6 +12,8 @@ struct FamilyScreen: View {
     let onFamilyTap: () -> Void
     let onBlocked: () -> Void
     let onPetRegister: () -> Void
+    let onPet: (String) -> Void
+    let onStarPets: () -> Void
     let onSettings: () -> Void
     @Environment(ToastCenter.self) private var toastCenter
     @Environment(\.scenePhase) private var scenePhase
@@ -24,12 +26,16 @@ struct FamilyScreen: View {
         onFamilyTap: @escaping () -> Void,
         onBlocked: @escaping () -> Void,
         onPetRegister: @escaping () -> Void,
+        onPet: @escaping (String) -> Void = { _ in },
+        onStarPets: @escaping () -> Void = {},
         onSettings: @escaping () -> Void
     ) {
         self.viewModel = viewModel
         self.onFamilyTap = onFamilyTap
         self.onBlocked = onBlocked
         self.onPetRegister = onPetRegister
+        self.onPet = onPet
+        self.onStarPets = onStarPets
         self.onSettings = onSettings
     }
 
@@ -52,7 +58,13 @@ struct FamilyScreen: View {
                     onRetry: { reloadKey += 1 }
                 )
             case .loaded:
-                FamilyContent(viewModel: viewModel, onBlocked: onBlocked, onPetRegister: onPetRegister)
+                FamilyContent(
+                    viewModel: viewModel,
+                    onBlocked: onBlocked,
+                    onPetRegister: onPetRegister,
+                    onPet: onPet,
+                    onStarPets: onStarPets
+                )
             }
         }
         .background(AppColor.page)
@@ -145,6 +157,8 @@ private struct FamilyContent: View {
     let viewModel: FamilyViewModel
     let onBlocked: () -> Void
     let onPetRegister: () -> Void
+    let onPet: (String) -> Void
+    let onStarPets: () -> Void
 
     var body: some View {
         ScrollView {
@@ -166,7 +180,8 @@ private struct FamilyContent: View {
                 PetSection(
                     items: viewModel.petItems,
                     showsDivider: !viewModel.isLeader,
-                    onAdd: onPetRegister
+                    onAdd: onPetRegister,
+                    onPet: onPet
                 )
                 .padding(.top, Space.s12)
                 if viewModel.isLeader {
@@ -177,7 +192,7 @@ private struct FamilyContent: View {
                     title: String(localized: "family_tab_star"),
                     subtitle: viewModel.starredCountText,
                     showsDivider: viewModel.isLeader,
-                    action: {},
+                    action: onStarPets,
                     leading: { RowIcon(icon: .star, color: AppColor.sub) }
                 )
                 .accessibilityIdentifier("FamilyStarRow")
@@ -275,6 +290,7 @@ private struct PetSection: View {
     /// 가족장이 아니면 목록 아래에 `별이 된 아이들`이 바로 붙는다
     let showsDivider: Bool
     let onAdd: () -> Void
+    let onPet: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -320,7 +336,7 @@ private struct PetSection: View {
                             title: item.name,
                             subtitle: item.subtitle,
                             showsDivider: showsDivider || item.id != items.last?.id,
-                            action: {},
+                            action: { onPet(item.id) },
                             leading: { PetAvatar(icon: PetIcon(rawValue: item.icon) ?? .dog1) }
                         )
                     }

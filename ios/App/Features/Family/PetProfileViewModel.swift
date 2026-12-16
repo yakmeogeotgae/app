@@ -1,0 +1,307 @@
+import Foundation
+import Observation
+import YakCore
+
+/// G3의 `먹는 약` 한 줄. `medicationId`가 nil이면 나머지를 펼치는 `{약} 외 {n}개` 줄이다(#64 AC-5·AC-6).
+struct PetMedicationRow: Identifiable, Equatable {
+    let id: String
+    let medicationId: String?
+    let title: String
+    let subtitle: String?
+}
+
+/// G3의 다이얼로그(Z2).
+enum PetProfileDialog: Equatable {
+    case confirmStar
+    case confirmDelete
+    case cannotDelete
+    case saveFailure
+}
+
+/// G3-PetProfile. 모든 구성원이 정보를 고치고, 가족장만 별로 보내고 삭제한다(PET-5, PET-6, PET-9).
+@Observable
+@MainActor
+final class PetProfileViewModel {
+    let family: Family
+    let petId: String
+    /// 별이 된 아이의 프로필은 읽기만 한다(AC-14)
+    let isReadOnly: Bool
+
+    private(set) var loadState: LoadState = .loading
+    private(set) var profile: PetProfile?
+    /// 종류를 바꾸면 고른 아이콘이 풀린다(AC-2)
+    var species: PetSpecies = .dog {
+        didSet {
+            if species != oldValue {
+                selectedIcon = nil
+            }
+        }
+    }
+
+    var selectedIcon: String?
+    let name: NameField
+    private(set) var rejectedName: String?
+    private(set) var medicationRows: [PetMedicationRow] = []
+    private(set) var isBusy = false
+    var dialog: PetProfileDialog?
+    private(set) var toast: PetToast?
+
+    @ObservationIgnored private let pets: PetRepository
+    @ObservationIgnored private let clock: AppClock
+    @ObservationIgnored private let onExit: @MainActor (String?) -> Void
+    @ObservationIgnored private var isExpanded = false
+    @ObservationIgnored private var lastAction: Action?
+    @ObservationIgnored private(set) var actionTask: Task<Void, Never>?
+
+    private enum Action {
+        case star
+        case delete
+    }
+
+    init(
+        family: Family,
+        petId: String,
+        readOnly: Bool,
+        pets: PetRepository,
+        clock: AppClock,
+        errorDelay: @escaping @Sendable () async throws -> Void,
+        onExit: @escaping @MainActor (String?) -> Void
+    ) {
+        self.family = family
+        self.petId = petId
+        isReadOnly = readOnly
+        self.pets = pets
+        self.clock = clock
+        self.onExit = onExit
+        name = NameField(errorDelay: errorDelay)
+    }
+
+    var pet: Pet? {
+        profile?.pet
+    }
+
+    var title: String {
+        pet?.name ?? ""
+    }
+
+    var icons: [String] {
+        PetIcons.icons(for: species)
+    }
+
+    var isDuplicate: Bool {
+        rejectedName == name.normalized
+    }
+
+    var errorMessage: String? {
+        if isDuplicate, let rejectedName {
+            if profile?.starredNames.contains(where: { $0.lowercased() == rejectedName.lowercased() }) == true {
+                return String(localized: "pet_error_star_duplicate \(rejectedName)")
+            }
+            return String(localized: "pet_error_duplicate \(family.name) \(Josa.attach(rejectedName, .iGa))")
+        }
+        return name.errorMessage
+    }
+
+    private var isChanged: Bool {
+        guard let pet else { return false }
+        return species != pet.species || selectedIcon != pet.icon || name.normalized != pet.name
+    }
+
+    var canSave: Bool {
+        !isReadOnly && isChanged && selectedIcon != nil && name.isValid && !isDuplicate && !isBusy
+    }
+
+    var showsMedications: Bool {
+        !isReadOnly && !medicationRows.isEmpty
+    }
+
+    var medicationsTitle: String {
+        String(localized: "pet_profile_meds_title \(Josa.attach(title, .iGa))")
+    }
+
+    var showsLeaderSection: Bool {
+        !isReadOnly && profile?.isLeader == true
+    }
+
+    var canDelete: Bool {
+        profile?.canDelete == true
+    }
+
+    var starTitle: String {
+        String(localized: "pet_star_action \(pet?.species.displayName ?? "")")
+    }
+
+    /// 처음 불러오면 칸을 채운다. 다시 불러올 때 고치던 값은 그대로 둔다.
+    func load() async {
+        do {
+            let loaded = try await pets.profile(familyId: family.id, petId: petId, today: LocalDate(clock.now))
+            guard !Task.isCancelled else { return }
+            let keepsEdits = isChanged
+            profile = loaded
+            if !keepsEdits {
+                species = loaded.pet.species
+                selectedIcon = loaded.pet.icon
+                name.text = loaded.pet.name
+            }
+            makeRows()
+            loadState = .loaded
+        } catch {
+            guard !Task.isCancelled else { return }
+            if error == .notFound {
+                exitGone()
+            } else if profile == nil {
+                loadState = .failed
+            }
+        }
+    }
+
+    func expandMedications() {
+        isExpanded = true
+        makeRows()
+    }
+
+    func consumeToast() -> PetToast? {
+        defer { toast = nil }
+        return toast
+    }
+
+    func cancel() {
+        name.cancel()
+    }
+
+    // MARK: - 저장
+
+    func save() {
+        guard canSave, let icon = selectedIcon else { return }
+        isBusy = true
+        let species = species
+        let text = name.normalized
+        actionTask = Task { [weak self] in
+            await self?.performSave(species: species, name: text, icon: icon)
+        }
+    }
+
+    private func performSave(species: PetSpecies, name text: String, icon: String) async {
+        defer { isBusy = false }
+        do {
+            switch try await pets.update(
+                familyId: family.id, petId: petId, species: species, name: text, icon: icon
+            ) {
+            case .saved: onExit(nil)
+            case .duplicateName: rejectedName = text
+            }
+        } catch {
+            switch error {
+            case .notFound: exitGone()
+            case .forbidden:
+                toast = .forbidden()
+                await load()
+            default: dialog = .saveFailure
+            }
+        }
+    }
+
+    // MARK: - 별로 보내기, 삭제
+
+    func starTapped() {
+        guard showsLeaderSection, !isBusy else { return }
+        dialog = .confirmStar
+    }
+
+    func deleteTapped() {
+        guard showsLeaderSection, !isBusy else { return }
+        dialog = canDelete ? .confirmDelete : .cannotDelete
+    }
+
+    func confirmStar() {
+        perform(.star)
+    }
+
+    func confirmDelete() {
+        perform(.delete)
+    }
+
+    func retryLastAction() {
+        guard let lastAction else { return }
+        perform(lastAction)
+    }
+
+    private func perform(_ action: Action) {
+        dialog = nil
+        guard !isBusy, let pet else { return }
+        isBusy = true
+        lastAction = action
+        actionTask = Task { [weak self] in
+            await self?.run(action, pet: pet)
+        }
+    }
+
+    private func run(_ action: Action, pet: Pet) async {
+        defer { isBusy = false }
+        do {
+            switch action {
+            case .star:
+                try await pets.star(familyId: family.id, petId: petId)
+                let subject = Josa.attach(pet.name, .eulReul)
+                onExit(String(localized: "pet_star_toast \(subject) \(pet.species.displayName)"))
+            case .delete:
+                switch try await pets.delete(familyId: family.id, petId: petId) {
+                case .deleted: onExit(nil)
+                case .hasRecords:
+                    await load()
+                    dialog = .cannotDelete
+                }
+            }
+        } catch {
+            switch error {
+            case .offline, .server: toast = .offline()
+            case .forbidden:
+                toast = .forbidden()
+                await load()
+            case .notFound: exitGone()
+            case .conflict, .cooldown, .unauthorized: await load()
+            }
+        }
+    }
+
+    // MARK: - 내부
+
+    private func exitGone() {
+        onExit(String(localized: "rx_pet_deleted_toast"))
+    }
+
+    /// 셋 이상이면 첫 줄만 보이고 나머지는 `{약} 외 {n}개`로 접는다(AC-5).
+    private func makeRows() {
+        let medications = profile?.medications ?? []
+        let folds = medications.count >= 3 && !isExpanded
+        var rows = medications.prefix(folds ? 1 : medications.count).map { item in
+            PetMedicationRow(
+                id: item.id,
+                medicationId: item.medication.id,
+                title: item.medication.name,
+                subtitle: Self.schedule(item)
+            )
+        }
+        if folds {
+            rows.append(PetMedicationRow(
+                id: "more",
+                medicationId: nil,
+                title: String(
+                    localized: "pet_profile_meds_more \(medications[1].medication.name) \(medications.count - 2)"
+                ),
+                subtitle: nil
+            ))
+        }
+        medicationRows = rows
+    }
+
+    /// `매일 오전 8:00 1정 · 오후 8:00 0.5정`(G3)
+    private static func schedule(_ item: PetMedication) -> String {
+        let prescription = item.prescription
+        let unit = MedicationText.unit(item.medication.unit)
+        let times = prescription.times.map {
+            "\(MedicationText.time($0.time, on: prescription.startDate)) \(DoseAmount.text($0.amount))\(unit)"
+        }
+        return "\(MedicationText.rule(prescription.repeat)) \(times.joined(separator: " · "))"
+    }
+}

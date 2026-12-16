@@ -39,6 +39,8 @@ public enum ApiError: Error, Sendable, Equatable {
     case inviteLimited(until: Date)
     /// 409 같은 가족에 같은 이름의 반려동물이 있음(백엔드 spec 107 `PET_NAME_DUPLICATED`, PET-8)
     case petNameDuplicated
+    /// 409 먹임이나 건너뛰기 기록이 있는 반려동물은 삭제하지 못함(PET-9)
+    case petHasRecords
     /// 409 같은 가족에 같은 이름의 약이 있음(RX-16)
     case medicationNameDuplicated
     /// 409 그 반려동물에게 같은 약의 진행 중인 처방이 있음(RX-17, 백엔드 spec 123)
@@ -82,6 +84,7 @@ extension ApiError: CustomStringConvertible, CustomDebugStringConvertible, Custo
         case .familyBanned: "ApiError.familyBanned"
         case .inviteLimited: "ApiError.inviteLimited"
         case .petNameDuplicated: "ApiError.petNameDuplicated"
+        case .petHasRecords: "ApiError.petHasRecords"
         case .medicationNameDuplicated: "ApiError.medicationNameDuplicated"
         case .prescriptionAlreadyActive: "ApiError.prescriptionAlreadyActive"
         case .nextLeaderRequired: "ApiError.nextLeaderRequired"

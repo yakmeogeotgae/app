@@ -39,6 +39,8 @@ final class AppFlow {
     var familyTabPath: [FamilyTabRoute] = []
     /// 디버그 시작 화면이 가족에 들어가며 가족 탭에 쌓을 화면
     @ObservationIgnored private var launchFamilyTabRoute: [FamilyTabRoute] = []
+    /// 반려동물 프로필의 `먹는 약` 줄이 약 탭에 열 것을 요청한 약(#64 AC-6). 탭 화면이 처리하고 비운다
+    var requestedMedicationId: String?
     /// 로그인 세션의 세대 값. 로그아웃과 탈퇴에서 올린다(#34 AC-15)
     @ObservationIgnored let session: SessionCounter
 
@@ -95,6 +97,12 @@ final class AppFlow {
         case .blocked:
             self.init(session: session)
             launchFamilyTabRoute = [.blocked]
+        case .petProfile:
+            self.init(session: session)
+            launchFamilyTabRoute = [.petProfile(id: MockData.ID.kongi, readOnly: false)]
+        case .starPets:
+            self.init(session: session)
+            launchFamilyTabRoute = [.starPets]
         case .settings, .myProfile, .nextLeader, .withdraw:
             // 목을 준비한 뒤 가족 탭에 설정을 쌓는다. 화면의 값은 `MainView`가 목에서 불러와 넣는다.
             self.init(session: session)
@@ -227,6 +235,14 @@ final class AppFlow {
         familyTabPath.append(.petRegister)
     }
 
+    func showPetProfile(_ id: String, readOnly: Bool = false) {
+        familyTabPath.append(.petProfile(id: id, readOnly: readOnly))
+    }
+
+    func showStarPets() {
+        familyTabPath.append(.starPets)
+    }
+
     func popFamilyTab() {
         guard !familyTabPath.isEmpty else { return }
         familyTabPath.removeLast()
@@ -346,6 +362,7 @@ final class AppFlow {
         petSetupFamily = nil
         pendingJoinRejection = nil
         showsFamilySwitch = false
+        requestedMedicationId = nil
     }
 }
 

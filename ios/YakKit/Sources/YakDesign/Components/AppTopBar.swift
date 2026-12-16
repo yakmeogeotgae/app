@@ -34,6 +34,7 @@ public struct AppTopBar: View {
     private let actionTitle: String?
     private let actionStyle: AppTopBarActionStyle
     private let onAction: () -> Void
+    private let isActionEnabled: Bool
 
     public init(
         title: String,
@@ -42,6 +43,7 @@ public struct AppTopBar: View {
         onLeading: @escaping () -> Void = {},
         actionTitle: String? = nil,
         actionStyle: AppTopBarActionStyle = .accent,
+        isActionEnabled: Bool = true,
         onAction: @escaping () -> Void = {}
     ) {
         self.title = title
@@ -50,6 +52,7 @@ public struct AppTopBar: View {
         self.onLeading = onLeading
         self.actionTitle = actionTitle
         self.actionStyle = actionStyle
+        self.isActionEnabled = isActionEnabled
         self.onAction = onAction
     }
 
@@ -86,13 +89,14 @@ public struct AppTopBar: View {
                     Button(action: onAction) {
                         Text(actionTitle)
                             .appFont(AppFont.buttonInline)
-                            .foregroundStyle(actionStyle.color)
+                            .foregroundStyle(isActionEnabled ? actionStyle.color : AppColor.hint)
                             // 글자 끝을 화면 여백 20에 맞춘다(바의 안쪽 8 + 12). 시안 B3
                             .padding(.horizontal, Space.s12)
                             .frame(minWidth: Size.touch, minHeight: Size.touch)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(PressScaleStyle())
+                    .disabled(!isActionEnabled)
                 }
             }
         }
