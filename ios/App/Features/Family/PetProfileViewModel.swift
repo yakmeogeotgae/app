@@ -131,6 +131,26 @@ final class PetProfileViewModel {
         String(localized: "pet_star_action \(pet?.species.displayName ?? "")")
     }
 
+    var starDialogTitle: String {
+        String(localized: "pet_star_title \(Josa.attach(title, .eulReul)) \(speciesName)")
+    }
+
+    var starDialogMessage: String {
+        String(localized: "pet_star_message \(title)")
+    }
+
+    var deleteDialogTitle: String {
+        String(localized: "pet_delete_title \(Josa.attach(title, .eulReul))")
+    }
+
+    var cannotDeleteMessage: String {
+        String(localized: "pet_cannot_delete_message \(title) \(speciesName)")
+    }
+
+    private var speciesName: String {
+        pet?.species.displayName ?? ""
+    }
+
     /// 처음 불러오면 칸을 채운다. 다시 불러올 때 고치던 값은 그대로 둔다.
     func load() async {
         do {

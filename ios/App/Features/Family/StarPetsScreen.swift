@@ -92,8 +92,8 @@ struct StarPetsScreen: View {
     private func restoreDialog(_ pet: Pet) -> AppDialogContent {
         AppDialogContent(
             icon: PetIcon(rawValue: pet.icon).map(AppDialogIcon.pet),
-            title: String(localized: "star_pets_restore_title \(Josa.attach(pet.name, .eulReul))"),
-            message: String(localized: "star_pets_restore_message \(Josa.attach(pet.name, .iGa))"),
+            title: viewModel.restoreTitle(pet),
+            message: viewModel.restoreMessage(pet),
             actions: .pair(
                 cancel: AppDialogButton(String(localized: "common_cancel"), kind: .secondary) {
                     viewModel.restoreTarget = nil

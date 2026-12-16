@@ -55,6 +55,14 @@ final class StarPetsViewModel {
         return toast
     }
 
+    func restoreTitle(_ pet: Pet) -> String {
+        String(localized: "star_pets_restore_title \(Josa.attach(pet.name, .eulReul))")
+    }
+
+    func restoreMessage(_ pet: Pet) -> String {
+        String(localized: "star_pets_restore_message \(Josa.attach(pet.name, .iGa))")
+    }
+
     func requestRestore(_ pet: Pet) {
         guard isLeader, !isBusy else { return }
         restoreTarget = pet
