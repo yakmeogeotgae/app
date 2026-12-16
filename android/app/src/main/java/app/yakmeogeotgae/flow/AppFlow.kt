@@ -353,7 +353,7 @@ class AppFlow
             familyTabChannel.trySend(FamilyTabNavRequest.PetRegistered)
         }
 
-        /** 내보낸 사람이 403을 받았다. 가족 탭으로 돌아가 다시 불러온다(AC-22, spec #35 "AI가 정한 것"). */
+        /** 내보낸 사람이 403을 받았다. 맨 위가 내보낸 사람이면 가족 탭으로 돌아가 다시 불러온다(AC-22, spec #35 "AI가 정한 것"). */
         fun blockedForbidden() {
             familyTabForbidden = true
             familyTabChannel.trySend(FamilyTabNavRequest.BlockedForbidden)

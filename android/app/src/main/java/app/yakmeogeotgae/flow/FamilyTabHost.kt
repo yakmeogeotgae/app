@@ -79,7 +79,10 @@ fun FamilyTabHost(
                     if (navController.currentBackStackEntry?.destination?.hasRoute<FamilyTabRoute.PetRegister>() == true) {
                         navController.popBackStack()
                     }
-                FamilyTabNavRequest.BlockedForbidden -> navController.popBackStack<FamilyTabRoute.Tabs>(inclusive = false)
+                FamilyTabNavRequest.BlockedForbidden ->
+                    if (navController.currentBackStackEntry?.destination?.hasRoute<FamilyTabRoute.Blocked>() == true) {
+                        navController.popBackStack()
+                    }
             }
         }
     }

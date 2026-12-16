@@ -30,12 +30,14 @@ struct FamilyTabStack: View {
                         BlockedScreen(viewModel: blocked, onBack: flow.popFamilyTab)
                     }
                 case .petRegister:
+                    // 화면은 처음 만든 뷰모델을 들고 있어, 연 때의 값이 남는다
+                    let visit = flow.petRegisterVisit
                     PetRegisterScreen(
                         viewModel: PetRegisterViewModel(
                             family: family,
                             pets: dependencies.pets,
                             errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
-                            onFinished: { [flow] in flow.popFamilyTab() }
+                            onFinished: flow.scoped { [flow] in flow.finishPetRegister(family.id, visit: visit) }
                         ),
                         onBack: flow.popFamilyTab
                     )
@@ -102,7 +104,7 @@ extension FamilyTabSession {
                 makeBlockedViewModel(family: family, dependencies: dependencies) { [weak familyViewModel, weak flow] in
                     // 가족장이 아니게 됐다. 가족 탭으로 돌아가면 다시 불러온다(AC-22).
                     familyViewModel?.notifyForbidden()
-                    flow?.popFamilyTab()
+                    flow?.closeBlocked(family.id)
                 }
             }
         )

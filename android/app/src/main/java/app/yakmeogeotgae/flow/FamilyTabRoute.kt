@@ -23,6 +23,6 @@ sealed interface FamilyTabNavRequest {
     /** 반려동물 등록이 끝났다. 맨 위가 반려동물 등록일 때만 꺼낸다 */
     data object PetRegistered : FamilyTabNavRequest
 
-    /** 내보낸 사람이 403을 받았다. 탭 화면으로 돌아간다 */
+    /** 내보낸 사람이 403을 받았다. 맨 위가 내보낸 사람일 때만 꺼낸다 */
     data object BlockedForbidden : FamilyTabNavRequest
 }
