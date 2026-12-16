@@ -41,6 +41,8 @@ public enum ApiError: Error, Sendable, Equatable {
     case petNameDuplicated
     /// 409 같은 가족에 같은 이름의 약이 있음(RX-16)
     case medicationNameDuplicated
+    /// 409 그 반려동물에게 같은 약의 진행 중인 처방이 있음(RX-17, 백엔드 spec 123)
+    case prescriptionAlreadyActive
     /// 409 다음 가족장을 골라야 탈퇴할 수 있음(백엔드 spec 65 `FAMILY_NEXT_LEADER_REQUIRED`, FAM-22)
     case nextLeaderRequired
     /// 429 고른 사람 중 한 명이라도 잔소리 대기 중(NOTI-16)
@@ -81,6 +83,7 @@ extension ApiError: CustomStringConvertible, CustomDebugStringConvertible, Custo
         case .inviteLimited: "ApiError.inviteLimited"
         case .petNameDuplicated: "ApiError.petNameDuplicated"
         case .medicationNameDuplicated: "ApiError.medicationNameDuplicated"
+        case .prescriptionAlreadyActive: "ApiError.prescriptionAlreadyActive"
         case .nextLeaderRequired: "ApiError.nextLeaderRequired"
         case let .nudgeCooldown(waits): "ApiError.nudgeCooldown(\(waits.count))"
         case .server: "ApiError.server"

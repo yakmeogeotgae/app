@@ -54,7 +54,17 @@ extension MedicationDetail {
 @Observable
 @MainActor
 final class MedicationDetailViewModel {
+    /// 다시 먹이기 시트(RX-8). `endDate`는 새 시작일보다 앞이면 비운다.
+    struct Restart: Equatable {
+        let prescriptionId: String
+        var endDate: LocalDate?
+        let clearedEnd: Bool
+        var isPickingEnd = false
+    }
+
     enum Dialog: Equatable {
+        case alreadyActive(pet: String, medication: String, prescriptionId: String)
+        case restartFailure
         case confirmDelete(name: String)
         case cannotDelete
         case saveFailure
@@ -62,6 +72,18 @@ final class MedicationDetailViewModel {
 
     private(set) var dialog: Dialog?
     private(set) var isDeleting = false
+    private(set) var isRestarting = false
+    var restart: Restart? {
+        didSet { if let restart { lastRestart = restart } }
+    }
+
+    /// 닫는 동안에도 시트 내용을 남긴다
+    var hadRestart: Bool {
+        lastRestart != nil
+    }
+
+    private var lastRestart: Restart?
+    @ObservationIgnored private(set) var restartTask: Task<Void, Never>?
 
     let medicationId: String
     @ObservationIgnored private let list: MedicationListViewModel
@@ -87,6 +109,77 @@ final class MedicationDetailViewModel {
     func deleteTapped() {
         guard let detail, detail.canDelete, !isDeleting else { return }
         dialog = detail.isLocked ? .cannotDelete : .confirmDelete(name: detail.name)
+    }
+
+    var today: LocalDate {
+        list.today
+    }
+
+    func prescribeTapped() {
+        list.prescribe(medicationId)
+    }
+
+    func prescriptionTapped(_ id: String) {
+        list.editPrescription(id)
+    }
+
+    /// 같은 약의 진행 중인 처방이 있으면 시트 대신 알린다(RX-17).
+    func restartTapped(_ id: String) {
+        guard let snapshot = list.snapshot, let prescription = snapshot.prescription(id),
+              let medication = snapshot.medication(medicationId)
+        else { return }
+        if let ongoing = snapshot.ongoingPrescription(
+            petId: prescription.petId, medicationId: medicationId, today: today
+        ) {
+            dialog = .alreadyActive(
+                pet: snapshot.pet(prescription.petId)?.name ?? "",
+                medication: medication.name,
+                prescriptionId: ongoing.id
+            )
+            return
+        }
+        let start = today.adding(days: 1)
+        let kept = prescription.endDate.flatMap { $0 >= start ? $0 : nil }
+        restart = Restart(prescriptionId: id, endDate: kept, clearedEnd: prescription.endDate != nil && kept == nil)
+    }
+
+    func showPrescription(_ id: String) {
+        dialog = nil
+        list.showPrescription(id)
+    }
+
+    func confirmRestart() {
+        guard let request = restart ?? lastRestart, !isRestarting else { return }
+        restart = nil
+        dialog = nil
+        isRestarting = true
+        restartTask = Task { [weak self] in
+            await self?.performRestart(request)
+        }
+    }
+
+    private func performRestart(_ request: Restart) async {
+        defer { isRestarting = false }
+        do {
+            let outcome = try await list.repository.reactivatePrescription(
+                request.prescriptionId, endDate: request.endDate
+            )
+            await list.load()
+            if outcome == .alreadyActive {
+                await list.rejected(.conflict(.stale), from: .editPrescription(request.prescriptionId))
+            }
+        } catch {
+            switch error {
+            case .forbidden, .notFound, .conflict:
+                await list.rejected(error, from: .editPrescription(request.prescriptionId))
+            default:
+                if list.path.last == .detail(medicationId) {
+                    dialog = .restartFailure
+                } else {
+                    list.saveFailedAfterLeaving()
+                }
+            }
+        }
     }
 
     func closeDialog() {

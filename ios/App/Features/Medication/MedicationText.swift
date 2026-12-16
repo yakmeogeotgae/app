@@ -18,6 +18,17 @@ enum MedicationText {
         }
     }
 
+    /// `오늘 (12월 4일)`, `내일 (12월 5일)`, 그 밖은 `12월 9일`
+    static func relativeDay(_ day: LocalDate, today: LocalDate) -> String {
+        if day == today {
+            return String(localized: "rx_today \(monthDay(day))")
+        }
+        if day == today.adding(days: 1) {
+            return String(localized: "rx_tomorrow \(monthDay(day))")
+        }
+        return monthDay(day)
+    }
+
     static func monthDay(_ day: LocalDate) -> String {
         String(localized: "med_month_day \(day.month) \(day.day)")
     }
@@ -53,11 +64,11 @@ enum MedicationText {
         return "\(String(localized: "med_from \(start)")) · \(end)"
     }
 
-    private static func time(_ time: LocalTime, on day: LocalDate) -> String {
+    static func time(_ time: LocalTime, on day: LocalDate) -> String {
         KoreanTime.time(day.at(time))
     }
 
-    private static func weekday(_ day: Weekday) -> String {
+    static func weekday(_ day: Weekday) -> String {
         switch day {
         case .monday: String(localized: "weekday_mon")
         case .tuesday: String(localized: "weekday_tue")

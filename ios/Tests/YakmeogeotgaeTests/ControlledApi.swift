@@ -236,6 +236,49 @@ final class ControlledApi: ApiClient {
         try await mock.deleteMedication(medicationId: medicationId)
     }
 
+    func createPrescription(
+        petId: String,
+        medicationId: String,
+        draft: PrescriptionDraft
+    ) async throws -> Prescription {
+        try failMedicationWriteIfSet()
+        return try await mock.createPrescription(petId: petId, medicationId: medicationId, draft: draft)
+    }
+
+    func updatePrescription(
+        prescriptionId: String,
+        draft: PrescriptionDraft,
+        nextDoseDate: LocalDate?
+    ) async throws -> Prescription {
+        try failMedicationWriteIfSet()
+        return try await mock.updatePrescription(
+            prescriptionId: prescriptionId,
+            draft: draft,
+            nextDoseDate: nextDoseDate
+        )
+    }
+
+    func endPrescription(prescriptionId: String) async throws {
+        try failMedicationWriteIfSet()
+        try await mock.endPrescription(prescriptionId: prescriptionId)
+    }
+
+    func reactivatePrescription(prescriptionId: String, endDate: LocalDate?) async throws {
+        try failMedicationWriteIfSet()
+        try await mock.reactivatePrescription(prescriptionId: prescriptionId, endDate: endDate)
+    }
+
+    func deletePrescription(prescriptionId: String) async throws {
+        try failMedicationWriteIfSet()
+        try await mock.deletePrescription(prescriptionId: prescriptionId)
+    }
+
+    private func failMedicationWriteIfSet() throws {
+        if let error = state.withLock({ $0.medicationError }) {
+            throw error
+        }
+    }
+
     func createFamily(name: String) async throws -> Family {
         try await mock.createFamily(name: name)
     }
