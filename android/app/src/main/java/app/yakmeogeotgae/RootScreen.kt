@@ -18,7 +18,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.component.AppTabBar
 import app.yakmeogeotgae.feature.history.HistoryScreen
-import app.yakmeogeotgae.feature.medication.MedicationListScreen
 
 /** 로그인한 뒤의 뿌리 화면. 켜진 탭의 화면 하나만 그린다. iOS `RootView`와 같다. */
 @Composable
@@ -27,6 +26,7 @@ fun RootScreen(
     modifier: Modifier = Modifier,
     initialTab: AppTab = AppTab.Today,
     familyTab: @Composable (Modifier) -> Unit = { TabPlaceholder(it) },
+    medicationTab: @Composable (Modifier) -> Unit = { TabPlaceholder(it) },
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(initialTab) }
     val items = AppTab.items()
@@ -48,14 +48,14 @@ fun RootScreen(
                     ),
                 )
             }
-            AppTab.Medication -> MedicationListScreen(tabModifier)
+            AppTab.Medication -> medicationTab(tabModifier)
             AppTab.History -> HistoryScreen(tabModifier)
             AppTab.Family -> familyTab(tabModifier)
         }
     }
 }
 
-/** 프리뷰의 탭 자리. 앱에서는 `FamilyTabHost`가 오늘과 가족 탭 화면을 넣는다. */
+/** 프리뷰의 탭 자리. 앱에서는 `FamilyTabHost`가 오늘, 약, 가족 탭 화면을 넣는다. */
 @Composable
 private fun TabPlaceholder(modifier: Modifier) {
     Box(modifier.fillMaxSize().background(YakTheme.colors.page))

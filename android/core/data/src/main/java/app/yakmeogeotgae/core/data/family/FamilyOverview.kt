@@ -4,6 +4,7 @@ import app.yakmeogeotgae.core.domain.model.FamilyMember
 import app.yakmeogeotgae.core.domain.model.Invite
 import app.yakmeogeotgae.core.domain.model.Pet
 import app.yakmeogeotgae.core.domain.model.Prescription
+import app.yakmeogeotgae.core.domain.model.isOngoing
 import java.time.LocalDate
 
 /** 가족 탭의 반려동물 한 줄(App-5-Family). iOS `PetOverview`와 같다. */
@@ -62,9 +63,6 @@ class FamilyOverview(
             petId: String,
             prescriptions: List<Prescription>,
             today: LocalDate,
-        ): Int =
-            prescriptions.count { rx ->
-                rx.petId == petId && rx.endedAt == null && (rx.endDate?.let { it >= today } ?: true)
-            }
+        ): Int = prescriptions.count { it.petId == petId && it.isOngoing(today) }
     }
 }
