@@ -63,7 +63,7 @@ struct JoinCodeScreen: View {
     private func alreadyJoinedDialog(_ family: Family) -> AppDialogContent {
         AppDialogContent(
             title: String(localized: "join_already_title"),
-            message: String(localized: "join_already_message \(family.name)"),
+            message: viewModel.alreadyJoinedMessage(family),
             actions: .single(AppDialogButton(String(localized: "common_ok"), kind: .primary) { [viewModel] in
                 viewModel.confirmAlreadyJoined()
             })

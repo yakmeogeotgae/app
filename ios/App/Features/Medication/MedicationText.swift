@@ -29,6 +29,19 @@ enum MedicationText {
         return monthDay(day)
     }
 
+    static func endTitle(pet: String, medication: String) -> String {
+        String(localized: "rx_end_title \(pet) \(Josa.attach(medication, .eulReul))")
+    }
+
+    /// RX-17: 진행 중인 같은 처방
+    static func alreadyActiveTitle(pet: String, medication: String) -> String {
+        String(localized: "rx_already_title \(Josa.attach(pet, .eunNeun)) \(Josa.attach(medication, .eulReul))")
+    }
+
+    static func deleteTitle(medication: String) -> String {
+        String(localized: "med_delete_confirm_title \(Josa.attach(medication, .eulReul))")
+    }
+
     static func monthDay(_ day: LocalDate) -> String {
         String(localized: "med_month_day \(day.month) \(day.day)")
     }

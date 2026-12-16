@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/lint_ui.py의 '목 API' 검사 사례. 사용: python3 scripts/test_lint_ui.py"""
+"""scripts/lint_ui.py의 '목 API', '화면의 문자열 조합' 검사 사례. 사용: python3 scripts/test_lint_ui.py"""
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +8,40 @@ from lint_ui import check
 
 IOS_APP = "ios/App/Flow/Dependencies.swift"
 ANDROID_MAIN = "android/app/src/main/java/app/AppModule.kt"
+
+
+SCREEN = "ios/App/Features/Family/SampleScreen.swift"
+INTERPOLATION = 'Text(String(localized: "title \\(name)"))\n'
+
+
+class ScreenInterpolationTests(unittest.TestCase):
+    def found(self, name, source):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / name
+            path.parent.mkdir(parents=True)
+            path.write_text(source, encoding="utf-8")
+            return [line for line, rule, _ in check(path) if rule == "화면의 문자열 조합"]
+
+    def test_screen_interpolation_fails(self):
+        self.assertEqual(self.found(SCREEN, INTERPOLATION), [1])
+        self.assertEqual(self.found(SCREEN, 'x\nString(\n    localized: "a \\(Josa.attach(b, .iGa))"\n)\n'), [2])
+
+    def test_interpolation_in_ternary_fails(self):
+        source = 'String(\n    localized: isOn ? "a \\(name)"\n        : "b"\n)\n'
+        self.assertEqual(self.found(SCREEN, source), [1])
+
+    def test_key_without_value_passes(self):
+        self.assertEqual(self.found(SCREEN, 'String(localized: "title")\nText("\\(a) · \\(b)")\n'), [])
+        self.assertEqual(self.found(SCREEN, 'String(localized: "a"), "\\(b)"\n'), [])
+
+    def test_other_files_pass(self):
+        for name in ("ios/App/Features/Family/SampleViewModel.swift", "ios/App/Flow/SampleScreen.swift"):
+            self.assertEqual(self.found(name, INTERPOLATION), [], name)
+
+    def test_preview_comment_and_allow_pass(self):
+        self.assertEqual(self.found(SCREEN, "#Preview {\n    " + INTERPOLATION + "}\n"), [])
+        self.assertEqual(self.found(SCREEN, "// " + INTERPOLATION), [])
+        self.assertEqual(self.found(SCREEN, "// lint-ui: allow 이유\n" + INTERPOLATION), [])
 
 
 class MockClientTests(unittest.TestCase):
