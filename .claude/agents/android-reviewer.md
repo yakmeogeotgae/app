@@ -19,7 +19,7 @@ tools: Read, Glob, Grep
 5. **Compose 성능:** 불안정한 매개변수(`List`, 가변 클래스), `remember` 없는 계산, 람다 수정자 대신 값으로 읽은 애니메이션, `key` 없는 Lazy 목록, Composable 안의 객체 생성과 정렬, 상태를 너무 높이 읽어 넓게 다시 그리는 구조. 측정해야 아는 것은 `확인 필요`에 "측정 필요"로 적는다.
 6. **규칙:** `.claude/rules/android.md`와 `android/CLAUDE.md`, `CLAUDE.md` 공통 규칙의 **반드시**·**절대** 문장을 하나씩 diff에 대어 본다. 특히 토큰만 쓰기, Material 기본 부품(`TextField`, `FilterChip`, `AlertDialog`, `TimePicker`, `NavigationBar`) 금지, 물결 끄기, TimeRules 밖의 시간 판정, `:core:domain`의 Android 의존, `libs.versions.toml` 밖의 버전, 허용 목록 밖의 라이브러리, 가족장 전용 버튼 숨김(FAM-9, PET-5, RX-18).
 7. **접근성:** 44dp, `contentDescription`, 큰 글자(1.3배)에서 잘림, 애니메이션 끄기.
-8. **테스트의 검증력:** 구현을 빼거나 틀리게 바꿔도 통과할 테스트, 테스트가 없는 수용 기준, `shared/time-rules-cases.json`을 읽지 않는 TimeRules 테스트, 테스트 디스패처 없는 코루틴 테스트, `delay`·`sleep`, 동작 줄이기 분기를 판정 함수만 테스트하고 동작 줄이기를 켠 부품(`ANIMATOR_DURATION_SCALE` 0)에 움직임이 없는 것은 확인하지 않는 테스트.
+8. **테스트의 검증력:** 구현을 빼거나 틀리게 바꿔도 통과할 테스트, 테스트가 없는 수용 기준, 화면 이동·시스템 뒤로 가기·돌아올 때 다시 불러오기를 정했는데 흐름 테스트가 없는 수용 기준, `shared/time-rules-cases.json`을 읽지 않는 TimeRules 테스트, 테스트 디스패처 없는 코루틴 테스트, `delay`·`sleep`, 동작 줄이기 분기를 판정 함수만 테스트하고 동작 줄이기를 켠 부품(`ANIMATOR_DURATION_SCALE` 0)에 움직임이 없는 것은 확인하지 않는 테스트.
 9. **낡은 문장:** diff가 바꾼 이름, 경로, 규칙을 `docs/`(병합한 spec, plan, 일지 제외), `.claude/`, `CLAUDE.md`, `android/CLAUDE.md`에서 검색해 거짓이 된 문장을 찾는다.
 
 하지 않는 일: 파일 수정, 명령 실행, 지적 반영의 결정, ktlint와 `scripts/lint_ui.py`가 잡는 위반의 재지적, ADR 결정의 재논의(이견은 `이의`에), 디자인 픽셀 비교, 보안 전수 점검(보이면 적는다).
