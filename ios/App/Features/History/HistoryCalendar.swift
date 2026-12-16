@@ -167,3 +167,30 @@ private struct HistoryDayCell: View {
         }
     }
 }
+
+#if DEBUG
+    private struct HistoryCalendarPreview: View {
+        @State private var viewModel = HistoryViewModel.preview
+
+        var body: some View {
+            // 빈 Group에 붙인 .task는 시작하지 않는다.
+            VStack {
+                if let content = viewModel.content {
+                    HistoryCalendar(content: content, onDay: { _ in }, onMonth: { _ in })
+                }
+            }
+            .padding(Space.s16)
+            .task { await viewModel.load() }
+        }
+    }
+
+    #Preview("화이트") {
+        HistoryCalendarPreview()
+            .preferredColorScheme(.light)
+    }
+
+    #Preview("다크") {
+        HistoryCalendarPreview()
+            .preferredColorScheme(.dark)
+    }
+#endif

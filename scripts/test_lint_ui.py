@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/lint_ui.py의 '목 API', '화면의 문자열 조합', '화면의 Task' 검사 사례. 사용: python3 scripts/test_lint_ui.py"""
+"""scripts/lint_ui.py의 '목 API', '화면의 문자열 조합', '화면의 Task', '프리뷰' 검사 사례. 사용: python3 scripts/test_lint_ui.py"""
 import tempfile
 import unittest
 from pathlib import Path
@@ -143,6 +143,54 @@ class ScreenTaskTests(unittest.TestCase):
         for name in ("ios/App/Features/A/AViewModel.swift", "ios/Tests/AppTests/AScreen.swift",
                      "ios/YakKit/Sources/YakDesign/AScreen.swift"):
             self.assertEqual(self.found(name, "Task { load() }\n"), [], name)
+
+
+class PreviewTests(unittest.TestCase):
+    PART = "ios/App/Features/A/ACard.swift"
+    VIEW = "struct ACard: View {\n    var body: some View { Text(\"a\") }\n}\n"
+    LIGHT = "#Preview(\"화이트\") {\n    ACard()\n        .preferredColorScheme(.light)\n}\n"
+    DARK = "#Preview(\"다크\") {\n    ACard()\n        .preferredColorScheme(.dark)\n}\n"
+
+    def found(self, name, source):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / name
+            path.parent.mkdir(parents=True)
+            path.write_text(source, encoding="utf-8")
+            return [line for line, rule, _ in check(path) if rule == "프리뷰"]
+
+    def test_view_without_preview_fails(self):
+        for name in (self.PART, "ios/App/RootView.swift", "ios/YakKit/Sources/YakDesign/Components/A.swift"):
+            self.assertEqual(self.found(name, "import SwiftUI\n\n" + self.VIEW), [3], name)
+
+    def test_view_declaration_forms_fail(self):
+        for source in ("private struct A: View {}", "public struct A<Content: View>: View {}",
+                       "struct A: Equatable, View {}", "struct A: SwiftUI.View {}"):
+            self.assertEqual(self.found(self.PART, source + "\n"), [1], source)
+
+    def test_white_and_dark_preview_passes(self):
+        self.assertEqual(self.found(self.PART, self.VIEW + self.LIGHT + self.DARK), [])
+
+    def test_preview_without_dark_fails(self):
+        self.assertEqual(self.found(self.PART, self.VIEW + self.LIGHT), [1])
+        self.assertEqual(self.found(self.PART, self.VIEW + "let c = Color.dark\n" + self.LIGHT), [1])
+        self.assertEqual(self.found(self.PART, self.VIEW + "// " + self.DARK.replace("\n", "\n// ")), [1])
+
+    def test_preview_without_white_fails(self):
+        self.assertEqual(self.found(self.PART, self.VIEW + self.DARK), [1])
+
+    def test_non_view_files_pass(self):
+        for source in ("struct A: ViewModifier {}", "final class AViewModel {}", "// struct A: View {}",
+                       "extension View {}", "struct A: PreviewProvider {}"):
+            self.assertEqual(self.found(self.PART, source + "\n"), [], source)
+
+    def test_excluded_paths_pass(self):
+        for name in ("ios/App/Flow/AStack.swift", "ios/Tests/AppTests/ACard.swift", "android/app/ACard.swift",
+                     "ios/YakKit/Sources/YakDesign/Tokens/AppImage.swift"):
+            self.assertEqual(self.found(name, self.VIEW), [], name)
+
+    def test_allow_comment_needs_reason(self):
+        self.assertEqual(self.found(self.PART, "// lint-ui: allow 화면 이동만 한다\n" + self.VIEW), [])
+        self.assertEqual(self.found(self.PART, "// lint-ui: allow\n" + self.VIEW), [2])
 
 
 if __name__ == "__main__":

@@ -12,3 +12,15 @@ struct RowIcon: View {
             .accessibilityHidden(true)
     }
 }
+
+#if DEBUG
+    #Preview("화이트") {
+        RowIcon(icon: .trash, color: AppColor.miss)
+            .preferredColorScheme(.light)
+    }
+
+    #Preview("다크") {
+        RowIcon(icon: .trash, color: AppColor.miss)
+            .preferredColorScheme(.dark)
+    }
+#endif

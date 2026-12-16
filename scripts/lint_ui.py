@@ -233,6 +233,29 @@ def screen_tasks(path, lines):
             and not any(TASK_OK.search(line) or ALLOW.search(line) for line in lines[max(index - 1, 0):index + 1])]
 
 
+# 화면과 부품은 화이트·다크 `#Preview`를 둔다(.claude/rules/ios.md 접근성, #85).
+# ios/App/Flow는 화면을 잇는 배선이라 보지 않는다. 토큰 파일은 rules_for가 뺀다.
+PART_FILE = re.compile(r"(^|/)ios/(App/(?!Flow/)|YakKit/Sources/YakDesign/).*\.swift$")
+VIEW_STRUCT = re.compile(r"\bstruct\s+\w+\s*(<.*>)?\s*:[^{]*\bView\b")
+
+
+def missing_preview(path, lines):
+    if not PART_FILE.search(path.as_posix()):
+        return []
+    view = next((index for index, line in enumerate(lines)
+                 if VIEW_STRUCT.search(strip_comment(line, ".swift"))), None)
+    if view is None or any(ALLOW.search(line) for line in lines[max(view - 1, 0):view + 1]):
+        return []
+    previews = preview_lines(lines)
+    starts = [index for index in sorted(previews) if re.match(r"\s*#Preview\b", lines[index])]
+    dark = [any(re.search(r"\.dark\b", strip_comment(lines[index], ".swift"))
+                for index in previews if start <= index < end)
+            for start, end in zip(starts, starts[1:] + [len(lines)])]
+    if True in dark and False in dark:  # `.dark`를 주지 않은 프리뷰가 화이트다
+        return []
+    return [(view + 1, "프리뷰", "화면과 부품에는 화이트·다크 `#Preview`를 둔다")]
+
+
 def check(path):
     rules = rules_for(path)
     emoji = path.suffix in (".swift", ".kt", ".xml", ".xcstrings", ".strings") and not is_test(path)
@@ -259,6 +282,8 @@ def check(path):
     found.extend(release_mocks(path, lines))
     found.extend(screen_interpolations(path, lines))
     found.extend(screen_tasks(path, lines))
+    if rules is SWIFT:
+        found.extend(missing_preview(path, lines))
     if rules is SWIFT or rules is KOTLIN:
         previews = preview_lines(lines)
         found = [f for f in found if not (f[1] == "기기 시간대" and f[0] - 1 in previews)]
