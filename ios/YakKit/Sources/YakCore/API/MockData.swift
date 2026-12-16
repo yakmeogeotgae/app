@@ -190,7 +190,7 @@ public enum MockData {
                 familyId: ID.family,
                 species: .dog,
                 name: "초코",
-                icon: "dog2",
+                icon: "dog3",
                 starredAt: today.adding(days: -60).at(LocalTime(hour: 10, minute: 0))
             ),
             Pet(id: ID.nabi, familyId: ID.studio, species: .cat, name: "나비", icon: "cat2", starredAt: nil),

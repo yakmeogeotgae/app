@@ -32,7 +32,7 @@ struct MockApiClientReadTests {
         #expect(pets.map(\.name) == ["콩이", "보리", "초코"])
         #expect(pets.map(\.species) == [.dog, .cat, .dog])
         #expect(pets.map { $0.starredAt != nil } == [false, false, true])
-        #expect(pets.map(\.icon) == ["dog1", "cat1", "dog2"])
+        #expect(pets.map(\.icon) == ["dog1", "cat1", "dog3"])
     }
 
     @Test("약은 6개이고 아포퀠 5.4mg에만 처방이 없다 [#15 AC-11, D1-MedList]")

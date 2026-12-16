@@ -47,10 +47,10 @@ struct PetRegisterScreen: View {
                         )
                         .padding(.top, Space.s16)
                         .padding(.bottom, Space.s24)
-                        FieldLabel("pet_species_label")
+                        PetFieldLabel("pet_species_label")
                         Segmented(items: speciesItems, selection: $viewModel.species)
                             .padding(.bottom, Space.s14)
-                        FieldLabel("pet_icon_label")
+                        PetFieldLabel("pet_icon_label")
                         PetIconRow(icons: viewModel.icons, selection: $viewModel.selectedIcon)
                             .padding(.bottom, Space.s8)
                         AppTextField(
@@ -96,7 +96,7 @@ struct PetRegisterScreen: View {
 }
 
 /// 입력 칸 위 라벨 (14-components 6절 라벨 13/700 sub)
-private struct FieldLabel: View {
+struct PetFieldLabel: View {
     let key: LocalizedStringKey
 
     init(_ key: LocalizedStringKey) {
@@ -112,7 +112,7 @@ private struct FieldLabel: View {
 }
 
 /// 종류의 아이콘 4개. 고른 아이콘은 accent 링(B3).
-private struct PetIconRow: View {
+struct PetIconRow: View {
     let icons: [String]
     @Binding var selection: String?
 
