@@ -233,7 +233,14 @@ object MockData {
         ): Pair<String, Instant>? =
             when (scenario) {
                 MockScenario.MISSED -> null
-                MockScenario.DESIGN -> if (hour < 19) member to at(hour, minute) else null
+                MockScenario.DESIGN, MockScenario.CONFLICT_GIVEN, MockScenario.CONFLICT_SKIPPED ->
+                    if (hour <
+                        19
+                    ) {
+                        member to at(hour, minute)
+                    } else {
+                        null
+                    }
                 MockScenario.ALL_DONE, MockScenario.LATE_NIGHT -> member to at(hour, minute)
             }
         val records =

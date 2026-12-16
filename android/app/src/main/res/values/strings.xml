@@ -180,4 +180,43 @@
     <string name="unit_piece">개</string>
     <string name="unit_spoon">스푼</string>
     <string name="unit_times">회</string>
+
+    <!-- 복용 시트, 건너뛰기, 기록 취소, 동시 기록 (#24) -->
+    <string name="dose_sheet_give">먹였어요</string>
+    <string name="dose_sheet_give_note">누른 시각으로 기록해요</string>
+    <string name="dose_sheet_skip">건너뛰기</string>
+    <string name="dose_sheet_skip_note">일부러 먹이지 않을 때</string>
+    <string name="dose_sheet_nudge">잔소리하기</string>
+    <string name="dose_sheet_nudge_note">가족에게 챙겨 달라고 알려요</string>
+    <string name="dose_sheet_subtitle">%1$s · %2$s</string>
+    <string name="dose_sheet_missed">%1$s · 놓침</string>
+    <string name="dose_sheet_wait">%1$s부터 기록할 수 있어요</string>
+    <string name="skip_sheet_title">이번 약을 건너뛸까요?</string>
+    <string name="skip_sheet_note">건너뛰면 놓침으로 보지 않아요.</string>
+    <string name="skip_reason_rest">병원에서 쉬래요</string>
+    <string name="skip_reason_vomit">토해서 못 먹였어요</string>
+    <string name="skip_reason_out">약이 떨어졌어요</string>
+    <string name="skip_reason_label">사유 (선택)</string>
+    <string name="skip_sheet_confirm">건너뛰기</string>
+    <string name="today_skipped_toast">건너뛰었어요</string>
+    <string name="record_sheet_badge_done">먹임</string>
+    <string name="record_sheet_badge_skip">건너뜀</string>
+    <string name="record_sheet_cancel">기록 취소하기</string>
+    <string name="record_sheet_others">기록을 남긴 %1$s만 취소할 수 있어요</string>
+    <string name="dose_cancel_title">기록을 취소할까요?</string>
+    <string name="dose_cancel_message">%1$s (%2$s) 기록을 지워요.</string>
+    <string name="dose_cancel_missed_title">취소하면 놓침이 돼요</string>
+    <string name="dose_cancel_missed_message">예정 시각에서 1시간이 지났어요. 취소한 뒤 밤 12시 전까지는 다시 기록하거나 건너뛸 수 있어요.</string>
+    <string name="dose_cancel_confirm">기록 취소</string>
+    <string name="dose_cancel_skip_title">건너뛰기를 취소할까요?</string>
+    <string name="dose_cancel_skip_message">%1$s (%2$s)%3$s 다시 먹일 약으로 돌려요.</string>
+    <string name="dose_cancel_skip_confirm">건너뛰기 취소</string>
+    <string name="dose_conflict_given_title">이미 %1$s 기록했어요</string>
+    <string name="dose_conflict_given_message">%1$s %2$s에 먹였다고 남겼어요. 두 번 먹이지 않게 확인해 주세요.</string>
+    <string name="dose_conflict_skipped_title">이미 %1$s 건너뛰었어요</string>
+    <string name="dose_conflict_skipped_message">먹였다면 %1$s에게 건너뛰기를 취소해 달라고 해 주세요.</string>
+    <string name="dose_time_passed_title">기록할 수 있는 시간이 지났어요</string>
+    <string name="dose_time_passed_message">어제 약은 밤 12시까지만 기록할 수 있어요. 화면을 새로 불러올게요.</string>
+    <string name="dose_stale_title">화면을 새로 불러왔어요</string>
+    <string name="dose_stale_message">그사이 다른 가족이 이 약을 바꿨어요. 바뀐 내용을 확인해 주세요.</string>
 </resources>

@@ -90,8 +90,11 @@ sealed interface DoseRowState {
         val timeText: String,
     ) : DoseRowState
 
-    /** 건너뜀 */
+    /** 건너뜀. 건너뛴 사람과 누른 시각, 사유를 보인다 */
     data class Skip(
+        val memberIcon: MemberIcon?,
+        val memberName: String,
+        val timeText: String,
         val reason: String?,
     ) : DoseRowState
 
@@ -166,8 +169,10 @@ data class DoseRowLayout(
     /** `놓침 · ` */
     val missedPrefix: String,
     val subtitle: String,
-    /** 배지 아래 줄: `누나 · 오후 8:09` 또는 건너뛴 사유 */
+    /** 배지 아래 줄: `누나 · 오후 8:09` */
     val detailText: String?,
+    /** 건너뛴 사유. [detailText] 아래 줄이다 */
+    val reasonText: String?,
     val accessibilityText: String,
 ) {
     sealed interface Trailing {
@@ -189,17 +194,11 @@ data class DoseRowLayout(
         ) : Trailing
     }
 
-    sealed interface Detail {
-        data class Member(
-            val icon: MemberIcon?,
-            val name: String,
-            val timeText: String,
-        ) : Detail
-
-        data class Reason(
-            val text: String,
-        ) : Detail
-    }
+    data class Detail(
+        val icon: MemberIcon?,
+        val name: String,
+        val timeText: String,
+    )
 
     val hasActions: Boolean get() = trailing is Trailing.Actions
 
@@ -223,15 +222,15 @@ data class DoseRowLayout(
                             kind = StatusBadgeKind.Done,
                             text = texts.badgeDone,
                             icon = AppIcons.check,
-                            detail = Detail.Member(state.memberIcon, state.memberName, state.timeText),
+                            detail = Detail(state.memberIcon, state.memberName, state.timeText),
                         ) to listOf(texts.badgeDone, state.memberName, state.timeText)
                     is DoseRowState.Skip ->
                         Trailing.Badge(
                             kind = StatusBadgeKind.Skip,
                             text = texts.badgeSkip,
                             icon = AppIcons.skip,
-                            detail = state.reason?.let { Detail.Reason(it) },
-                        ) to listOfNotNull(texts.badgeSkip, state.reason)
+                            detail = Detail(state.memberIcon, state.memberName, state.timeText),
+                        ) to listOfNotNull(texts.badgeSkip, state.memberName, state.timeText, state.reason)
                     DoseRowState.Closed ->
                         Trailing.Badge(StatusBadgeKind.Miss, texts.badgeMiss, icon = null, detail = null) to listOf(texts.badgeMiss)
                 }
@@ -241,12 +240,8 @@ data class DoseRowLayout(
                 showsMissedPrefix = state == DoseRowState.Miss,
                 missedPrefix = "${texts.missed} · ",
                 subtitle = "${item.petName} · ${item.timeText}",
-                detailText =
-                    when (detail) {
-                        is Detail.Member -> "${detail.name} · ${detail.timeText}"
-                        is Detail.Reason -> detail.text
-                        null -> null
-                    },
+                detailText = detail?.let { "${it.name} · ${it.timeText}" },
+                reasonText = (state as? DoseRowState.Skip)?.reason,
                 accessibilityText = (listOf(item.medicineName, item.petName, item.timeText) + status).joinToString(", "),
             )
         }
@@ -402,12 +397,11 @@ private fun Summary(
                     horizontalArrangement = Arrangement.spacedBy(Space.s4),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (detail is DoseRowLayout.Detail.Member) {
-                        MemberAvatar(detail.icon, ComponentSize.memberInline)
-                    }
+                    MemberAvatar(detail.icon, ComponentSize.memberInline)
                     Text(text = layout.detailText, style = AppType.sub14, color = colors.sub)
                 }
             }
+            layout.reasonText?.let { Text(text = it, style = AppType.sub14, color = colors.sub) }
         }
     }
 }
@@ -509,7 +503,7 @@ private val previewStates =
         DoseRowState.Due,
         DoseRowState.Miss,
         DoseRowState.Done(MemberIcon.Sun, "누나", "오후 8:09"),
-        DoseRowState.Skip("병원에서 쉬래요"),
+        DoseRowState.Skip(MemberIcon.Sun, "누나", "오후 8:09", "병원에서 쉬래요"),
         DoseRowState.Closed,
     )
 

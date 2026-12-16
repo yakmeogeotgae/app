@@ -38,7 +38,7 @@ public enum MockData {
         public static let thyroid = "med-thyroid"
 
         public static let rxHeartEnded = "rx-heart-ended"
-        static let rxHeart = "rx-heart-kongi"
+        public static let rxHeart = "rx-heart-kongi"
         public static let rxJoint = "rx-joint-kongi"
         public static let rxKidney = "rx-kidney-kongi"
         public static let rxEyeDrop = "rx-eye-drop-bori"
@@ -141,7 +141,9 @@ public enum MockData {
                     )
                 }
                 return Dose(
-                    id: "\(plan.id)-p\(ago)", prescriptionId: rx.id, petId: rx.petId,
+                    id: "\(plan.id)-p\(ago)",
+                    // 신장 영양제는 지금 처방에 기록이 없어 삭제할 수 있어야 한다(RX-20). 지난 기록은 다른 처방의 것이다.
+                    prescriptionId: rx.id == ID.rxKidney ? "rx-kidney-past" : rx.id, petId: rx.petId,
                     medicationId: rx.medicationId, scheduledAt: day.at(LocalTime(hour: plan.hour, minute: 0)),
                     amount: rx.times.first { $0.time.hour == plan.hour }?.amount ?? 0,
                     status: record.map { $0.kind == .given ? .given : .skipped } ?? .pending,

@@ -1,6 +1,7 @@
 package app.yakmeogeotgae.core.designsystem.component
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -19,9 +20,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -29,11 +32,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import app.yakmeogeotgae.core.designsystem.AppIcons
 import app.yakmeogeotgae.core.designsystem.AppShapes
 import app.yakmeogeotgae.core.designsystem.AppType
 import app.yakmeogeotgae.core.designsystem.ComponentInset
 import app.yakmeogeotgae.core.designsystem.ComponentSize
+import app.yakmeogeotgae.core.designsystem.Haptic
 import app.yakmeogeotgae.core.designsystem.MemberIcon
 import app.yakmeogeotgae.core.designsystem.Motion
 import app.yakmeogeotgae.core.designsystem.PetIcon
@@ -41,7 +46,9 @@ import app.yakmeogeotgae.core.designsystem.Sizes
 import app.yakmeogeotgae.core.designsystem.Space
 import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.appShadow
+import app.yakmeogeotgae.core.designsystem.rememberHaptic
 import app.yakmeogeotgae.core.designsystem.rememberReduceMotion
+import kotlinx.coroutines.delay
 import java.util.UUID
 
 /** 다이얼로그 위의 아이콘 (Z1): 회원 아이콘, 반려동물 아이콘, soft 칸 안의 아이콘 */
@@ -91,6 +98,10 @@ class AppDialogContent(
     val message: String,
     val actions: AppDialogActions,
     val icon: AppDialogIcon? = null,
+    /** M4: 등장 뒤에 좌우로 흔들고 warning 햅틱을 한 번 울린다(409 동시 기록) */
+    val shakes: Boolean = false,
+    /** 버튼 54, 회원 아이콘 44(App-6 동시 기록) */
+    val isProminent: Boolean = false,
 ) {
     val id: String = UUID.randomUUID().toString()
 }
@@ -140,6 +151,14 @@ fun AppDialog(
             exit = entrance.exit(),
             modifier = Modifier.align(Alignment.Center).padding(horizontal = Space.s28),
         ) {
+            val shake = remember { Animatable(0f) }
+            val haptic = rememberHaptic()
+            LaunchedEffect(dialog.id) {
+                if (!dialog.shakes) return@LaunchedEffect
+                delay(Motion.FAST.toLong())
+                haptic(Haptic.Warning)
+                if (!reduceMotion) shake.animateTo(0f, Motion.shake)
+            }
             AppDialogCard(
                 content = dialog,
                 onButton = { button ->
@@ -150,7 +169,11 @@ fun AppDialog(
                         button.action()
                     }
                 },
-                modifier = Modifier.testTag("AppDialog").semantics { paneTitle = dialog.title },
+                modifier =
+                    Modifier
+                        .graphicsLayer { translationX = shake.value.dp.toPx() }
+                        .testTag("AppDialog")
+                        .semantics { paneTitle = dialog.title },
             )
         }
     }
@@ -183,13 +206,18 @@ fun AppDialogCard(
                 .padding(ComponentInset.dialog),
         verticalArrangement = Arrangement.spacedBy(Space.s8),
     ) {
-        content.icon?.let { DialogIcon(it, Modifier.padding(bottom = Space.s8)) }
+        content.icon?.let { DialogIcon(it, content.isProminent, Modifier.padding(bottom = Space.s8)) }
         Text(text = content.title, style = AppType.sheetTitle, color = colors.text, modifier = Modifier.semantics { heading() })
         Text(text = content.message, style = AppType.dialogBody, color = colors.sub)
         Box(Modifier.padding(top = Space.s12)) {
             when (val actions = content.actions) {
                 is AppDialogActions.Single ->
-                    AppButton(actions.button.title, { onButton(actions.button) }, kind = actions.button.kind, size = ButtonSize.Small)
+                    AppButton(
+                        actions.button.title,
+                        { onButton(actions.button) },
+                        kind = actions.button.kind,
+                        size = if (content.isProminent) ButtonSize.Large else ButtonSize.Small,
+                    )
                 is AppDialogActions.Pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.s10)) {
                         AppButton(
@@ -215,12 +243,14 @@ fun AppDialogCard(
 @Composable
 private fun DialogIcon(
     icon: AppDialogIcon,
+    isProminent: Boolean,
     modifier: Modifier,
 ) {
     val colors = YakTheme.colors
     Box(modifier.clearAndSetSemantics {}) {
         when (icon) {
-            is AppDialogIcon.Member -> MemberAvatar(icon.icon, ComponentSize.dialogIcon)
+            is AppDialogIcon.Member ->
+                MemberAvatar(icon.icon, if (isProminent) ComponentSize.dialogProminentIcon else ComponentSize.dialogIcon)
             is AppDialogIcon.Pet -> PetAvatar(icon.icon, size = ComponentSize.dialogIcon)
             is AppDialogIcon.Symbol ->
                 Box(

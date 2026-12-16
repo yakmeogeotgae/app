@@ -2,7 +2,7 @@ import SwiftUI
 import YakCore
 import YakDesign
 
-/// D2-MedDetail. 처방을 걸고 고치는 화면은 #26이 잇는다(spec #25 "AI가 정한 것").
+/// D2-MedDetail. 처방 줄은 D6, `다른 반려동물에게 걸기`는 D5를 연다.
 struct MedicationDetailScreen: View {
     @State private var viewModel: MedicationDetailViewModel
     let list: MedicationListViewModel
@@ -26,7 +26,7 @@ struct MedicationDetailScreen: View {
             )
             if let detail {
                 ScrollView {
-                    MedicationDetailContent(detail: detail, onEdit: viewModel.edit)
+                    MedicationDetailContent(detail: detail, viewModel: viewModel)
                         .padding(.horizontal, Space.screen)
                         .padding(.vertical, Space.s8)
                 }
@@ -46,11 +46,25 @@ struct MedicationDetailScreen: View {
         .onChange(of: viewModel.dialog) { _, new in
             dialog = new.map(content)
         }
+        .appSheet(isPresented: Binding(
+            get: { viewModel.restart != nil },
+            set: { if !$0 { viewModel.restart = nil } }
+        )) {
+            if viewModel.restart != nil || viewModel.hadRestart {
+                RestartSheet(viewModel: viewModel)
+            }
+        }
         .appDialog(item: $dialog)
     }
 
     private func content(_ kind: MedicationDetailViewModel.Dialog) -> AppDialogContent {
         switch kind {
+        case let .alreadyActive(pet, medication, id):
+            .alreadyActive(pet: pet, medication: medication, onClose: viewModel.closeDialog) {
+                viewModel.showPrescription(id)
+            }
+        case .restartFailure:
+            .saveFailure(onClose: viewModel.closeDialog, onRetry: viewModel.confirmRestart)
         case let .confirmDelete(name):
             AppDialogContent(
                 title: String(localized: "med_delete_confirm_title \(Josa.attach(name, .eulReul))"),
@@ -80,11 +94,11 @@ struct MedicationDetailScreen: View {
 
 private struct MedicationDetailContent: View {
     let detail: MedicationDetail
-    let onEdit: () -> Void
+    let viewModel: MedicationDetailViewModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MedicationCard(detail: detail, onEdit: onEdit)
+            MedicationCard(detail: detail, onEdit: viewModel.edit)
             if detail.isLocked {
                 Text("med_locked_note")
                     .appFont(AppFont.caption)
@@ -94,26 +108,35 @@ private struct MedicationDetailContent: View {
             if !detail.active.isEmpty {
                 title("med_active_section")
                 ForEach(detail.active) { item in
-                    PrescriptionRow(item: item) {
-                        AppIcon.chevR.image(size: Size.iconButton)
-                            .foregroundStyle(AppColor.hint)
-                            .accessibilityHidden(true)
+                    Button {
+                        viewModel.prescriptionTapped(item.id)
+                    } label: {
+                        PrescriptionRow(item: item) {
+                            AppIcon.chevR.image(size: Size.iconButton)
+                                .foregroundStyle(AppColor.hint)
+                                .accessibilityHidden(true)
+                        }
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(PressScaleStyle())
+                    .accessibilityIdentifier("PrescriptionRow")
                 }
             }
             if !detail.ended.isEmpty {
                 title("med_ended_section")
                 ForEach(detail.ended) { item in
                     PrescriptionRow(item: item) {
-                        // 다시 먹이기는 #26이 잇는다
-                        AppButton(String(localized: "med_restart"), kind: .secondary, size: .small, width: .hug) {}
+                        AppButton(String(localized: "med_restart"), kind: .secondary, size: .small, width: .hug) {
+                            viewModel.restartTapped(item.id)
+                        }
                     }
                 }
             }
-            // 처방 화면은 #26이 잇는다
-            AppButton(String(localized: "med_prescribe_other"), kind: .tint, icon: .plus) {}
-                .padding(.top, Space.s16)
-                .accessibilityIdentifier("MedicationPrescribe")
+            AppButton(String(localized: "med_prescribe_other"), kind: .tint, icon: .plus) {
+                viewModel.prescribeTapped()
+            }
+            .padding(.top, Space.s16)
+            .accessibilityIdentifier("MedicationPrescribe")
         }
     }
 
@@ -123,6 +146,59 @@ private struct MedicationDetailContent: View {
             .foregroundStyle(AppColor.text)
             .padding(.top, Space.s20)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// 다시 먹이기 시트(RX-8)
+private struct RestartSheet: View {
+    let viewModel: MedicationDetailViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s12) {
+            Text("med_restart")
+                .appFont(AppFont.sheetTitle)
+                .foregroundStyle(AppColor.text)
+            Text(viewModel.restart?.clearedEnd == true ? "rx_restart_message_cleared" : "rx_restart_message")
+                .appFont(AppFont.dialogBody)
+                .foregroundStyle(AppColor.sub)
+            if viewModel.restart?.isPickingEnd == true {
+                MonthCalendar(
+                    selected: viewModel.restart?.endDate,
+                    minimum: viewModel.today.adding(days: 1)
+                ) { day in
+                    viewModel.restart?.endDate = day
+                    viewModel.restart?.isPickingEnd = false
+                }
+                AppButton(String(localized: "rx_end_none"), kind: .ghost) {
+                    viewModel.restart?.endDate = nil
+                    viewModel.restart?.isPickingEnd = false
+                }
+            } else {
+                Button {
+                    viewModel.restart?.isPickingEnd = true
+                } label: {
+                    HStack(spacing: Space.s8) {
+                        Text("rx_end_label")
+                        Spacer()
+                        Text(
+                            viewModel.restart?.endDate
+                                .map(MedicationText.monthDay) ?? String(localized: "rx_end_none")
+                        )
+                        .foregroundStyle(AppColor.sub)
+                        AppIcon.chevR.image(size: Size.iconButton)
+                            .foregroundStyle(AppColor.hint)
+                            .accessibilityHidden(true)
+                    }
+                    .appFont(AppFont.rowTitle)
+                    .foregroundStyle(AppColor.text)
+                    .frame(minHeight: Size.touch)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PressScaleStyle())
+                AppButton(String(localized: "med_restart")) { viewModel.confirmRestart() }
+                    .accessibilityIdentifier("PrescriptionRestartConfirm")
+            }
+        }
     }
 }
 

@@ -119,7 +119,9 @@ public actor MockApiClient: ApiClient {
     public func prescriptions(familyId: String) throws -> [Prescription] {
         try requireMember(of: familyId)
         let petIds = Set(seed.pets.filter { $0.familyId == familyId }.map(\.id))
-        return seed.prescriptions.filter { petIds.contains($0.petId) }
+        return seed.prescriptions
+            .filter { petIds.contains($0.petId) }
+            .map { $0.with(hasRecords: hasRecords($0.id)) }
     }
 
     public func doses(familyId: String, date: LocalDate) throws -> [Dose] {
@@ -335,6 +337,178 @@ public actor MockApiClient: ApiClient {
         }
         guard !duplicated else { throw ApiError.medicationNameDuplicated }
         return normalized
+    }
+
+    // MARK: - 처방
+
+    public func createPrescription(
+        petId: String,
+        medicationId: String,
+        draft: PrescriptionDraft
+    ) throws -> Prescription {
+        try failIfSimulated()
+        let pet = try ownPet(petId)
+        guard let medication = seed.medications.first(where: { $0.id == medicationId }),
+              medication.familyId == pet.familyId
+        else { throw ApiError.notFound }
+        let today = LocalDate(clock.now)
+        try validate(draft, endFrom: draft.startDate)
+        guard draft.startDate >= today else { throw ApiError.badRequest }
+        try requireNoOngoing(petId: petId, medicationId: medicationId)
+        let prescription = Prescription(
+            id: newId("prescription"),
+            petId: petId,
+            medicationId: medicationId,
+            repeat: draft.repeat,
+            times: draft.times.sorted { $0.time < $1.time },
+            startDate: draft.startDate,
+            endDate: draft.endDate,
+            endedAt: nil
+        )
+        seed.prescriptions.append(prescription)
+        // 등록한 뒤의 시각만 복용이 된다(RX-12).
+        addDoses(of: prescription, on: [today, today.adding(days: 1)], after: clock.now)
+        return prescription.with(hasRecords: false)
+    }
+
+    public func updatePrescription(
+        prescriptionId: String,
+        draft: PrescriptionDraft,
+        nextDoseDate: LocalDate?
+    ) throws -> Prescription {
+        try failIfSimulated()
+        let (index, old) = try ownPrescription(prescriptionId)
+        let today = LocalDate(clock.now)
+        guard old.isOngoing(on: today) else { throw ApiError.notFound }
+        try validate(draft, endFrom: max(old.startDate, today))
+        var anchor: LocalDate?
+        if case .everyNDays = draft.repeat {
+            guard let nextDoseDate, nextDoseDate > today else { throw ApiError.badRequest }
+            anchor = nextDoseDate
+        }
+        let prescription = Prescription(
+            id: old.id,
+            petId: old.petId,
+            medicationId: old.medicationId,
+            repeat: draft.repeat,
+            times: draft.times.sorted { $0.time < $1.time },
+            startDate: old.startDate,
+            endDate: draft.endDate,
+            endedAt: nil,
+            intervalStartDate: anchor
+        )
+        seed.prescriptions[index] = prescription
+        // 오늘의 복용은 그대로 두고 내일부터 바꾼다. 기록한 복용은 남긴다(RX-14, D-160).
+        let tomorrow = today.adding(days: 1)
+        seed.doses.removeAll {
+            $0.prescriptionId == old.id && LocalDate($0.scheduledAt) >= tomorrow && $0.history.isEmpty
+        }
+        addDoses(of: prescription, on: [tomorrow], after: clock.now)
+        return prescription.with(hasRecords: hasRecords(old.id))
+    }
+
+    public func endPrescription(prescriptionId: String) throws {
+        try failIfSimulated()
+        let (index, old) = try ownPrescription(prescriptionId)
+        let now = clock.now
+        guard old.isOngoing(on: LocalDate(now)) else { throw ApiError.notFound }
+        seed.prescriptions[index] = old.with(endDate: old.endDate, endedAt: now)
+        // 지난 시각의 복용과 기록은 남는다(RX-21).
+        seed.doses.removeAll { $0.prescriptionId == old.id && $0.scheduledAt > now && $0.history.isEmpty }
+    }
+
+    public func reactivatePrescription(prescriptionId: String, endDate: LocalDate?) throws {
+        try failIfSimulated()
+        let (index, old) = try ownPrescription(prescriptionId)
+        let today = LocalDate(clock.now)
+        guard !old.isOngoing(on: today) else { throw ApiError.notFound }
+        try requireNoOngoing(petId: old.petId, medicationId: old.medicationId)
+        let start = today.adding(days: 1)
+        if let endDate, endDate < start {
+            throw ApiError.badRequest
+        }
+        let prescription = Prescription(
+            id: old.id,
+            petId: old.petId,
+            medicationId: old.medicationId,
+            repeat: old.repeat,
+            times: old.times,
+            startDate: start,
+            endDate: endDate,
+            endedAt: nil
+        )
+        seed.prescriptions[index] = prescription
+        addDoses(of: prescription, on: [start], after: clock.now)
+    }
+
+    public func deletePrescription(prescriptionId: String) throws {
+        try failIfSimulated()
+        let (index, old) = try ownPrescription(prescriptionId)
+        guard !hasRecords(old.id) else { throw ApiError.conflict(.stale) }
+        seed.prescriptions.remove(at: index)
+        seed.doses.removeAll { $0.prescriptionId == old.id }
+    }
+
+    private func hasRecords(_ prescriptionId: String) -> Bool {
+        seed.doses.contains { $0.prescriptionId == prescriptionId && !$0.history.isEmpty }
+            // 시드의 지난 처방은 복용이 없지만 먹인 적이 있는 것으로 본다.
+            || prescriptionId == MockData.ID.rxHeartEnded
+            || prescriptionId == MockData.ID.rxHeart
+    }
+
+    private func ownPet(_ petId: String) throws -> Pet {
+        guard let pet = seed.pets.first(where: { $0.id == petId }), pet.starredAt == nil else {
+            throw ApiError.notFound
+        }
+        try requireMember(of: pet.familyId)
+        return pet
+    }
+
+    private func ownPrescription(_ id: String) throws -> (Int, Prescription) {
+        guard let index = seed.prescriptions.firstIndex(where: { $0.id == id }) else { throw ApiError.notFound }
+        _ = try ownPet(seed.prescriptions[index].petId)
+        return (index, seed.prescriptions[index])
+    }
+
+    private func requireNoOngoing(petId: String, medicationId: String) throws {
+        let today = LocalDate(clock.now)
+        let taken = seed.prescriptions.contains {
+            $0.petId == petId && $0.medicationId == medicationId && $0.isOngoing(on: today)
+        }
+        guard !taken else { throw ApiError.prescriptionAlreadyActive }
+    }
+
+    private func validate(_ draft: PrescriptionDraft, endFrom: LocalDate) throws {
+        let times = draft.times.map(\.time)
+        guard !times.isEmpty, Set(times).count == times.count,
+              draft.times.allSatisfy({ $0.amount > 0 && $0.amount <= PrescriptionRules.amountMax }),
+              draft.endDate.map({ $0 >= endFrom }) ?? true
+        else { throw ApiError.badRequest }
+        switch draft.repeat {
+        case .daily: return
+        case let .weekdays(days): guard !days.isEmpty else { throw ApiError.badRequest }
+        case let .everyNDays(days): guard days >= PrescriptionRules.intervalMin else { throw ApiError.badRequest }
+        case let .monthlyDay(day): guard (1 ... 31).contains(day) else { throw ApiError.badRequest }
+        }
+    }
+
+    private func addDoses(of prescription: Prescription, on days: [LocalDate], after now: Date) {
+        for day in days where day >= prescription.startDate {
+            guard prescription.endDate.map({ day <= $0 }) ?? true,
+                  prescription.repeat.occurs(on: day, anchor: prescription.anchorDate)
+            else { continue }
+            for time in prescription.times where day.at(time.time) > now {
+                let scheduledAt = day.at(time.time)
+                guard !seed.doses.contains(where: {
+                    $0.prescriptionId == prescription.id && $0.scheduledAt == scheduledAt
+                }) else { continue }
+                seed.doses.append(Dose(
+                    id: newId("dose"), prescriptionId: prescription.id, petId: prescription.petId,
+                    medicationId: prescription.medicationId, scheduledAt: scheduledAt, amount: time.amount,
+                    status: .pending, recordedBy: nil, recordedAt: nil, givenAt: nil, skipReason: nil, history: []
+                ))
+            }
+        }
     }
 
     // MARK: - 가족과 반려동물
@@ -717,6 +891,16 @@ public actor MockApiClient: ApiClient {
         return dose.replacing(
             status: TimeRules.unrecordedStatus(scheduledAt: dose.scheduledAt, now: now),
             history: dose.history
+        )
+    }
+}
+
+private extension Prescription {
+    func with(hasRecords: Bool? = nil, endDate: LocalDate? = nil, endedAt: Date? = nil) -> Prescription {
+        Prescription(
+            id: id, petId: petId, medicationId: medicationId, repeat: self.repeat, times: times,
+            startDate: startDate, endDate: endDate ?? self.endDate, endedAt: endedAt ?? self.endedAt,
+            hasRecords: hasRecords ?? self.hasRecords, intervalStartDate: intervalStartDate
         )
     }
 }

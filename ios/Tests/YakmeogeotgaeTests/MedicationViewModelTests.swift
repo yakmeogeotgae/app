@@ -77,7 +77,7 @@ struct MedicationViewModelTests {
         #expect(list.items.contains { $0.name == "연고" })
     }
 
-    @Test("등록하고 걸기를 누르면 새 약의 상세가 열린다 [#25 AC-8]")
+    @Test("등록하고 걸기를 누르면 새 약의 처방 화면이 열린다 [#26]")
     func registerAndPrescribe() async {
         let list = await loadedList()
         let viewModel = form(list)
@@ -87,7 +87,7 @@ struct MedicationViewModelTests {
 
         let id = list.snapshot?.medications.first { $0.name == "연고" }?.id
         #expect(id != nil)
-        #expect(list.path == [.detail(id ?? "")])
+        #expect(list.path == [.detail(id ?? ""), .prescribe(id ?? "")])
     }
 
     @Test("저장이 실패하면 적은 값이 남고 다시 시도할 수 있다 [#25 AC-9]")
