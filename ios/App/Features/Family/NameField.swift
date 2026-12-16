@@ -56,6 +56,7 @@ final class NameField {
             visibleError = nil
             return
         }
+        // lint: task-ok 필드가 작업을 들고, 다시 입력하면 취소한다
         validationTask = Task { [weak self, errorDelay] in
             do {
                 try await errorDelay()
