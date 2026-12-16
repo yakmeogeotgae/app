@@ -28,6 +28,10 @@ public enum ComponentSize {
     public static let hairlineGap: CGFloat = 2         // 제목과 보조 줄 사이, 점선 둘레 (Space에 2가 없다)
     public static let progressTrackOpacity: Double = 0.3 // App-2-Home 진행바 바탕(흰색 30%)
     public static let halfTurn: Double = 180           // 접기 화살표 회전 각도
+    public static let chipAvatar: CGFloat = 20         // App-4-History 반려동물 칩의 아바타
+    public static let calendarDay: CGFloat = 32        // App-4-History 날짜 원
+    public static let calendarMark: CGFloat = 16       // App-4-History 날짜의 표시
+    public static let legendDot: CGFloat = 10          // App-4-History 범례의 점
     public static let finishedTop: CGFloat = 52        // H4-AllDone 접힌 줄과 `오늘 약은 끝났어요` 사이
 }
 
