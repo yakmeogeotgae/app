@@ -20,6 +20,7 @@ import app.yakmeogeotgae.core.data.api.ApiClient
 import app.yakmeogeotgae.core.data.api.MockData
 import app.yakmeogeotgae.core.data.auth.LaunchDestination
 import app.yakmeogeotgae.core.domain.time.FamilyCalendar
+import dagger.Lazy
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
@@ -45,11 +46,12 @@ class HistoryFlowTest {
     @get:Rule(order = 1)
     val compose = createEmptyComposeRule()
 
+    // 목과 시계는 액티비티가 `yakScenario`를 읽은 뒤에 만들어야 그 시각을 쓴다. 먼저 만들면 실제 시각이라 21시 뒤에 실패한다(#121).
     @Inject
-    lateinit var api: ApiClient
+    lateinit var api: Lazy<ApiClient>
 
     @Inject
-    lateinit var clock: Clock
+    lateinit var clock: Lazy<Clock>
 
     private var scenario: ActivityScenario<MainActivity>? = null
 
@@ -89,7 +91,7 @@ class HistoryFlowTest {
         scrollTo(hasContentDescription("심장약 0.5정, 콩이, 오후 8:00"))
 
         scenario?.moveToState(Lifecycle.State.CREATED)
-        runTest { api.give(MockData.ID.DOSE_HEART_PM, null) }
+        runTest { api.get().give(MockData.ID.DOSE_HEART_PM, null) }
         scenario?.moveToState(Lifecycle.State.RESUMED)
 
         waitFor(hasContentDescription("오후 8:00, 먹임", substring = true))
@@ -98,7 +100,7 @@ class HistoryFlowTest {
     @Test
     fun `달력을 오른쪽으로 밀면 지난달이고 기록이 없다고 알린다 (#31 AC-6, AC-13)`() {
         openHistory()
-        val lastMonth = YearMonth.from(FamilyCalendar.date(clock.instant())).minusMonths(1)
+        val lastMonth = YearMonth.from(FamilyCalendar.date(clock.get().instant())).minusMonths(1)
 
         compose.onNodeWithTag("HistoryDay1").performTouchInput { swipe(center, center + Offset(SWIPE_PX, 0f)) }
 
