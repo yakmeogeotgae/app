@@ -5,6 +5,14 @@
 
 import SwiftUI
 
+/// 마스코트 바닥 그림자. 크기는 그림 틀에 대한 비율이다(B1, H1-Splash 시안에서 잼, #62)
+public enum ComponentMascot {
+    public static let shadowWidth: CGFloat = 0.6       // 틀 120에 72
+    public static let shadowHeight: CGFloat = 8.0 / 120
+    public static let shadowOffset: CGFloat = 0.375    // 틀 가운데에서 45/120 아래
+    public static let shadow = Color.black.opacity(0.07)
+}
+
 public enum ComponentSize {
     public static let refreshMascot: CGFloat = 32      // 12-motion M10 (영상)
     public static let refreshGap: CGFloat = 56         // 시스템 새로고침이 목록을 내려 둔 자리

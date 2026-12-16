@@ -60,23 +60,6 @@ public enum MascotMood: String, CaseIterable, Sendable {
     case worry   // 알림 꺼짐
 }
 
-/// 마스코트. 코랄 면 위에서는 sticker: true (흰 테두리)
-public struct Mascot: View {
-    public let mood: MascotMood
-    public var size: CGFloat = Size.mascotEmpty
-    public var sticker: Bool = false
-    public init(_ mood: MascotMood, size: CGFloat = Size.mascotEmpty, sticker: Bool = false) {
-        self.mood = mood; self.size = size; self.sticker = sticker
-    }
-    public var body: some View {
-        Image("mascot_\(mood.rawValue)\(sticker ? "_sticker" : "")")
-            .resizable()
-            .scaledToFit()
-            .frame(width: size, height: size)
-            .accessibilityHidden(true)
-    }
-}
-
 public enum PetIcon: String, CaseIterable, Codable, Sendable {
     case dog1, dog2, dog3, dog4, cat1, cat2, cat3, cat4
     public var assetName: String { "pet_\(rawValue)" }

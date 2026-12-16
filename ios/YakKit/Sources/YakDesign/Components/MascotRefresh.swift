@@ -92,7 +92,7 @@ private struct SwayingMascot: View {
     let sways: Bool
 
     var body: some View {
-        let mascot = Mascot(.happy, size: ComponentSize.refreshMascot, sticker: true)
+        let mascot = Mascot(.happy, size: ComponentSize.refreshMascot, sticker: true, shadow: false)
             .accessibilityHidden(true)
         if sways {
             mascot.phaseAnimator([-ComponentMotion.refreshSway, ComponentMotion.refreshSway]) { view, angle in
