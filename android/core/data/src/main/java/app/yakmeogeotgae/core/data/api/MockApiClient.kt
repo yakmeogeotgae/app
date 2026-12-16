@@ -69,7 +69,11 @@ class MockApiClient(
     private var seed: MockData.Seed = MockData.seed(clock.instant(), scenario)
 
     /** 받는 사람마다 마지막으로 잔소리를 받은 시각(NOTI-16). 복용은 콩이네에만 있다. */
-    private val lastNudgeReceivedAt = mutableMapOf<String, Instant>()
+    private val lastNudgeReceivedAt =
+        mutableMapOf<String, Instant>().apply {
+            // C2 시안: 아빠는 4분 전에 받아서 6분이 남았다
+            if (scenario == MockScenario.NUDGE_WAITING) put(MockData.ID.DAD, clock.instant().minusSeconds(240))
+        }
 
     /** 회원별 확인하지 않은 내보내짐 안내(NOTI-6) */
     private val notices = mutableMapOf<String, MutableList<RemovalNotice>>()
@@ -231,12 +235,21 @@ class MockApiClient(
 
     // 잔소리
 
+    override suspend fun nudgeWaits(familyId: String): List<NudgeWait> =
+        mutex.withLock {
+            failIfSimulated()
+            if (familyId != kongine.id) return@withLock emptyList()
+            waits(kongine.members.map { it.id }.filter { it != currentMemberId })
+        }
+
+    /** 한 명이라도 대기 중이면 아무에게도 보내지 않는다(NOTI-16, D-163) */
     override suspend fun nudge(
         doseId: String,
         recipientIds: List<String>,
         message: String,
-    ): NudgeResult =
+    ) {
         mutex.withLock {
+            failIfSimulated()
             val (_, dose) = findDose(doseId)
             val now = clock.instant()
             val memberIds =
@@ -252,16 +265,19 @@ class MockApiClient(
                 throw ApiError.Conflict(ApiConflict.Stale)
             }
 
-            val sentTo = mutableListOf<String>()
-            val waiting = mutableListOf<NudgeWait>()
-            recipientIds.forEach { id ->
-                val seconds = TimeRules.nudgeWaitSeconds(lastNudgeReceivedAt[id], now)
-                if (seconds > 0) waiting += NudgeWait(id, seconds) else sentTo += id
-            }
-            if (sentTo.isEmpty()) throw ApiError.NudgeCooldown(waiting)
-            sentTo.forEach { lastNudgeReceivedAt[it] = now }
-            NudgeResult(sentTo = sentTo, waiting = waiting)
+            val waiting = waits(recipientIds)
+            if (waiting.isNotEmpty()) throw ApiError.NudgeCooldown(waiting)
+            recipientIds.forEach { lastNudgeReceivedAt[it] = now }
         }
+    }
+
+    private fun waits(memberIds: List<String>): List<NudgeWait> {
+        val now = clock.instant()
+        return memberIds.mapNotNull { id ->
+            val seconds = TimeRules.nudgeWaitSeconds(lastNudgeReceivedAt[id], now)
+            if (seconds > 0) NudgeWait(id, seconds) else null
+        }
+    }
 
     // 약
 

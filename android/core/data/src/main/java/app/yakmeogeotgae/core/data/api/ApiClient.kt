@@ -18,16 +18,8 @@ import app.yakmeogeotgae.core.domain.model.Pet
 import app.yakmeogeotgae.core.domain.model.PetSpecies
 import app.yakmeogeotgae.core.domain.model.Prescription
 import app.yakmeogeotgae.core.domain.model.RemovalNotice
-import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.LocalDate
-
-/** 잔소리를 보낸 결과. 일부가 대기 중이면 그 사람은 `waiting`에 있다(NOTI-16). */
-@Serializable
-data class NudgeResult(
-    val sentTo: List<String>,
-    val waiting: List<NudgeWait>,
-)
 
 /**
  * 서버의 API. 구현은 [MockApiClient]이고, 실제 연결 단계에서 `LiveApiClient`를 더한다.
@@ -83,12 +75,15 @@ interface ApiClient {
     /** 내 기록의 취소(DOSE-7) */
     suspend fun cancelRecord(doseId: String): Dose
 
-    /** 잔소리(NOTI-4, NOTI-16) */
+    /** 그 가족에서 지금 잔소리를 받을 수 없는 사람과 남은 초(NOTI-16, 백엔드 #197) */
+    suspend fun nudgeWaits(familyId: String): List<NudgeWait>
+
+    /** 잔소리(NOTI-4). 고른 사람 중 한 명이라도 대기 중이면 [ApiError.NudgeCooldown]이다(NOTI-16, 백엔드 #196) */
     suspend fun nudge(
         doseId: String,
         recipientIds: List<String>,
         message: String,
-    ): NudgeResult
+    )
 
     /** 약 등록(RX-2, RX-10). 같은 이름이면 [ApiError.MedicationNameDuplicated]다(RX-16) */
     suspend fun createMedication(

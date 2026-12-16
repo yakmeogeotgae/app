@@ -155,7 +155,7 @@ private fun TodayList(
             dose = item,
             onTap = { onAction(TodayAction.RowTapped(item.id)) },
             onGive = { onAction(TodayAction.Give(item.id)) },
-            onNudge = {},
+            onNudge = { onAction(TodayAction.OpenNudge(item.id)) },
             effect = state.celebration?.takeIf { it.doseId == item.id }?.let { DoseRowEffect(it.id, it.kind) },
         )
         if (!isLast) Box(Modifier.fillMaxWidth().height(Strokes.card).background(YakTheme.colors.line))

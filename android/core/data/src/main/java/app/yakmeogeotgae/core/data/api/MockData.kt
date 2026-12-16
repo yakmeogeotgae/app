@@ -248,7 +248,7 @@ object MockData {
         ): Pair<String, Instant>? =
             when (scenario) {
                 MockScenario.MISSED -> null
-                MockScenario.DESIGN, MockScenario.CONFLICT_GIVEN, MockScenario.CONFLICT_SKIPPED ->
+                MockScenario.DESIGN, MockScenario.CONFLICT_GIVEN, MockScenario.CONFLICT_SKIPPED, MockScenario.NUDGE_WAITING ->
                     if (hour <
                         19
                     ) {

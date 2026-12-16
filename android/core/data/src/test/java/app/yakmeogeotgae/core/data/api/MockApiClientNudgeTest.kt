@@ -14,42 +14,41 @@ class MockApiClientNudgeTest {
     // 잔소리
 
     @Test
-    fun `나를 뺀 구성원에게 잔소리를 보낸다 (#16 AC-19, NOTI-4)`() =
+    fun `나를 뺀 구성원에게 잔소리를 보내면 그 사람은 10분 대기가 된다 (#30 AC-1, NOTI-4, NOTI-16)`() =
         runTest {
             val api = MockApiClient(clock = DesignTime.fixed())
 
-            val result = api.nudge(ID.DOSE_HEART_PM, listOf(ID.DAD, ID.MOM), "약 주세요")
+            api.nudge(ID.DOSE_HEART_PM, listOf(ID.DAD, ID.MOM), "약 주세요")
 
-            assertEquals(NudgeResult(sentTo = listOf(ID.DAD, ID.MOM), waiting = emptyList()), result)
+            assertEquals(
+                listOf(NudgeWait(ID.MOM, 600), NudgeWait(ID.DAD, 600)),
+                api.nudgeWaits(ID.FAMILY).sortedByDescending { it.memberId },
+            )
         }
 
     @Test
-    fun `10분 안에 받은 사람은 빼고 보내고 남은 초를 알려 준다 (#16 AC-19, NOTI-16)`() =
+    fun `한 명이라도 대기 중이면 아무에게도 보내지 않고 429다 (#30 AC-1, NOTI-16, D-163)`() =
         runTest {
             val clock = MutableClock(DesignTime.at(20, 5))
             val sister = MockApiClient(clock = clock, currentMemberId = ID.SISTER)
             sister.nudge(ID.DOSE_HEART_PM, listOf(ID.DAD), "약 주세요")
             clock.set(DesignTime.at(20, 14, 59))
 
-            val result = sister.nudge(ID.DOSE_EAR_DROP, listOf(ID.DAD, ID.MOM), "약 주세요")
+            expectError(ApiError.NudgeCooldown(listOf(NudgeWait(ID.DAD, 1)))) {
+                sister.nudge(ID.DOSE_EAR_DROP, listOf(ID.DAD, ID.MOM), "약 주세요")
+            }
+            assertEquals(listOf(NudgeWait(ID.DAD, 1)), sister.nudgeWaits(ID.FAMILY))
 
-            assertEquals(NudgeResult(sentTo = listOf(ID.MOM), waiting = listOf(NudgeWait(ID.DAD, 1))), result)
+            clock.set(DesignTime.at(20, 15))
+            sister.nudge(ID.DOSE_EAR_DROP, listOf(ID.DAD, ID.MOM), "약 주세요")
         }
 
     @Test
-    fun `받는 사람이 모두 대기 중이면 429이고 사람마다 남은 초를 준다 (#16 AC-19, NOTI-16)`() =
+    fun `nudgeWaiting은 아빠가 6분 남았다 (#30 AC-2)`() =
         runTest {
-            val clock = MutableClock(DesignTime.at(20, 5))
-            val api = MockApiClient(clock = clock)
-            api.nudge(ID.DOSE_HEART_PM, listOf(ID.DAD, ID.MOM), "약 주세요")
-            clock.set(DesignTime.at(20, 10))
+            val api = MockApiClient(clock = DesignTime.fixed(), scenario = MockScenario.NUDGE_WAITING)
 
-            expectError(ApiError.NudgeCooldown(listOf(NudgeWait(ID.DAD, 300), NudgeWait(ID.MOM, 300)))) {
-                api.nudge(ID.DOSE_HEART_PM, listOf(ID.DAD, ID.MOM), "약 주세요")
-            }
-
-            clock.set(DesignTime.at(20, 15))
-            assertEquals(listOf(ID.DAD), api.nudge(ID.DOSE_HEART_PM, listOf(ID.DAD), "약 주세요").sentTo)
+            assertEquals(listOf(NudgeWait(ID.DAD, 360)), api.nudgeWaits(ID.FAMILY))
         }
 
     @Test
@@ -59,7 +58,7 @@ class MockApiClientNudgeTest {
             expectError(ApiError.Conflict(ApiConflict.Stale)) { before.nudge(ID.DOSE_HEART_PM, listOf(ID.DAD), "약 주세요") }
 
             val onTime = MockApiClient(clock = DesignTime.fixed(DesignTime.at(20, 0)))
-            assertEquals(listOf(ID.DAD), onTime.nudge(ID.DOSE_HEART_PM, listOf(ID.DAD), "약 주세요").sentTo)
+            onTime.nudge(ID.DOSE_HEART_PM, listOf(ID.DAD), "약 주세요")
         }
 
     @Test

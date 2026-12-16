@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,7 @@ import app.yakmeogeotgae.core.designsystem.AppIcons
 import app.yakmeogeotgae.core.designsystem.AppShapes
 import app.yakmeogeotgae.core.designsystem.AppType
 import app.yakmeogeotgae.core.designsystem.ComponentSize
+import app.yakmeogeotgae.core.designsystem.Haptic
 import app.yakmeogeotgae.core.designsystem.PetIcon
 import app.yakmeogeotgae.core.designsystem.Sizes
 import app.yakmeogeotgae.core.designsystem.Space
@@ -56,8 +58,11 @@ import app.yakmeogeotgae.core.designsystem.component.MemberAvatar
 import app.yakmeogeotgae.core.designsystem.component.PetAvatar
 import app.yakmeogeotgae.core.designsystem.component.StatusBadge
 import app.yakmeogeotgae.core.designsystem.component.StatusBadgeKind
+import app.yakmeogeotgae.core.designsystem.rememberHaptic
+import app.yakmeogeotgae.saveFailureContent
+import app.yakmeogeotgae.core.designsystem.R as DesignR
 
-/** 오늘 화면의 시트 셋(R0, R2, 기록 시트)과 다이얼로그. `MainHost`가 탭 바 위에 띄운다. */
+/** 오늘 화면의 시트 넷(R0, R2, 기록 시트, C2)과 다이얼로그. `MainHost`가 탭 바 위에 띄운다. */
 @Composable
 fun DoseSheetHost(
     state: TodayUiState,
@@ -72,7 +77,13 @@ fun DoseSheetHost(
         // 복용 시트는 손잡이 아래가 12다(R0, R2).
         handleSpacing = Space.s12,
     ) {
-        shown?.let { DoseSheetView(it, state.skipReason, state.canConfirmSkip, onAction) }
+        shown?.let { DoseSheetView(it, state.skipReason, state.canConfirmSkip, state.nudge, onAction) }
+    }
+    // M6: 서버가 받은 순간 한 번 울린다. 시트가 바로 닫혀도 울린다.
+    val haptic = rememberHaptic()
+    val sentBefore = remember { state.nudgeSent }
+    LaunchedEffect(state.nudgeSent) {
+        if (state.nudgeSent != null && state.nudgeSent != sentBefore) haptic(Haptic.Light)
     }
     val request = state.dialog
     val content = dialogContent(request, onAction)
@@ -91,7 +102,19 @@ private fun dialogContent(
     val passedMessage = stringResource(R.string.dose_time_passed_message)
     val staleTitle = stringResource(R.string.dose_stale_title)
     val staleMessage = stringResource(R.string.dose_stale_message)
-    val labels = DialogLabels(ok, cancel, passedTitle, passedMessage, staleTitle, staleMessage)
+    val labels =
+        DialogLabels(
+            ok,
+            cancel,
+            passedTitle,
+            passedMessage,
+            staleTitle,
+            staleMessage,
+            saveFailedTitle = stringResource(R.string.save_failed_title),
+            saveFailedMessage = stringResource(R.string.save_failed_message),
+            close = stringResource(DesignR.string.common_close),
+            retry = stringResource(R.string.common_retry),
+        )
     return remember(request?.id) { request?.kind?.content(labels, onAction) }
 }
 
@@ -103,6 +126,10 @@ internal data class DialogLabels(
     val passedMessage: String,
     val staleTitle: String,
     val staleMessage: String,
+    val saveFailedTitle: String,
+    val saveFailedMessage: String,
+    val close: String,
+    val retry: String,
 )
 
 /** 화면에 띄울 다이얼로그 값. 버튼은 [onAction]을 부른다. 동시 기록만 흔들린다(M4). */
@@ -134,6 +161,10 @@ internal fun TodayDialog.content(
         TodayDialog.TimePassed ->
             AppDialogContent(labels.passedTitle, labels.passedMessage, close, icon = AppDialogIcon.Symbol(AppIcons.clock))
         TodayDialog.Stale -> AppDialogContent(labels.staleTitle, labels.staleMessage, close)
+        TodayDialog.NudgeFailed ->
+            saveFailureContent(labels.saveFailedTitle, labels.saveFailedMessage, labels.close, labels.retry) {
+                onAction(TodayAction.RetryNudge)
+            }
     }
 }
 
@@ -142,6 +173,7 @@ private fun ColumnScope.DoseSheetView(
     content: DoseSheetContent,
     skipReason: String,
     canConfirmSkip: Boolean,
+    nudge: NudgeUiState?,
     onAction: (TodayAction) -> Unit,
 ) {
     Column(Modifier.weight(1f, fill = false).testTag("DoseSheet")) {
@@ -151,6 +183,7 @@ private fun ColumnScope.DoseSheetView(
                 FittingScroll { DoseActionRows(body, onAction) }
             }
             is DoseSheetContent.Body.Skip -> SkipForm(body.summary, skipReason, canConfirmSkip, onAction)
+            is DoseSheetContent.Body.Nudge -> nudge?.let { NudgeForm(body.summary, it, onAction) }
             is DoseSheetContent.Body.Record -> {
                 DoseSheetHeader(content, badge = body.isSkip)
                 FittingScroll { DoseRecordSection(body, onAction) }
@@ -161,7 +194,7 @@ private fun ColumnScope.DoseSheetView(
 
 /** 내용의 높이만큼 차지하고, 자리가 모자라면 스크롤한다. */
 @Composable
-private fun ColumnScope.FittingScroll(content: @Composable ColumnScope.() -> Unit) {
+internal fun ColumnScope.FittingScroll(content: @Composable ColumnScope.() -> Unit) {
     val scroll = rememberScrollState()
     // 넘치지 않으면 스크롤을 꺼, 행에서 시작한 끌기가 시트를 닫게 한다(M5).
     val overflows by remember { derivedStateOf { scroll.maxValue > 0 } }
@@ -237,8 +270,7 @@ private fun DoseActionRows(
             note = stringResource(R.string.dose_sheet_nudge_note),
             icon = AppIcons.bell,
             tag = "DoseSheetNudge",
-            // 잔소리 시트는 잔소리 티켓에서 더한다. 그때까지 시트만 닫는다(#22 "안 할 것").
-            onClick = { onAction(TodayAction.CloseSheet) },
+            onClick = { onAction(TodayAction.OpenNudgeFromSheet) },
         )
     }
 }
@@ -386,7 +418,7 @@ private val previewSheet =
 @Composable
 private fun DoseSheetPreview(darkTheme: Boolean) {
     YakTheme(darkTheme = darkTheme) {
-        Column(Modifier.background(YakTheme.colors.sheet).padding(Space.screen)) { DoseSheetView(previewSheet, "", true) {} }
+        Column(Modifier.background(YakTheme.colors.sheet).padding(Space.screen)) { DoseSheetView(previewSheet, "", true, null) {} }
     }
 }
 

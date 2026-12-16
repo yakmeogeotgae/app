@@ -31,6 +31,9 @@ sealed interface TodayDialog {
     /** 예정한 날의 밤 12시가 지남(DOSE-14) */
     data object TimePassed : TodayDialog
 
+    /** 잔소리를 보내지 못함(#30) */
+    data object NudgeFailed : TodayDialog
+
     /** 그사이 바뀜 */
     data object Stale : TodayDialog
 
