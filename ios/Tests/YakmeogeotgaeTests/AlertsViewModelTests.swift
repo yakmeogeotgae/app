@@ -153,6 +153,18 @@ struct AlertsSessionTests {
         #expect(harness.alerts.reloadCount == 0)
     }
 
+    @Test("서버 로그인이 실패하면 로그인하지 못했다고 알린다 [#37 AC-4]")
+    func serverFails() async {
+        let harness = Harness()
+        harness.alerts.sessionExpired()
+        await harness.api.simulateFailure(ApiError.server)
+
+        await harness.logIn()
+
+        #expect(harness.kind == .loginFailed(.kakao))
+        #expect(harness.alerts.reloadCount == 0)
+    }
+
     @Test("저장한 로그인 수단이 없으면 로그인 화면으로 간다 [#37 AC-4]")
     func noProvider() async {
         let harness = Harness()
