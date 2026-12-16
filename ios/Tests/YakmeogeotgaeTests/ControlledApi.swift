@@ -7,6 +7,8 @@ final class ControlledApi: ApiClient {
     private struct State {
         var giveError: (any Error)?
         var cancelError: (any Error)?
+        var skipError: (any Error)?
+        var skipReasons: [String?] = []
         var loadError: (any Error)?
         var giveGate: Gate?
         var loadGate: Gate?
@@ -46,6 +48,14 @@ final class ControlledApi: ApiClient {
 
     func failCancel(with error: (any Error)?) {
         state.withLock { $0.cancelError = error }
+    }
+
+    var skipReasons: [String?] {
+        state.withLock { $0.skipReasons }
+    }
+
+    func failSkip(with error: (any Error)?) {
+        state.withLock { $0.skipError = error }
     }
 
     func failLoad(with error: (any Error)?) {
@@ -128,7 +138,14 @@ final class ControlledApi: ApiClient {
     }
 
     func skip(doseId: String, reason: String?) async throws -> Dose {
-        try await mock.skip(doseId: doseId, reason: reason)
+        let error = state.withLock { state in
+            state.skipReasons.append(reason)
+            return state.skipError
+        }
+        if let error {
+            throw error
+        }
+        return try await mock.skip(doseId: doseId, reason: reason)
     }
 
     func nudge(doseId: String, recipientIds: [String], message: String) async throws -> NudgeResult {

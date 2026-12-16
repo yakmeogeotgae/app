@@ -109,7 +109,9 @@
             StateSample(name: "due", state: .due),
             StateSample(name: "miss", state: .miss),
             StateSample(name: "done", state: .done(memberIcon: .sun, memberName: "누나", timeText: "오후 8:09")),
-            StateSample(name: "skip", state: .skip(reason: "병원에서 쉬래요")),
+            StateSample(name: "skip", state: .skip(
+                memberIcon: .sun, memberName: "누나", timeText: "오후 8:09", reason: "병원에서 쉬래요"
+            )),
             StateSample(name: "closed", state: .closed),
         ]
 

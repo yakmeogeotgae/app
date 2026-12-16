@@ -154,14 +154,11 @@ private struct RowBuilder {
 
     func row(_ dose: Dose) -> DoseRowItem {
         let pet = snapshot.pets.first { $0.id == dose.petId }
-        let medication = snapshot.medications.first { $0.id == dose.medicationId }
         return DoseRowItem(
             id: dose.id,
             petIcon: pet.flatMap { PetIcon(rawValue: $0.icon) } ?? .dog1,
             petName: pet?.name ?? "",
-            medicineName: medication.map {
-                TodayText.doseTitle(medication: $0.name, amount: dose.amount, unit: $0.unit)
-            } ?? "",
+            medicineName: snapshot.doseTitle(dose),
             timeText: KoreanTime.time(dose.scheduledAt),
             state: state(dose)
         )
@@ -169,17 +166,19 @@ private struct RowBuilder {
 
     private func state(_ dose: Dose) -> DoseRowState {
         if let record = dose.activeRecord {
+            let recorder = snapshot.recorder(record)
             switch record.kind {
             case .skipped:
-                return .skip(reason: record.skipReason)
+                return .skip(
+                    memberIcon: recorder.icon,
+                    memberName: recorder.name,
+                    timeText: KoreanTime.time(record.recordedAt),
+                    reason: record.skipReason
+                )
             case .given:
-                // 가족에 없거나 닉네임을 지운 회원은 탈퇴한 회원이다(MEM-15).
-                let member = snapshot.members.first { $0.id == record.memberId }
-                let nickname = member?.nickname
                 return .done(
-                    memberIcon: nickname == nil ? nil : member?.icon.flatMap(MemberIcon.init(rawValue:)),
-                    memberName: nickname.map { TodayText.memberName($0, isMe: record.memberId == snapshot.meId) }
-                        ?? TodayText.withdrawnMember,
+                    memberIcon: recorder.icon,
+                    memberName: recorder.name,
                     timeText: KoreanTime.time(record.givenAt ?? record.recordedAt)
                 )
             }

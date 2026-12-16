@@ -113,7 +113,7 @@
             AppToastItem(icon: .copy, message: "초대 코드를 복사했어요"),
             AppToastItem(icon: .check, message: "콩이 심장약을 먹였어요. 가족에게 알렸어요", action: AppToastAction(title: "되돌리기") {}),
             AppToastItem(icon: .check, message: "오후 7:00 약을 늦게 기록했어요"),
-            AppToastItem(icon: .skip, message: "건너뛰었어요. 가족에게 알렸어요"),
+            AppToastItem(icon: .skip, message: "건너뛰었어요"),
             AppToastItem(icon: .undo, message: "기록을 취소했어요"),
             AppToastItem(icon: .send, message: "누나, 엄마에게 잔소리를 보냈어요"),
             AppToastItem(icon: .hourglass, message: "엄마에게 보냈어요. 아빠는 6분 뒤에 보낼 수 있어요"),

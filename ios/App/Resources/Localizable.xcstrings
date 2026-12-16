@@ -100,6 +100,281 @@
         }
       }
     },
+    "dose_cancel_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기록 취소"
+          }
+        }
+      }
+    },
+    "dose_cancel_message %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@) 기록을 지워요."
+          }
+        }
+      }
+    },
+    "dose_cancel_missed_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예정 시각에서 1시간이 지났어요. 취소한 뒤 밤 12시 전까지는 다시 기록하거나 건너뛸 수 있어요."
+          }
+        }
+      }
+    },
+    "dose_cancel_missed_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "취소하면 놓침이 돼요"
+          }
+        }
+      }
+    },
+    "dose_cancel_skip_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "건너뛰기 취소"
+          }
+        }
+      }
+    },
+    "dose_cancel_skip_message %@ %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@)%3$@ 다시 먹일 약으로 돌려요."
+          }
+        }
+      }
+    },
+    "dose_cancel_skip_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "건너뛰기를 취소할까요?"
+          }
+        }
+      }
+    },
+    "dose_cancel_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기록을 취소할까요?"
+          }
+        }
+      }
+    },
+    "dose_conflict_given_message %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@에 먹였다고 남겼어요. 두 번 먹이지 않게 확인해 주세요."
+          }
+        }
+      }
+    },
+    "dose_conflict_given_title %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 %@ 기록했어요"
+          }
+        }
+      }
+    },
+    "dose_conflict_skipped_message %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먹였다면 %@에게 건너뛰기를 취소해 달라고 해 주세요."
+          }
+        }
+      }
+    },
+    "dose_conflict_skipped_title %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 %@ 건너뛰었어요"
+          }
+        }
+      }
+    },
+    "dose_sheet_give" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먹였어요"
+          }
+        }
+      }
+    },
+    "dose_sheet_give_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "누른 시각으로 기록해요"
+          }
+        }
+      }
+    },
+    "dose_sheet_missed %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 놓침"
+          }
+        }
+      }
+    },
+    "dose_sheet_nudge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "잔소리하기"
+          }
+        }
+      }
+    },
+    "dose_sheet_nudge_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가족에게 챙겨 달라고 알려요"
+          }
+        }
+      }
+    },
+    "dose_sheet_skip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "건너뛰기"
+          }
+        }
+      }
+    },
+    "dose_sheet_skip_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부러 먹이지 않을 때"
+          }
+        }
+      }
+    },
+    "dose_sheet_subtitle %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "dose_sheet_wait %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@부터 기록할 수 있어요"
+          }
+        }
+      }
+    },
+    "dose_stale_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그사이 다른 가족이 이 약을 바꿨어요. 바뀐 내용을 확인해 주세요."
+          }
+        }
+      }
+    },
+    "dose_stale_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면을 새로 불러왔어요"
+          }
+        }
+      }
+    },
+    "dose_time_passed_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "어제 약은 밤 12시까지만 기록할 수 있어요. 화면을 새로 불러올게요."
+          }
+        }
+      }
+    },
+    "dose_time_passed_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기록할 수 있는 시간이 지났어요"
+          }
+        }
+      }
+    },
     "error_forbidden_toast" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1409,6 +1684,28 @@
         }
       }
     },
+    "record_sheet_cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기록 취소하기"
+          }
+        }
+      }
+    },
+    "record_sheet_others %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기록을 남긴 %@만 취소할 수 있어요"
+          }
+        }
+      }
+    },
     "save_failed_message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1680,6 +1977,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "가족에게 보일\n이름과 아이콘을 정해요"
+          }
+        }
+      }
+    },
+    "skip_reason_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사유 (선택)"
+          }
+        }
+      }
+    },
+    "skip_reason_out" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "약이 떨어졌어요"
+          }
+        }
+      }
+    },
+    "skip_reason_rest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "병원에서 쉬래요"
+          }
+        }
+      }
+    },
+    "skip_reason_vomit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "토해서 못 먹였어요"
+          }
+        }
+      }
+    },
+    "skip_sheet_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "건너뛰기"
+          }
+        }
+      }
+    },
+    "skip_sheet_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "건너뛰면 놓침으로 보지 않아요."
+          }
+        }
+      }
+    },
+    "skip_sheet_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 약을 건너뛸까요?"
           }
         }
       }
@@ -2054,6 +2428,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "인터넷 연결을 확인해 주세요"
+          }
+        }
+      }
+    },
+    "today_skipped_toast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "건너뛰었어요"
           }
         }
       }

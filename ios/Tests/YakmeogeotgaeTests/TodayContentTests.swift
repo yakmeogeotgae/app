@@ -319,7 +319,9 @@ struct TodayContentSkipTests {
         let content = TodayContent(snapshot: snapshot, now: now)
 
         let rows = (content.groups + (content.fold?.groups ?? [])).flatMap(\.rows)
-        #expect(rows.first { $0.id == ID.doseHeartPM }?.state == .skip(reason: "병원에서 쉬래요"))
+        #expect(rows.first { $0.id == ID.doseHeartPM }?.state == .skip(
+            memberIcon: .cloud, memberName: "태풍 (나)", timeText: "오후 8:10", reason: "병원에서 쉬래요"
+        ))
         #expect(content.header.countText == "오늘 4/6")
     }
 }
