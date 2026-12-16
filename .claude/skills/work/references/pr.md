@@ -23,7 +23,7 @@
    ```
    명령은 하나씩 실행한다. 같지 않으면 고칠 때까지 다음으로 가지 않는다.
 3. **최신 main 반영:** `git fetch origin` 뒤 `git rebase origin/main`. 바뀐 것이 있으면 `scripts/check.sh`를 다시 실행한다.
-4. **iOS 스크린샷 남기기 (iOS 화면 티켓만):** `.review/shots/ios-*.png`를 `docs/shots/ios/`로 복사해 커밋한다(`docs: #번호 iOS 스크린샷`). Android 티켓의 디자인 리뷰가 견준다.
+4. **iOS 스크린샷 남기기 (찍은 것이 있을 때만):** `.review/shots/ios-*.png`를 `docs/shots/ios/`로 복사해 커밋한다(`docs: #번호 iOS 스크린샷`). Android 티켓의 디자인 리뷰가 견준다.
 5. **일지:** `journal` 스킬로 쓰고 커밋한다.
 6. **push:** `git push -u origin <작업 브랜치>`
 7. **PR 생성:** 아래 "PR 본문". `gh pr create --title ... --body-file ... --label <종류> --label <플랫폼> --assignee @me`. 라벨이 없으면 먼저 만든다.
@@ -32,14 +32,14 @@
 `.github/pull_request_template.md`를 채운다. 사람은 PR 본문으로 결과를 읽는다. 쉬운 말로 쓴다.
 - **사용자가 보는 변화**: 무엇이 생겼는지 두세 줄
 - **AI가 정한 것**: spec의 "AI가 정한 것"과 리뷰 반박 근거
-- **리뷰 결과**: 리뷰어별 P1~P3 건수와 처리, 수용 기준 판정 표
+- **리뷰 결과**: P1, P2 건수와 처리
 - **스크린샷**: 화면 티켓이면 `docs/shots/` 또는 PR에 올린 이미지 (시안과 나란히)
 - **버린 변경**: `.review/dropped.md`의 줄
 - 체크리스트는 실제로 확인한 것만 체크한다.
 
 ## CI와 병합
 1. `gh pr checks <번호> --watch --interval 30`으로 기다린다(최대 40분).
-2. **실패하면:** `gh run view <run> --log-failed`에서 실패한 부분만 읽고 로컬에서 고친다. 새 커밋으로 push한다(history를 다시 쓰지 않는다). 코드가 바뀌었으면 바뀐 부분을 그 리뷰어에게 추가 리뷰받고 `.review/approval-2.md`를 갱신한다. 같은 실패가 3번이면 멈춘다.
+2. **실패하면:** `gh run view <run> --log-failed`에서 실패한 부분만 읽고 로컬에서 고친다. 새 커밋으로 push한다(history를 다시 쓰지 않는다). 같은 실패가 3번이면 멈춘다.
 3. **main이 앞서 가면:** `git fetch origin && git merge origin/main` 뒤 검사를 다시 돌리고 push한다.
 4. **모두 통과하면:** `gh pr merge <번호> --squash --delete-branch`. `--admin`은 쓰지 않는다.
 5. 병합을 확인한다: `gh pr view <번호> --json state,mergedAt`
@@ -50,5 +50,5 @@
 | 상황 | 행동 |
 |---|---|
 | 충돌 | 해결하고 검사를 다시 실행. 일지만 충돌하면 양쪽 내용을 남김 |
-| PR을 만든 뒤 코드가 바뀜 | 새 커밋. 바뀐 부분 추가 리뷰 |
+| PR을 만든 뒤 코드가 바뀜 | 새 커밋 |
 | 브랜치 보호 때문에 병합이 거절됨 | 이유를 읽고 고침. 우회하지 않음 |
