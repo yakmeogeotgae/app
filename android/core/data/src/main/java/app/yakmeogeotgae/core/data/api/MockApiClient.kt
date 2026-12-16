@@ -6,6 +6,7 @@ import app.yakmeogeotgae.core.domain.TimeRules
 import app.yakmeogeotgae.core.domain.auth.AuthTokens
 import app.yakmeogeotgae.core.domain.auth.SignupRequest
 import app.yakmeogeotgae.core.domain.auth.SocialProvider
+import app.yakmeogeotgae.core.domain.medication.MedicationRules
 import app.yakmeogeotgae.core.domain.member.NicknameRules
 import app.yakmeogeotgae.core.domain.member.ProfileIcons
 import app.yakmeogeotgae.core.domain.model.BannedMember
@@ -13,6 +14,7 @@ import app.yakmeogeotgae.core.domain.model.Dose
 import app.yakmeogeotgae.core.domain.model.DoseRecord
 import app.yakmeogeotgae.core.domain.model.DoseRecordKind
 import app.yakmeogeotgae.core.domain.model.DoseStatus
+import app.yakmeogeotgae.core.domain.model.DoseUnit
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.model.FamilyMember
 import app.yakmeogeotgae.core.domain.model.Invite
@@ -258,13 +260,67 @@ class MockApiClient(
 
     // 약
 
+    override suspend fun createMedication(
+        familyId: String,
+        name: String,
+        unit: DoseUnit,
+        memo: String?,
+    ): Medication =
+        mutex.withLock {
+            failIfSimulated()
+            requireMember(familyId)
+            val normalized = validatedMedicationName(name, memo, familyId, excluding = null)
+            val medication = Medication(newId("medication"), familyId, normalized, unit, memo)
+            seed = seed.copy(medications = seed.medications + medication)
+            medication
+        }
+
+    override suspend fun updateMedication(
+        medicationId: String,
+        name: String,
+        unit: DoseUnit,
+        memo: String?,
+    ): Medication =
+        mutex.withLock {
+            failIfSimulated()
+            val old = seed.medications.firstOrNull { it.id == medicationId } ?: throw ApiError.NotFound
+            requireMember(old.familyId)
+            val normalized = validatedMedicationName(name, memo, old.familyId, excluding = medicationId)
+            if (isPrescribed(medicationId) && (normalized != old.name || unit != old.unit)) {
+                throw ApiError.Conflict(ApiConflict.Stale)
+            }
+            val medication = old.copy(name = normalized, unit = unit, memo = memo)
+            seed = seed.copy(medications = seed.medications.map { if (it.id == medicationId) medication else it })
+            medication
+        }
+
     override suspend fun deleteMedication(medicationId: String) {
         mutex.withLock {
-            if (seed.medications.none { it.id == medicationId }) throw ApiError.NotFound
-            if (currentMemberId != kongine.leaderId) throw ApiError.Forbidden
-            if (seed.prescriptions.any { it.medicationId == medicationId }) throw ApiError.Conflict(ApiConflict.Stale)
+            failIfSimulated()
+            val medication = seed.medications.firstOrNull { it.id == medicationId } ?: throw ApiError.NotFound
+            requireLeader(medication.familyId)
+            if (isPrescribed(medicationId)) throw ApiError.Conflict(ApiConflict.Stale)
             seed = seed.copy(medications = seed.medications.filterNot { it.id == medicationId })
         }
+    }
+
+    private fun isPrescribed(medicationId: String): Boolean = seed.prescriptions.any { it.medicationId == medicationId }
+
+    /** 이름과 메모의 규칙(RX-10, RX-16). 줄인 이름을 돌려준다. */
+    private fun validatedMedicationName(
+        name: String,
+        memo: String?,
+        familyId: String,
+        excluding: String?,
+    ): String {
+        if (MedicationRules.validateName(name) != null || !MedicationRules.isValidMemo(memo.orEmpty())) throw ApiError.BadRequest
+        val normalized = MedicationRules.normalize(name)
+        val duplicated =
+            seed.medications.any {
+                it.familyId == familyId && it.id != excluding && MedicationRules.isSameName(it.name, normalized)
+            }
+        if (duplicated) throw ApiError.MedicationNameDuplicated
+        return normalized
     }
 
     // 가족과 반려동물

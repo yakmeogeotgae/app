@@ -56,6 +56,7 @@ object MockData {
         const val EAR_DROP = "med-ear-drop"
         const val APOQUEL = "med-apoquel"
 
+        const val RX_HEART_ENDED = "rx-heart-ended"
         const val RX_HEART = "rx-heart-kongi"
         const val RX_JOINT = "rx-joint-kongi"
         const val RX_KIDNEY = "rx-kidney-kongi"
@@ -156,7 +157,7 @@ object MockData {
             )
         val medications =
             listOf(
-                Medication(ID.HEART, ID.FAMILY, name = "심장약", unit = DoseUnit.TABLET, memo = null),
+                Medication(ID.HEART, ID.FAMILY, name = "심장약", unit = DoseUnit.TABLET, memo = "밥 먹고 30분 뒤에 먹여요"),
                 Medication(ID.JOINT, ID.FAMILY, name = "관절 영양제", unit = DoseUnit.PIECE, memo = null),
                 Medication(ID.KIDNEY, ID.FAMILY, name = "신장 영양제", unit = DoseUnit.ML, memo = null),
                 Medication(ID.EYE_DROP, ID.FAMILY, name = "눈약", unit = DoseUnit.DROP, memo = null),
@@ -191,6 +192,20 @@ object MockData {
                 RepeatRule.EveryNDays(2),
                 listOf(time(19, 3.0)),
                 endDate = today.plusDays(6),
+            )
+
+        // D2-MedDetail의 끝난 처방. 올해의 10월 1일부터 14일까지다
+        val pastEnd = LocalDate.of(today.year, 10, 14)
+        val rxHeartEnded =
+            Prescription(
+                ID.RX_HEART_ENDED,
+                ID.BORI,
+                ID.HEART,
+                RepeatRule.Daily,
+                listOf(time(9, 1.0)),
+                startDate = LocalDate.of(today.year, 10, 1),
+                endDate = pastEnd,
+                endedAt = FamilyCalendar.instant(pastEnd.plusDays(1), LocalTime.MIDNIGHT),
             )
 
         fun dose(
@@ -300,7 +315,7 @@ object MockData {
                     medications
                 },
             prescriptions =
-                listOf(rxHeart, rxJoint, rxKidney, rxEyeDrop, rxEarDrop) + if (isLateNight) listOf(thyroid) else emptyList(),
+                listOf(rxHeart, rxJoint, rxKidney, rxEyeDrop, rxEarDrop, rxHeartEnded) + if (isLateNight) listOf(thyroid) else emptyList(),
             doses = doses,
             invites =
                 mapOf(

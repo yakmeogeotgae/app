@@ -46,6 +46,7 @@ fun ChoiceChip(
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = YakTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -57,6 +58,7 @@ fun ChoiceChip(
                 .pressScale(interactionSource)
                 .selectable(
                     selected = isSelected,
+                    enabled = enabled,
                     interactionSource = interactionSource,
                     indication = null,
                     role = Role.RadioButton,
