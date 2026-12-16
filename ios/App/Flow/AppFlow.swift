@@ -68,6 +68,7 @@ final class AppFlow {
                 signupDraft: draft,
                 session: session
             )
+        case .medications, .addMedication, .medicationDetail: self.init(phase: .main, session: session)
         case .familyStart: self.init(phase: .familyStart, session: session)
         case .familyName:
             self.init(phase: .familyStart, session: session)

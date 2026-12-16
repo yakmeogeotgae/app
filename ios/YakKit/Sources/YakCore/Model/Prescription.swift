@@ -41,4 +41,9 @@ public struct Prescription: Sendable, Codable, Equatable, Hashable, Identifiable
         self.endDate = endDate
         self.endedAt = endedAt
     }
+
+    /// 종료하지 않았고, 끝나는 날이 없거나 오늘(가족 시간대)이나 그 뒤다(RX-6, RX-13).
+    public func isOngoing(on today: LocalDate) -> Bool {
+        endedAt == nil && (endDate.map { $0 >= today } ?? true)
+    }
 }
