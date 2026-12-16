@@ -18,6 +18,7 @@ struct FamilyScreen: View {
     let onSettings: () -> Void
     @Environment(ToastCenter.self) private var toastCenter
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if DEBUG
         @State private var isGalleryPresented = false
         @Environment(\.situationRunner) private var situationRunner
@@ -53,7 +54,8 @@ struct FamilyScreen: View {
             )
             switch viewModel.loadState {
             case .loading:
-                Spacer()
+                SkeletonList()
+                    .transition(.opacity)
             case .failed:
                 FullScreenError(
                     title: String(localized: "load_failed_title"),
@@ -70,8 +72,13 @@ struct FamilyScreen: View {
                     onStarPets: onStarPets,
                     onRename: onRename
                 )
+                .transition(.opacity)
             }
         }
+        .animation(
+            Motion.resolve(Motion.enter(ComponentMotion.contentFade), reduceMotion: reduceMotion),
+            value: viewModel.loadState
+        )
         .background(AppColor.page)
         .toolbar(.hidden, for: .navigationBar)
         .task(id: reloadKey) { await viewModel.load() }
@@ -217,6 +224,7 @@ private struct FamilyContent: View {
             .padding(.horizontal, Space.screen)
             .padding(.bottom, Space.s28)
         }
+        .mascotRefreshable { await viewModel.load() }
     }
 }
 

@@ -103,7 +103,7 @@ public struct TodayHeader: View {
                     .appFont(AppFont.timeHeader)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(countText)
-                        .contentTransition(.numericText())
+                        .contentTransition(MotionRule.moves(reduceMotion: reduceMotion) ? .numericText() : .opacity)
                         .animation(
                             Motion.resolve(Motion.enter(Motion.progress), reduceMotion: reduceMotion),
                             value: countText

@@ -11,6 +11,7 @@ struct TodayScreen: View {
     var onAddMedication: () -> Void = {}
     var onRegisterPet: () -> Void = {}
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// 뷰모델(가족)과 앱 상태가 바뀌면 화면의 작업을 다시 시작한다
     private struct RunKey: Equatable {
@@ -22,8 +23,8 @@ struct TodayScreen: View {
         Group {
             switch viewModel.phase {
             case .loading:
-                AppColor.page
-                    .ignoresSafeArea()
+                TodayLoading(familyName: viewModel.family.name, onFamilyTap: onFamilyTap)
+                    .transition(.opacity)
             case .failed:
                 FullScreenError(
                     title: TodayText.errorTitle,
@@ -45,13 +46,20 @@ struct TodayScreen: View {
                         onRowTap: viewModel.rowTapped,
                         onNudge: viewModel.openNudge,
                         onAddMedication: onAddMedication,
-                        onRegisterPet: onRegisterPet
+                        onRegisterPet: onRegisterPet,
+                        onRefresh: { await viewModel.load() }
                     )
+                    .transition(.opacity)
                     // 가족을 바꾸면 접힌 줄의 펼침 같은 화면 상태를 처음으로 돌린다(spec "AI가 정한 것").
                     .id(viewModel.family.id)
                 }
             }
         }
+        // M11: 뼈대에서 내용으로 0.25초 페이드
+        .animation(
+            Motion.resolve(Motion.enter(ComponentMotion.contentFade), reduceMotion: reduceMotion),
+            value: viewModel.phase
+        )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("TodayScreen")
         // 가족을 바꾸면 새 뷰모델이 오고, 앱이 앞으로 오면 다시 불러온다. 앞의 작업은 취소된다(AC-22, AC-23, AC-28).
@@ -98,6 +106,29 @@ enum TodayToasts {
     }
 }
 
+/// 처음 불러오는 화면(M11). 머리 영역은 가족 이름만 두고 아래에 뼈대를 보인다.
+private struct TodayLoading: View {
+    let familyName: String
+    let onFamilyTap: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            TodayHeader(
+                familyName: familyName,
+                dateText: " ",
+                countText: " ",
+                statusText: " ",
+                progress: 0,
+                mood: .happy,
+                familyHint: String(localized: "family_switch_open_hint"),
+                onFamilyTap: onFamilyTap
+            )
+            SkeletonList()
+        }
+        .background(AppColor.page)
+    }
+}
+
 /// 불러온 뒤의 화면. 머리 영역은 그대로 두고 아래 목록이 스크롤된다.
 private struct TodayLoaded: View {
     let familyName: String
@@ -109,6 +140,7 @@ private struct TodayLoaded: View {
     let onNudge: (String) -> Void
     let onAddMedication: () -> Void
     let onRegisterPet: () -> Void
+    let onRefresh: @MainActor () async -> Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -138,7 +170,7 @@ private struct TodayLoaded: View {
                 // 놓침 배너가 높이를 펼치며 나오고(M8), 다 챙긴 묶음이 접힌 줄로 모인다(M7).
                 .animation(Motion.resolve(Motion.enter(Motion.normal), reduceMotion: reduceMotion), value: content)
             }
-            .scrollBounceBehavior(.basedOnSize)
+            .mascotRefreshable(onRefresh)
         }
         .background(AppColor.page)
     }
@@ -161,7 +193,12 @@ private struct TodayList: View {
                 InfoBanner(banner, kind: .miss, icon: .warn)
                     .padding(.bottom, Space.s8)
                     // M8: 위에서 높이를 펼치며 나온다. 동작 줄이기면 페이드만 한다(AC-21, AC-22).
-                    .transition(BannerEntrance.of(reduceMotion: reduceMotion).transition)
+                    .transition(.asymmetric(
+                        insertion: BannerEntrance.of(reduceMotion: reduceMotion).transition,
+                        // 접힐 때는 0.2초(12-motion "배너")
+                        removal: BannerEntrance.of(reduceMotion: reduceMotion).transition
+                            .animation(Motion.resolve(Motion.exit(Motion.fast), reduceMotion: reduceMotion))
+                    ))
                     .accessibilityIdentifier("TodayMissedBanner")
             }
             if let fold = content.fold {

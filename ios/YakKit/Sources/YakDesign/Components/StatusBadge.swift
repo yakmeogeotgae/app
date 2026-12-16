@@ -34,6 +34,7 @@ public struct StatusBadge: View {
     private let text: String
     private let kind: StatusBadgeKind
     private let icon: AppIcon?
+    @Environment(\.badgeCheckProgress) private var checkProgress
 
     public init(_ text: String, kind: StatusBadgeKind, icon: AppIcon? = nil) {
         self.text = text
@@ -45,6 +46,8 @@ public struct StatusBadge: View {
         HStack(spacing: Space.s4) {
             if let icon {
                 icon.image(size: ComponentSize.badgeIcon)
+                    // M1 ③: 왼쪽부터 드러내 체크 선을 긋는 것처럼 보인다
+                    .mask(alignment: .leading) { Rectangle().scaleEffect(x: checkProgress, anchor: .leading) }
                     .accessibilityHidden(true)
             }
             Text(text)
@@ -54,6 +57,11 @@ public struct StatusBadge: View {
         .padding(ComponentInset.badge)
         .background(kind.background, in: Capsule())
     }
+}
+
+extension EnvironmentValues {
+    /// 배지 아이콘이 드러난 정도(0~1). 방금 기록한 줄만 0에서 1로 바꾼다
+    @Entry var badgeCheckProgress: CGFloat = 1
 }
 
 #Preview("화이트") {

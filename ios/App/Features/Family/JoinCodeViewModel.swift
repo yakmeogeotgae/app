@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import YakCore
+import YakDesign
 
 /// B2-JoinCode. 6자리를 다 넣으면 바로 코드의 가족을 확인한다(FAM-11, FAM-13, FAM-14, FAM-21).
 @Observable
@@ -31,6 +32,8 @@ final class JoinCodeViewModel {
     @ObservationIgnored private let onFound: @MainActor (InviteCheck, String) -> Void
     @ObservationIgnored private let onEnter: @MainActor (Family) -> Void
     @ObservationIgnored private var lastCode = ""
+    @ObservationIgnored private let hold: @Sendable (Duration) async throws -> Void
+    @ObservationIgnored private(set) var clearTask: Task<Void, Never>?
     @ObservationIgnored private(set) var checkTask: Task<Void, Never>?
     @ObservationIgnored private(set) var lockTask: Task<Void, Never>?
 
@@ -40,13 +43,15 @@ final class JoinCodeViewModel {
         clock: AppClock,
         tick: @escaping @Sendable () async throws -> Void,
         onFound: @escaping @MainActor (InviteCheck, String) -> Void,
-        onEnter: @escaping @MainActor (Family) -> Void
+        onEnter: @escaping @MainActor (Family) -> Void,
+        hold: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.family = family
         self.clock = clock
         self.tick = tick
         self.onFound = onFound
         self.onEnter = onEnter
+        self.hold = hold
     }
 
     var isLocked: Bool {
@@ -81,6 +86,7 @@ final class JoinCodeViewModel {
         guard !isChecking, !isLocked, code.count == 6 else { return }
         isChecking = true
         lastCode = code
+        clearTask?.cancel()
         checkTask = Task { [weak self] in
             await self?.performCheck(code)
         }
@@ -120,6 +126,22 @@ final class JoinCodeViewModel {
     func cancel() {
         checkTask?.cancel()
         lockTask?.cancel()
+        clearTask?.cancel()
+    }
+
+    /// 틀린 코드를 0.6초 보인 뒤 비운다(12-motion M12). 그 전에 글자를 고치면 오류가 사라지고 비우지 않는다.
+    private func reject(_ rejection: JoinRejection, code submitted: String) {
+        error = rejection
+        let hold = hold
+        clearTask = Task { [weak self] in
+            do {
+                try await hold(.seconds(ComponentMotion.codeErrorHold))
+            } catch {
+                return
+            }
+            guard let self, error != nil, code == submitted else { return }
+            code = ""
+        }
     }
 
     private func performCheck(_ code: String) async {
@@ -135,9 +157,9 @@ final class JoinCodeViewModel {
             case let .alreadyJoined(joined):
                 alreadyJoined = joined
             case .invalidCode:
-                apply(.invalidCode)
+                reject(.invalidCode, code: code)
             case .banned:
-                apply(.banned)
+                reject(.banned, code: code)
             case let .limited(until):
                 apply(.limited(until: until))
             }

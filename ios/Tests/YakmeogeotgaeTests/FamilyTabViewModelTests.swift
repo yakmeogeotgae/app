@@ -92,11 +92,11 @@ struct FamilyTabViewModelTests {
         await api.simulateFailure(ApiError.server)
         let viewModel = makeViewModel(api: api)
 
-        await viewModel.load()
+        #expect(await viewModel.load() == false)
         #expect(viewModel.loadState == .failed)
 
         await api.simulateFailure(nil)
-        await viewModel.load()
+        #expect(await viewModel.load())
         #expect(viewModel.loadState == .loaded)
     }
 
