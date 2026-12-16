@@ -95,6 +95,7 @@ object SheetDrag {
 fun AppSheet(
     isPresented: Boolean,
     onDismiss: () -> Unit,
+    handleSpacing: Dp = Space.s20,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduceMotion = rememberReduceMotion()
@@ -124,7 +125,7 @@ fun AppSheet(
             exit = entrance.exit(),
             modifier = Modifier.align(Alignment.BottomCenter).statusBarsPadding(),
         ) {
-            SheetPanel(onDismiss = { dismiss() }, content = content)
+            SheetPanel(onDismiss = { dismiss() }, handleSpacing = handleSpacing, content = content)
         }
     }
 }
@@ -132,6 +133,7 @@ fun AppSheet(
 @Composable
 private fun SheetPanel(
     onDismiss: () -> Unit,
+    handleSpacing: Dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = YakTheme.colors
@@ -189,7 +191,7 @@ private fun SheetPanel(
     ) {
         Box(
             Modifier
-                .padding(bottom = Space.s20)
+                .padding(bottom = handleSpacing)
                 .size(Sizes.sheetHandle)
                 .background(colors.line, CircleShape)
                 .align(Alignment.CenterHorizontally)

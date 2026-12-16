@@ -12,9 +12,6 @@ import app.yakmeogeotgae.core.domain.model.DoseRecordKind
 import app.yakmeogeotgae.core.domain.time.KoreanTime
 import java.time.Instant
 
-/** 어느 시트를 열었는지 */
-enum class DoseSheetKind { ACTIONS, SKIP, RECORD }
-
 /** 복용 시트(R0), 건너뛰기 시트(R2), 기록 시트에 그릴 값. 시간 판정은 `TimeRules`가 한다. iOS `DoseSheetContent`와 같다. */
 @Immutable
 data class DoseSheetContent(
@@ -25,6 +22,9 @@ data class DoseSheetContent(
     val isMissed: Boolean,
     val body: Body,
 ) {
+    /** 어느 시트를 열었는지 */
+    enum class Kind { ACTIONS, SKIP, RECORD }
+
     sealed interface Body {
         data class Actions(
             val give: Give,
@@ -40,6 +40,8 @@ data class DoseSheetContent(
         data class Record(
             val isSkip: Boolean,
             val recorderIcon: MemberIcon?,
+            val recorderName: String,
+            val timeText: String,
             /** `태풍 (나) · 오후 8:10` */
             val recorderLine: String,
             val reason: String?,
@@ -63,7 +65,7 @@ data class DoseSheetContent(
     companion object {
         /** 그 복용이 없거나 시트의 종류가 지금 기록 여부와 맞지 않으면 null이다. 뷰모델이 시트를 닫는다. */
         fun of(
-            kind: DoseSheetKind,
+            kind: Kind,
             doseId: String,
             snapshot: TodaySnapshot,
             now: Instant,
@@ -71,7 +73,7 @@ data class DoseSheetContent(
         ): DoseSheetContent? {
             val dose = (snapshot.doses + snapshot.tomorrowDoses).firstOrNull { it.id == doseId } ?: return null
             val record = dose.activeRecord
-            if ((record != null) != (kind == DoseSheetKind.RECORD)) return null
+            if ((record != null) != (kind == Kind.RECORD)) return null
             val pet = snapshot.pets.firstOrNull { it.id == dose.petId }
             val time = KoreanTime.time(dose.scheduledAt)
             val timing = TimeRules.rowTiming(dose.scheduledAt, now)
@@ -80,7 +82,7 @@ data class DoseSheetContent(
             val body =
                 when {
                     record != null -> recordBody(dose, record, snapshot, now, text)
-                    kind == DoseSheetKind.SKIP -> Body.Skip(text.skipSummary(snapshot.petDoseName(dose, text), time))
+                    kind == Kind.SKIP -> Body.Skip(text.skipSummary(snapshot.petDoseName(dose, text), time))
                     else ->
                         Body.Actions(
                             give =
@@ -117,6 +119,8 @@ data class DoseSheetContent(
             return Body.Record(
                 isSkip = record.kind == DoseRecordKind.SKIPPED,
                 recorderIcon = recorder.icon,
+                recorderName = recorder.name,
+                timeText = recordTime,
                 recorderLine = text.sheetSubtitle(recorder.name, recordTime),
                 reason = record.skipReason,
                 canCancel = TimeRules.canCancel(dose.scheduledAt, now, isRecorder = isMine),

@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,7 +66,12 @@ fun DoseSheetHost(
     // 닫히는 동안에도 마지막 내용을 그린다.
     var shown by remember { mutableStateOf(state.sheet) }
     if (state.sheet != null) shown = state.sheet
-    AppSheet(isPresented = state.sheet != null, onDismiss = { onAction(TodayAction.CloseSheet) }) {
+    AppSheet(
+        isPresented = state.sheet != null,
+        onDismiss = { onAction(TodayAction.CloseSheet) },
+        // 복용 시트는 손잡이 아래가 12다(R0, R2).
+        handleSpacing = Space.s12,
+    ) {
         shown?.let { DoseSheetView(it, state.skipReason, state.canConfirmSkip, onAction) }
     }
     val request = state.dialog
@@ -85,33 +91,49 @@ private fun dialogContent(
     val passedMessage = stringResource(R.string.dose_time_passed_message)
     val staleTitle = stringResource(R.string.dose_stale_title)
     val staleMessage = stringResource(R.string.dose_stale_message)
-    return remember(request?.id) {
-        val close = AppDialogActions.Single(AppDialogButton(ok, ButtonKind.Primary))
-        when (val kind = request?.kind) {
-            null -> null
-            is TodayDialog.Cancel ->
-                AppDialogContent(
-                    title = kind.title,
-                    message = kind.message,
-                    actions =
-                        AppDialogActions.Pair(
-                            cancel = AppDialogButton(cancel, ButtonKind.Secondary),
-                            confirm = AppDialogButton(kind.confirm, ButtonKind.Dark) { onAction(TodayAction.ConfirmCancel(kind.doseId)) },
-                        ),
-                )
-            is TodayDialog.AlreadyRecorded ->
-                AppDialogContent(
-                    title = kind.title,
-                    message = kind.message,
-                    actions = close,
-                    icon = kind.memberIcon?.let { AppDialogIcon.Member(it) },
-                    shakes = true,
-                    isProminent = true,
-                )
-            TodayDialog.TimePassed ->
-                AppDialogContent(passedTitle, passedMessage, close, icon = AppDialogIcon.Symbol(AppIcons.clock))
-            TodayDialog.Stale -> AppDialogContent(staleTitle, staleMessage, close)
-        }
+    val labels = DialogLabels(ok, cancel, passedTitle, passedMessage, staleTitle, staleMessage)
+    return remember(request?.id) { request?.kind?.content(labels, onAction) }
+}
+
+/** 다이얼로그의 고정 문구 */
+internal data class DialogLabels(
+    val ok: String,
+    val cancel: String,
+    val passedTitle: String,
+    val passedMessage: String,
+    val staleTitle: String,
+    val staleMessage: String,
+)
+
+/** 화면에 띄울 다이얼로그 값. 버튼은 [onAction]을 부른다. 동시 기록만 흔들린다(M4). */
+internal fun TodayDialog.content(
+    labels: DialogLabels,
+    onAction: (TodayAction) -> Unit,
+): AppDialogContent {
+    val close = AppDialogActions.Single(AppDialogButton(labels.ok, ButtonKind.Primary))
+    return when (this) {
+        is TodayDialog.Cancel ->
+            AppDialogContent(
+                title = title,
+                message = message,
+                actions =
+                    AppDialogActions.Pair(
+                        cancel = AppDialogButton(labels.cancel, ButtonKind.Secondary),
+                        confirm = AppDialogButton(confirm, ButtonKind.Dark) { onAction(TodayAction.ConfirmCancel(doseId)) },
+                    ),
+            )
+        is TodayDialog.AlreadyRecorded ->
+            AppDialogContent(
+                title = title,
+                message = message,
+                actions = close,
+                icon = memberIcon?.let { AppDialogIcon.Member(it) },
+                shakes = true,
+                isProminent = true,
+            )
+        TodayDialog.TimePassed ->
+            AppDialogContent(labels.passedTitle, labels.passedMessage, close, icon = AppDialogIcon.Symbol(AppIcons.clock))
+        TodayDialog.Stale -> AppDialogContent(labels.staleTitle, labels.staleMessage, close)
     }
 }
 
@@ -140,7 +162,10 @@ private fun ColumnScope.DoseSheetView(
 /** 내용의 높이만큼 차지하고, 자리가 모자라면 스크롤한다. */
 @Composable
 private fun ColumnScope.FittingScroll(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
+    val scroll = rememberScrollState()
+    // 넘치지 않으면 스크롤을 꺼, 행에서 시작한 끌기가 시트를 닫게 한다(M5).
+    val overflows by remember { derivedStateOf { scroll.maxValue > 0 } }
+    Column(Modifier.weight(1f, fill = false).verticalScroll(scroll, enabled = overflows), content = content)
 }
 
 /** 아바타, `{약} {양}`, `{반려동물} · {예정 시각}`. 기록 시트는 상태 배지를 붙인다. [badge]는 건너뜀인지다. */

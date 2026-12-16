@@ -201,7 +201,7 @@ class TodayViewModel
             val undoing = mutableSetOf<String>()
             var recentJob: Job? = null
             var loadToken = 0
-            var openSheet: Pair<DoseSheetKind, String>? = null
+            var openSheet: Pair<DoseSheetContent.Kind, String>? = null
 
             /** 취소 확인을 받는 복용. 확인하는 사이에 날짜가 바뀌어 목록에서 빠질 수 있다 */
             var cancelTarget: Dose? = null
@@ -397,7 +397,7 @@ class TodayViewModel
             doseId: String,
         ) {
             val dose = current.dose(doseId) ?: return
-            open(current, if (dose.activeRecord == null) DoseSheetKind.ACTIONS else DoseSheetKind.RECORD, doseId)
+            open(current, if (dose.activeRecord == null) DoseSheetContent.Kind.ACTIONS else DoseSheetContent.Kind.RECORD, doseId)
         }
 
         private fun giveFromSheet(current: Session) {
@@ -409,12 +409,12 @@ class TodayViewModel
         private fun openSkip(current: Session) {
             val doseId = current.openSheet?.second ?: return
             _state.update { it.copy(skipReason = "") }
-            open(current, DoseSheetKind.SKIP, doseId)
+            open(current, DoseSheetContent.Kind.SKIP, doseId)
         }
 
         private fun open(
             current: Session,
-            kind: DoseSheetKind,
+            kind: DoseSheetContent.Kind,
             doseId: String,
         ) {
             current.openSheet = kind to doseId
@@ -430,7 +430,7 @@ class TodayViewModel
             val state = _state.value
             if (!state.canConfirmSkip) return
             val (kind, doseId) = current.openSheet ?: return
-            if (kind != DoseSheetKind.SKIP) return
+            if (kind != DoseSheetContent.Kind.SKIP) return
             val reason = state.skipReason.trim()
             closeSheet(current)
             skip(current, doseId, reason.ifEmpty { null })

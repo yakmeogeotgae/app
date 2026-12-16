@@ -12,6 +12,7 @@ import app.yakmeogeotgae.core.designsystem.MascotMood
 import app.yakmeogeotgae.core.designsystem.component.DoseRowEffectKind
 import app.yakmeogeotgae.core.designsystem.component.DoseRowState
 import app.yakmeogeotgae.core.domain.model.Dose
+import app.yakmeogeotgae.core.domain.model.DoseRecordKind
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.time.FamilyCalendar
 import kotlinx.coroutines.CompletableDeferred
@@ -233,6 +234,8 @@ class TodayViewModelTest {
         var doseReads = 0
         var giveError: Exception? = null
         var cancelError: Exception? = null
+        var skipError: Exception? = null
+        val skippedReasons = mutableListOf<String?>()
         var readError: Exception? = null
         var gate: CompletableDeferred<Unit>? = null
 
@@ -253,6 +256,15 @@ class TodayViewModelTest {
             gate?.await()
             giveError?.let { throw it }
             return base.give(doseId, givenAt)
+        }
+
+        override suspend fun skip(
+            doseId: String,
+            reason: String?,
+        ): Dose {
+            skippedReasons += reason
+            skipError?.let { throw it }
+            return base.skip(doseId, reason)
         }
 
         override suspend fun cancelRecord(doseId: String): Dose {
@@ -582,13 +594,171 @@ class TodayViewModelTest {
     fun `가족을 바꾸면 시트와 다이얼로그가 닫힌다 (#24 AC-1, FAM-3)`() =
         runTest(dispatcher) {
             val viewModel = loaded()
+            viewModel.onAction(TodayAction.Give(MockData.ID.DOSE_HEART_PM))
+            testScheduler.runCurrent()
             viewModel.onAction(TodayAction.RowTapped(MockData.ID.DOSE_HEART_PM))
+            viewModel.onAction(TodayAction.RequestCancel)
+            viewModel.onAction(TodayAction.RowTapped(MockData.ID.DOSE_EAR_DROP))
+            assertNotNull(viewModel.state.value.dialog)
+            assertNotNull(viewModel.state.value.sheet)
 
-            viewModel.onAction(TodayAction.Open(Family("family-studio", "자취방", MockData.ID.TAEPUNG, emptyList())))
+            viewModel.onAction(TodayAction.Open(studio))
 
             assertNull(viewModel.state.value.sheet)
             assertNull(viewModel.state.value.dialog)
         }
+
+    @Test
+    fun `건너뛰기가 실패하면 되돌리고 다시 시도는 같은 사유를 보낸다 (#24 AC-1)`() =
+        runTest(dispatcher) {
+            val (viewModel, scripted) = scripted()
+            scripted.skipError = ApiError.Server
+            viewModel.openSkip(MockData.ID.DOSE_HEART_PM)
+            viewModel.onAction(TodayAction.ChangeSkipReason("약이 떨어졌어요"))
+
+            viewModel.onAction(TodayAction.ConfirmSkip)
+            assertTrue(viewModel.row(MockData.ID.DOSE_HEART_PM).state is DoseRowState.Skip)
+            testScheduler.runCurrent()
+
+            assertEquals(DoseRowState.Due, viewModel.row(MockData.ID.DOSE_HEART_PM).state)
+            val toast =
+                viewModel.state.value.toast
+                    ?.toast as TodayToast.Failed
+            viewModel.onAction(TodayAction.RetryRecord(toast.retry))
+            testScheduler.runCurrent()
+            assertEquals(listOf<String?>("약이 떨어졌어요", "약이 떨어졌어요"), scripted.skippedReasons)
+        }
+
+    @Test
+    fun `빈 사유는 보내지 않고 200자까지 건너뛸 수 있다 (#24 AC-1, DOSE-15)`() =
+        runTest(dispatcher) {
+            val (viewModel, scripted) = scripted()
+            viewModel.openSkip(MockData.ID.DOSE_HEART_PM)
+            viewModel.onAction(TodayAction.ChangeSkipReason("가".repeat(200)))
+            assertTrue(viewModel.state.value.canConfirmSkip)
+            viewModel.onAction(TodayAction.ChangeSkipReason("   "))
+
+            viewModel.onAction(TodayAction.ConfirmSkip)
+            testScheduler.runCurrent()
+
+            assertEquals(listOf<String?>(null), scripted.skippedReasons)
+        }
+
+    @Test
+    fun `밤 12시 직전에는 보내고 정각과 직후에는 보내지 않는다 (#24 AC-1, DOSE-14)`() =
+        runTest(dispatcher) {
+            val midnight = at(23, 59).plusSeconds(60)
+            listOf(-1L to 1, 0L to 0, 1L to 0).forEach { (offset, sent) ->
+                clock.now = MockData.designTime
+                val (viewModel, scripted) = scripted()
+                viewModel.openSkip(MockData.ID.DOSE_HEART_PM)
+                clock.now = midnight.plusSeconds(offset)
+
+                viewModel.onAction(TodayAction.ConfirmSkip)
+                testScheduler.runCurrent()
+
+                assertEquals(sent, scripted.skippedReasons.size)
+                assertEquals(sent == 0, viewModel.dialog() == TodayDialog.TimePassed)
+            }
+        }
+
+    @Test
+    fun `기록 전 줄의 시트는 기록할 수 있는 시각을 알린다 (#24 AC-1, DOSE-12)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+
+            viewModel.onAction(TodayAction.RowTapped(MockData.ID.DOSE_KIDNEY))
+
+            assertEquals(
+                DoseSheetContent.Body.Actions(
+                    DoseSheetContent.Give.From("오후 9:00부터 기록할 수 있어요"),
+                    canSkip = true,
+                    canNudge = false,
+                ),
+                viewModel.sheetBody(),
+            )
+        }
+
+    @Test
+    fun `시트의 먹였어요는 시트를 닫고 기록한다 (#24 AC-1)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            viewModel.onAction(TodayAction.RowTapped(MockData.ID.DOSE_HEART_PM))
+
+            viewModel.onAction(TodayAction.GiveFromSheet)
+
+            assertNull(viewModel.state.value.sheet)
+            assertTrue(viewModel.row(MockData.ID.DOSE_HEART_PM).state is DoseRowState.Done)
+        }
+
+    @Test
+    fun `먹임 취소 확인은 놓침 시각 앞뒤로 다르다 (#24 AC-1, DOSE-8)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            viewModel.onAction(TodayAction.Give(MockData.ID.DOSE_HEART_PM))
+            testScheduler.runCurrent()
+
+            viewModel.onAction(TodayAction.RowTapped(MockData.ID.DOSE_HEART_PM))
+            val record = viewModel.sheetBody() as DoseSheetContent.Body.Record
+            assertEquals("태풍 (나)", record.recorderName)
+            assertEquals("오후 8:10", record.timeText)
+            viewModel.onAction(TodayAction.RequestCancel)
+            assertEquals("기록을 취소할까요?", (viewModel.dialog() as TodayDialog.Cancel).title)
+            viewModel.onAction(TodayAction.CloseDialog)
+            assertTrue(viewModel.row(MockData.ID.DOSE_HEART_PM).state is DoseRowState.Done)
+
+            clock.now = at(21, 1)
+            viewModel.onAction(TodayAction.RowTapped(MockData.ID.DOSE_HEART_PM))
+            viewModel.onAction(TodayAction.RequestCancel)
+            val dialog = viewModel.dialog() as TodayDialog.Cancel
+            assertEquals("취소하면 놓침이 돼요", dialog.title)
+            viewModel.onAction(TodayAction.ConfirmCancel(dialog.doseId))
+            testScheduler.runCurrent()
+
+            assertEquals(DoseRowState.Miss, viewModel.row(MockData.ID.DOSE_HEART_PM).state)
+            assertEquals(
+                TodayToast.Canceled,
+                viewModel.state.value.toast
+                    ?.toast,
+            )
+        }
+
+    @Test
+    fun `그사이 바뀜은 다이얼로그로 알린다 (#24 AC-1)`() =
+        runTest(dispatcher) {
+            val (viewModel, scripted) = scripted()
+            scripted.skipError = ApiError.Conflict(ApiConflict.Stale)
+            viewModel.openSkip(MockData.ID.DOSE_HEART_PM)
+
+            viewModel.onAction(TodayAction.ConfirmSkip)
+            testScheduler.runCurrent()
+
+            assertEquals(TodayDialog.Stale, viewModel.dialog())
+        }
+
+    @Test
+    fun `다시 불러온 복용에 기록이 생겼으면 시트를 닫는다 (#24 AC-1)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            viewModel.onAction(TodayAction.RowTapped(MockData.ID.DOSE_HEART_PM))
+            api.simulateRecord(MockData.ID.DOSE_HEART_PM, MockData.ID.SISTER, DoseRecordKind.GIVEN)
+
+            viewModel.onAction(TodayAction.RetryLoad)
+            testScheduler.runCurrent()
+
+            assertNull(viewModel.state.value.sheet)
+        }
+
+    @Test
+    fun `동시 기록 다이얼로그만 흔들린다 (#24 AC-1, M4)`() {
+        val labels = DialogLabels("확인", "그만두기", "", "", "", "")
+        val conflict = TodayDialog.AlreadyRecorded(null, "", "").content(labels) {}
+
+        assertTrue(conflict.shakes && conflict.isProminent)
+        listOf(TodayDialog.TimePassed, TodayDialog.Stale, TodayDialog.Cancel("", "", "", "")).forEach {
+            assertFalse(it.content(labels) {}.shakes)
+        }
+    }
 
     private companion object {
         const val FIFTY_MINUTES_MS = 50L * 60 * 1000
