@@ -99,7 +99,7 @@ struct MockApiClientFamilyTests {
     }
 
     @Test("차단된 가족의 코드는 확인과 참여 모두 403이고 틀린 입력으로 세지 않는다 [#18 AC-22, FAM-14, FAM-21]")
-    func bannedIsNotCounted() async throws {
+    func bannedIsNotCounted() async {
         let api = MockApiClient(clock: FixedClock(DesignTime.now))
         await api.simulateRemoval(familyId: ID.parents)
         for _ in 0 ..< 4 {
@@ -119,7 +119,7 @@ struct MockApiClientFamilyTests {
     // MARK: - 입력 제한 (FAM-21)
 
     @Test("네 번째까지 틀리면 404이고 다섯 번째에 429와 10분 뒤 풀리는 시각이다 [#18 AC-25, FAM-21, 백엔드 spec 63 AC-1·2]")
-    func fifthFailureLimits() async throws {
+    func fifthFailureLimits() async {
         let clock = MutableClock(DesignTime.now)
         let api = MockApiClient(clock: clock)
         for _ in 0 ..< 4 {
@@ -152,7 +152,7 @@ struct MockApiClientFamilyTests {
     @Test("첫 틀린 입력의 10분 뒤에는 그 입력을 세지 않는다 [#18 AC-25, 백엔드 spec 63 AC-3]", arguments: [
         (599.0, true), (600.0, false), (601.0, false),
     ])
-    func windowBoundary(elapsed: TimeInterval, limited: Bool) async throws {
+    func windowBoundary(elapsed: TimeInterval, limited: Bool) async {
         let clock = MutableClock(DesignTime.now)
         let api = MockApiClient(clock: clock)
         _ = try? await api.checkInvite(code: "ZZZZZZ")
@@ -168,7 +168,7 @@ struct MockApiClientFamilyTests {
     }
 
     @Test("확인과 참여의 틀린 입력을 합쳐 센다 [#18 AC-30, 백엔드 spec 63 AC-9]")
-    func checkAndJoinCountTogether() async throws {
+    func checkAndJoinCountTogether() async {
         let api = MockApiClient(clock: FixedClock(DesignTime.now))
         for _ in 0 ..< 2 {
             _ = try? await api.checkInvite(code: "ZZZZZZ")
