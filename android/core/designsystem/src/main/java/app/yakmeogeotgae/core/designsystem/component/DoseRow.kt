@@ -66,7 +66,7 @@ import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.pressScale
 import app.yakmeogeotgae.core.designsystem.rememberReduceMotion
 
-/** 복용 줄의 상태 7개 (14-components.md 2절). 이름과 값은 iOS `DoseRowState`와 같다. */
+/** 복용 줄의 상태 (14-components.md 2절의 7개와 기록 탭의 [Upcoming]). 이름과 값은 iOS `DoseRowState`와 같다. */
 @Immutable
 sealed interface DoseRowState {
     /** 기록 가능 시각 전. `availableFromText`는 `오후 9:00` */
@@ -100,6 +100,9 @@ sealed interface DoseRowState {
 
     /** 놓침, 자정이 지나 닫힘 */
     data object Closed : DoseRowState
+
+    /** 기록 탭: 아직 놓침이 아닌 기록 없는 복용. 오른쪽이 비어 있다(#31 AC-12) */
+    data object Upcoming : DoseRowState
 }
 
 /** 복용 줄에 그릴 값. 모델이 아니라 화면이 만든 값이다(architecture.md 의존 방향). */
@@ -131,6 +134,7 @@ internal val DoseRowLayout.trailingKind: Int
             is DoseRowLayout.Trailing.WaitNote -> 0
             is DoseRowLayout.Trailing.Actions -> 1
             is DoseRowLayout.Trailing.Badge -> 2
+            DoseRowLayout.Trailing.Empty -> 3
         }
 
 /** 부품 안의 고정 문구 (strings.xml의 키). 줄 판정을 Android 리소스 없이 시험하려고 값으로 받는다. */
@@ -176,6 +180,8 @@ data class DoseRowLayout(
     val accessibilityText: String,
 ) {
     sealed interface Trailing {
+        data object Empty : Trailing
+
         data class WaitNote(
             val first: String,
             val second: String,
@@ -233,6 +239,7 @@ data class DoseRowLayout(
                         ) to listOfNotNull(texts.badgeSkip, state.memberName, state.timeText, state.reason)
                     DoseRowState.Closed ->
                         Trailing.Badge(StatusBadgeKind.Miss, texts.badgeMiss, icon = null, detail = null) to listOf(texts.badgeMiss)
+                    DoseRowState.Upcoming -> Trailing.Empty to emptyList()
                 }
             val detail = (trailing as? Trailing.Badge)?.detail
             return DoseRowLayout(
@@ -253,14 +260,15 @@ const val LARGE_FONT_SCALE = 1.3f
 
 /**
  * 복용 줄 (14-components.md 2절). 줄을 누르면 [onTap](R0 시트), 먹였어요는 [onGive], 종은 [onNudge].
+ * [onTap]이 없으면 줄을 누를 수 없다(기록 탭).
  * 큰 글자(`fontScale` 1.3 이상)에서는 오른쪽 영역이 줄 아래로 내려가고 버튼이 꽉 찬 너비가 된다.
  */
 @Composable
 fun DoseRow(
     dose: DoseRowItem,
-    onTap: () -> Unit,
-    onGive: () -> Unit,
-    onNudge: () -> Unit,
+    onTap: (() -> Unit)? = null,
+    onGive: () -> Unit = {},
+    onNudge: () -> Unit = {},
     modifier: Modifier = Modifier,
     effect: DoseRowEffect? = null,
 ) {
@@ -331,7 +339,7 @@ private fun SwappingTrailing(
     texts: DoseRowTexts,
     stacked: Boolean,
     reduceMotion: Boolean,
-    onTap: () -> Unit,
+    onTap: (() -> Unit)?,
     onGive: () -> Unit,
     onNudge: () -> Unit,
 ) {
@@ -355,19 +363,24 @@ private fun SwappingTrailing(
 private fun Summary(
     dose: DoseRowItem,
     layout: DoseRowLayout,
-    onTap: () -> Unit,
+    onTap: (() -> Unit)?,
     modifier: Modifier,
 ) {
     val colors = YakTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
+    val tappable =
+        if (onTap == null) {
+            Modifier
+        } else {
+            Modifier.pressScale(interactionSource).clickable(interactionSource = interactionSource, indication = null, onClick = onTap)
+        }
     Row(
         modifier =
             modifier
-                .pressScale(interactionSource)
-                .clickable(interactionSource = interactionSource, indication = null, onClick = onTap)
+                .then(tappable)
                 .clearAndSetSemantics {
                     contentDescription = layout.accessibilityText
-                    role = Role.Button
+                    if (onTap != null) role = Role.Button
                 },
         horizontalArrangement = Arrangement.spacedBy(Space.s12),
         verticalAlignment = Alignment.CenterVertically,
@@ -411,15 +424,18 @@ private fun Trailing(
     layout: DoseRowLayout,
     texts: DoseRowTexts,
     stacked: Boolean,
-    onTap: () -> Unit,
+    onTap: (() -> Unit)?,
     onGive: () -> Unit,
     onNudge: () -> Unit,
 ) {
     val colors = YakTheme.colors
+    val tappable =
+        if (onTap == null) Modifier else Modifier.clickable(interactionSource = null, indication = null, onClick = onTap)
     when (val trailing = layout.trailing) {
+        DoseRowLayout.Trailing.Empty -> Unit
         is DoseRowLayout.Trailing.WaitNote ->
             Column(
-                modifier = Modifier.clickable(interactionSource = null, indication = null, onClick = onTap).clearAndSetSemantics {},
+                modifier = tappable.clearAndSetSemantics {},
                 horizontalAlignment = if (stacked) Alignment.Start else Alignment.End,
             ) {
                 val align = if (stacked) TextAlign.Start else TextAlign.End
@@ -440,7 +456,7 @@ private fun Trailing(
                 text = trailing.text,
                 kind = trailing.kind,
                 icon = trailing.icon,
-                modifier = Modifier.clickable(interactionSource = null, indication = null, onClick = onTap).clearAndSetSemantics {},
+                modifier = tappable.clearAndSetSemantics {},
             )
     }
 }
@@ -505,6 +521,7 @@ private val previewStates =
         DoseRowState.Done(MemberIcon.Sun, "누나", "오후 8:09"),
         DoseRowState.Skip(MemberIcon.Sun, "누나", "오후 8:09", "병원에서 쉬래요"),
         DoseRowState.Closed,
+        DoseRowState.Upcoming,
     )
 
 @Composable

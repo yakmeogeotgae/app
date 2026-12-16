@@ -104,4 +104,12 @@ class DoseRowLayoutTest {
         assertFalse(layout.hasActions)
         assertNull(layout.detailText)
     }
+
+    @Test
+    fun `upcoming은 오른쪽이 비어 있다 #31 AC-12`() {
+        val layout = layout(DoseRowState.Upcoming)
+
+        assertEquals(DoseRowLayout.Trailing.Empty, layout.trailing)
+        assertEquals("심장약 0.5정, 콩이, 오후 8:00", layout.accessibilityText)
+    }
 }

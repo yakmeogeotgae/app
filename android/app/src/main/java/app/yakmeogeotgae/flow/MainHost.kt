@@ -30,6 +30,9 @@ import app.yakmeogeotgae.feature.family.FamilyLoadViewModel
 import app.yakmeogeotgae.feature.family.FamilySwitchAction
 import app.yakmeogeotgae.feature.family.FamilySwitchSheet
 import app.yakmeogeotgae.feature.family.FamilySwitchViewModel
+import app.yakmeogeotgae.feature.history.HistoryAction
+import app.yakmeogeotgae.feature.history.HistoryScreen
+import app.yakmeogeotgae.feature.history.HistoryViewModel
 import app.yakmeogeotgae.feature.today.DoseSheetHost
 import app.yakmeogeotgae.feature.today.TodayAction
 import app.yakmeogeotgae.feature.today.TodayScreen
@@ -44,8 +47,10 @@ import app.yakmeogeotgae.feature.today.showTodayToast
 fun MainHost(
     flow: AppFlow,
     todayViewModel: TodayViewModel = hiltViewModel(),
+    historyViewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val today by todayViewModel.state.collectAsStateWithLifecycle()
+    val history by historyViewModel.state.collectAsStateWithLifecycle()
     val family by flow.currentFamily.collectAsStateWithLifecycle()
     val showsSwitch by flow.showsFamilySwitch.collectAsStateWithLifecycle()
     val cover by flow.familyCover.collectAsStateWithLifecycle()
@@ -65,12 +70,21 @@ fun MainHost(
             null -> Unit
         }
     }
-    LaunchedEffect(family) { family?.let { todayViewModel.onAction(TodayAction.Open(it)) } }
+    LaunchedEffect(family) {
+        family?.let {
+            todayViewModel.onAction(TodayAction.Open(it))
+            historyViewModel.onAction(HistoryAction.Open(it))
+            if (flow.consumeOpensHistoryPet()) historyViewModel.onAction(HistoryAction.ShowPetSample)
+        }
+    }
     val activity = LocalActivity.current
-    DisposableEffect(todayViewModel) {
+    DisposableEffect(todayViewModel, historyViewModel) {
         onDispose {
             // 로그인한 화면을 벗어나면 앞 값을 지운다. 화면 회전처럼 다시 만들 때는 그대로 둔다.
-            if (activity?.isChangingConfigurations != true) todayViewModel.onAction(TodayAction.Close)
+            if (activity?.isChangingConfigurations != true) {
+                todayViewModel.onAction(TodayAction.Close)
+                historyViewModel.onAction(HistoryAction.Close)
+            }
         }
     }
     // 오늘 화면의 토스트는 오늘 탭을 떠나도 띄운다(#21 AC-14, AC-15).
@@ -88,6 +102,11 @@ fun MainHost(
                     FamilyTabHost(
                         flow = flow,
                         family = current,
+                        history = { modifier ->
+                            if (history.familyId == current.id) {
+                                HistoryScreen(history, historyViewModel::onAction, flow::openFamilySwitch, modifier)
+                            }
+                        },
                         today = { modifier ->
                             // 뷰모델이 새 가족을 열기 전의 한 프레임에는 앞 가족의 값을 그리지 않는다.
                             if (today.familyId == current.id) {

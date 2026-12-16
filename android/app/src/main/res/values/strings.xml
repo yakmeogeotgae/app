@@ -338,4 +338,16 @@
     <string name="rx_tomorrow">내일 (%1$s)</string>
     <string name="rx_warn_late">밤 11시 뒤 약은 늦게 기록할 수 없어요</string>
     <string name="rx_year_month">%1$d년 %2$d월</string>
+    <string name="history_all">전체</string>
+    <string name="history_month">%1$d년 %2$d월</string>
+    <string name="history_legend_completed">모두 챙김</string>
+    <string name="history_legend_missed">놓친 약 있음</string>
+    <string name="history_prev_month">이전 달</string>
+    <string name="history_next_month">다음 달</string>
+    <string name="history_pet_month">%1$s의 %2$d월</string>
+    <string name="history_pet_counts">놓친 날 %1$d일 · 모두 챙긴 날 %2$d일</string>
+    <string name="history_late">%1$s · 늦게 기록</string>
+    <string name="history_empty_title">이날은 기록이 없어요</string>
+    <string name="history_empty_message">먹일 약이 없던 날이에요</string>
+    <string name="history_load_failed_message">기록을 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.</string>
 </resources>

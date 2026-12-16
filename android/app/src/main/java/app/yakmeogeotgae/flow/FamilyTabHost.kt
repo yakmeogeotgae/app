@@ -46,6 +46,7 @@ fun FamilyTabHost(
     flow: AppFlow,
     family: Family,
     today: @Composable (Modifier) -> Unit,
+    history: @Composable (Modifier) -> Unit,
     navController: NavHostController = rememberNavController(),
 ) {
     val reduceMotion = rememberReduceMotion()
@@ -59,7 +60,14 @@ fun FamilyTabHost(
             }
         }
     }
-    val initialTab = remember { if (flow.consumeOpensFamilyTab()) AppTab.Family else AppTab.Today }
+    val initialTab =
+        remember {
+            when {
+                flow.consumeOpensFamilyTab() -> AppTab.Family
+                flow.consumeOpensHistoryTab() -> AppTab.History
+                else -> AppTab.Today
+            }
+        }
     LaunchedEffect(navController) {
         // 디버그 시작 화면(yakScreen blocked)의 경로를 쌓는다. 한 번만 쓴다.
         flow.consumeInitialFamilyTabPath().forEach { navController.navigate(it) }
@@ -88,6 +96,7 @@ fun FamilyTabHost(
             RootScreen(
                 today = today,
                 initialTab = initialTab,
+                historyTab = history,
                 medicationTab = { modifier ->
                     MedicationListScreen(
                         viewModel = medicationListViewModel(family, tabs),

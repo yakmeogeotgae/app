@@ -7,6 +7,7 @@ import app.yakmeogeotgae.core.domain.auth.SocialProvider
 import app.yakmeogeotgae.core.domain.medication.PrescriptionDraft
 import app.yakmeogeotgae.core.domain.model.BannedMember
 import app.yakmeogeotgae.core.domain.model.Dose
+import app.yakmeogeotgae.core.domain.model.DoseDayMark
 import app.yakmeogeotgae.core.domain.model.DoseUnit
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.model.FamilyMember
@@ -20,6 +21,7 @@ import app.yakmeogeotgae.core.domain.model.Prescription
 import app.yakmeogeotgae.core.domain.model.RemovalNotice
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 
 /**
  * 서버의 API. 구현은 [MockApiClient]이고, 실제 연결 단계에서 `LiveApiClient`를 더한다.
@@ -53,6 +55,13 @@ interface ApiClient {
         familyId: String,
         date: LocalDate,
     ): List<Dose>
+
+    /** 그 달에서 표시가 있는 날(DOSE-10, 백엔드 spec 168). [petId]가 없으면 함께 있는 모든 반려동물이다 */
+    suspend fun doseMarks(
+        familyId: String,
+        month: YearMonth,
+        petId: String?,
+    ): List<DoseDayMark>
 
     /** 가족의 쓸 수 있는 초대 코드. 만든 적이 없거나 만료됐으면 null이다. 가족장만 본다(FAM-9, 백엔드 spec 89) */
     suspend fun invite(familyId: String): Invite?

@@ -10,6 +10,9 @@ import app.yakmeogeotgae.core.domain.TimeRules
 import app.yakmeogeotgae.core.domain.model.Dose
 import app.yakmeogeotgae.core.domain.model.DoseRecordKind
 import app.yakmeogeotgae.core.domain.time.KoreanTime
+import app.yakmeogeotgae.doseTitle
+import app.yakmeogeotgae.petIcon
+import app.yakmeogeotgae.recorder
 import java.time.Instant
 
 /**

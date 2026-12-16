@@ -9,6 +9,7 @@ import app.yakmeogeotgae.core.domain.model.DoseRecord
 import app.yakmeogeotgae.core.domain.model.DoseRecordKind
 import app.yakmeogeotgae.core.domain.model.DoseStatus
 import app.yakmeogeotgae.core.domain.time.KoreanTime
+import app.yakmeogeotgae.recorder
 import java.time.Instant
 
 /** 오늘 화면의 다이얼로그(10-exceptions 5절, Z1-DoseDialogs, App-6). iOS `TodayDialog`와 같다. */

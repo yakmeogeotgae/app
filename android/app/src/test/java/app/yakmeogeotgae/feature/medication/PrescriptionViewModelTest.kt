@@ -392,7 +392,8 @@ class PrescriptionViewModelTest {
     fun `끝내기나 삭제가 실패하면 다시 시도가 같은 동작을 한다 (#26 AC-16)`() =
         runTest(dispatcher) {
             val list = list()
-            val ending = editForm(list, MockData.ID.RX_KIDNEY)
+            // 지난 복용(#32)에 기록이 없는 처방은 신장 영양제뿐이라 삭제는 그 처방으로 한다(RX-20).
+            val ending = editForm(list, MockData.ID.RX_EAR_DROP)
             api.writeError = ApiError.Server
             ending.onAction(PrescriptionFormAction.ConfirmEnd)
             advanceUntilIdle()
@@ -400,16 +401,16 @@ class PrescriptionViewModelTest {
             api.writeError = null
             ending.onAction(PrescriptionFormAction.Retry)
             advanceUntilIdle()
-            assertNotNull(list.prescription(MockData.ID.RX_KIDNEY)?.endedAt)
+            assertNotNull(list.prescription(MockData.ID.RX_EAR_DROP)?.endedAt)
 
-            val deleting = editForm(list, MockData.ID.RX_EAR_DROP)
+            val deleting = editForm(list, MockData.ID.RX_KIDNEY)
             api.writeError = ApiError.Server
             deleting.onAction(PrescriptionFormAction.ConfirmDelete)
             advanceUntilIdle()
             api.writeError = null
             deleting.onAction(PrescriptionFormAction.Retry)
             advanceUntilIdle()
-            assertNull(list.prescription(MockData.ID.RX_EAR_DROP))
+            assertNull(list.prescription(MockData.ID.RX_KIDNEY))
         }
 
     @Test
