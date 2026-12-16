@@ -110,23 +110,25 @@ private struct BlockedRow: View {
     }
 }
 
-#Preview("화이트") {
-    BlockedScreen(viewModel: .preview, onBack: {})
-        .toastHost(ToastCenter())
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    BlockedScreen(viewModel: .preview, onBack: {})
-        .toastHost(ToastCenter())
-        .preferredColorScheme(.dark)
-}
-
-extension BlockedViewModel {
-    static var preview: BlockedViewModel {
-        BlockedViewModel(
-            familyId: MockData.ID.family,
-            family: FamilyRepository(api: MockApiClient(), lastFamilyStore: InMemoryLastFamilyStore())
-        )
+#if DEBUG
+    #Preview("화이트") {
+        BlockedScreen(viewModel: .preview, onBack: {})
+            .toastHost(ToastCenter())
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        BlockedScreen(viewModel: .preview, onBack: {})
+            .toastHost(ToastCenter())
+            .preferredColorScheme(.dark)
+    }
+
+    extension BlockedViewModel {
+        static var preview: BlockedViewModel {
+            BlockedViewModel(
+                familyId: MockData.ID.family,
+                family: FamilyRepository(api: MockApiClient(), lastFamilyStore: InMemoryLastFamilyStore())
+            )
+        }
+    }
+#endif

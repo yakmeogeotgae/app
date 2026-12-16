@@ -14,18 +14,20 @@ protocol SocialLoginClient: Sendable {
     func signIn(with provider: SocialProvider) async throws(SocialLoginError) -> String
 }
 
-/// SDK를 연결하기 전의 목. 정한 결과를 그대로 준다. 기본은 성공이다.
-struct MockSocialLoginClient: SocialLoginClient {
-    var failure: SocialLoginError?
+#if DEBUG
+    /// SDK를 연결하기 전의 목. 정한 결과를 그대로 준다. 기본은 성공이다.
+    struct MockSocialLoginClient: SocialLoginClient {
+        var failure: SocialLoginError?
 
-    init(failure: SocialLoginError? = nil) {
-        self.failure = failure
-    }
-
-    func signIn(with provider: SocialProvider) async throws(SocialLoginError) -> String {
-        if let failure {
-            throw failure
+        init(failure: SocialLoginError? = nil) {
+            self.failure = failure
         }
-        return "PLACEHOLDER_\(provider.rawValue)_TOKEN"
+
+        func signIn(with provider: SocialProvider) async throws(SocialLoginError) -> String {
+            if let failure {
+                throw failure
+            }
+            return "PLACEHOLDER_\(provider.rawValue)_TOKEN"
+        }
     }
-}
+#endif

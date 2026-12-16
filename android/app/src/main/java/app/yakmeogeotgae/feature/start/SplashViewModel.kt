@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.yakmeogeotgae.core.data.api.ApiClient
 import app.yakmeogeotgae.core.data.api.AppError
-import app.yakmeogeotgae.core.data.api.MockApiClient
 import app.yakmeogeotgae.core.data.api.MockData
 import app.yakmeogeotgae.core.data.auth.AuthRepository
 import app.yakmeogeotgae.core.data.auth.LaunchDestination
@@ -18,6 +17,9 @@ import app.yakmeogeotgae.launch.LaunchOptions
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import app.yakmeogeotgae.launch.LaunchScreen
 import app.yakmeogeotgae.launch.LaunchSession
+import app.yakmeogeotgae.launch.simulateSampleFreshFamily
+import app.yakmeogeotgae.launch.simulateSampleInvite
+import app.yakmeogeotgae.launch.simulateSampleRemoval
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,14 +91,13 @@ class SplashViewModel
                     LaunchSession.SIGNED_OUT -> tokenStore.clear()
                     LaunchSession.MEMBER -> tokenStore.save(AuthTokens(accessToken = "mock-access", refreshToken = "mock-refresh"))
                 }
-                val mock = api as? MockApiClient
-                if (options.screen == LaunchScreen.KICKED) mock?.simulateRemoval(MockData.ID.FAMILY)
+                if (options.screen == LaunchScreen.KICKED) api.simulateSampleRemoval()
                 if (options.screen?.opensFamilyTab == true) {
                     family.select(Family(MockData.ID.FAMILY, "콩이네", MockData.ID.TAEPUNG, emptyList()))
                     if (options.screen == LaunchScreen.FAMILY_NEW) {
-                        mock?.simulateFreshFamily()
+                        api.simulateSampleFreshFamily()
                     } else if (options.fillsDesignSample) {
-                        mock?.simulateInvite(MockData.ID.FAMILY, MockData.Code.PARENTS, clock.instant().plus(DESIGN_INVITE_LEFT))
+                        api.simulateSampleInvite(clock.instant().plus(DESIGN_INVITE_LEFT))
                     }
                 }
             } catch (e: CancellationException) {

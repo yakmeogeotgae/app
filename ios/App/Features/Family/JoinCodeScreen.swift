@@ -120,24 +120,26 @@ private struct ErrorLine: View {
     }
 }
 
-#Preview("화이트") {
-    JoinCodeScreen(viewModel: .preview, onBack: {}, takeRejection: { nil })
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    JoinCodeScreen(viewModel: .preview, onBack: {}, takeRejection: { nil })
-        .preferredColorScheme(.dark)
-}
-
-extension JoinCodeViewModel {
-    static var preview: JoinCodeViewModel {
-        JoinCodeViewModel(
-            family: FamilyRepository(api: MockApiClient(), lastFamilyStore: InMemoryLastFamilyStore()),
-            clock: SystemClock(),
-            tick: { try await Task.sleep(for: .seconds(1)) },
-            onFound: { _, _ in },
-            onEnter: { _ in }
-        )
+#if DEBUG
+    #Preview("화이트") {
+        JoinCodeScreen(viewModel: .preview, onBack: {}, takeRejection: { nil })
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        JoinCodeScreen(viewModel: .preview, onBack: {}, takeRejection: { nil })
+            .preferredColorScheme(.dark)
+    }
+
+    extension JoinCodeViewModel {
+        static var preview: JoinCodeViewModel {
+            JoinCodeViewModel(
+                family: FamilyRepository(api: MockApiClient(), lastFamilyStore: InMemoryLastFamilyStore()),
+                clock: SystemClock(),
+                tick: { try await Task.sleep(for: .seconds(1)) },
+                onFound: { _, _ in },
+                onEnter: { _ in }
+            )
+        }
+    }
+#endif

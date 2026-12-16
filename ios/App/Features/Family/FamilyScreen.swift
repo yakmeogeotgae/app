@@ -359,28 +359,30 @@ private struct LeaderRows: View {
     }
 }
 
-#Preview("화이트") {
-    FamilyScreen(viewModel: .preview, onFamilyTap: {}, onBlocked: {}, onPetRegister: {}, onSettings: {})
-        .toastHost(ToastCenter())
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    FamilyScreen(viewModel: .preview, onFamilyTap: {}, onBlocked: {}, onPetRegister: {}, onSettings: {})
-        .toastHost(ToastCenter())
-        .preferredColorScheme(.dark)
-}
-
-extension FamilyViewModel {
-    static var preview: FamilyViewModel {
-        FamilyViewModel(
-            familyId: MockData.ID.family,
-            familyName: "콩이네",
-            family: FamilyRepository(api: MockApiClient(), lastFamilyStore: InMemoryLastFamilyStore()),
-            clock: SystemClock(),
-            waitUntil: { _ in try await Task.sleep(for: .seconds(60)) },
-            copy: { _ in },
-            share: { _ in }
-        )
+#if DEBUG
+    #Preview("화이트") {
+        FamilyScreen(viewModel: .preview, onFamilyTap: {}, onBlocked: {}, onPetRegister: {}, onSettings: {})
+            .toastHost(ToastCenter())
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        FamilyScreen(viewModel: .preview, onFamilyTap: {}, onBlocked: {}, onPetRegister: {}, onSettings: {})
+            .toastHost(ToastCenter())
+            .preferredColorScheme(.dark)
+    }
+
+    extension FamilyViewModel {
+        static var preview: FamilyViewModel {
+            FamilyViewModel(
+                familyId: MockData.ID.family,
+                familyName: "콩이네",
+                family: FamilyRepository(api: MockApiClient(), lastFamilyStore: InMemoryLastFamilyStore()),
+                clock: SystemClock(),
+                waitUntil: { _ in try await Task.sleep(for: .seconds(60)) },
+                copy: { _ in },
+                share: { _ in }
+            )
+        }
+    }
+#endif

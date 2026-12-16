@@ -213,40 +213,42 @@ private struct VersionRow: View {
     }
 }
 
-#Preview("화이트") {
-    SettingsScreen(viewModel: .preview, onBack: {})
-        .toastHost(ToastCenter())
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    SettingsScreen(viewModel: .preview, onBack: {})
-        .toastHost(ToastCenter())
-        .preferredColorScheme(.dark)
-}
-
-extension SettingsViewModel {
-    static var preview: SettingsViewModel {
-        SettingsViewModel(
-            account: .preview,
-            appVersion: "1.0.0",
-            links: LegalLinks(terms: nil, privacy: nil),
-            notificationSettingsURL: nil,
-            openURL: { _ in },
-            onEditProfile: { _ in },
-            onWithdraw: { _ in },
-            onSignedOut: {}
-        )
+#if DEBUG
+    #Preview("화이트") {
+        SettingsScreen(viewModel: .preview, onBack: {})
+            .toastHost(ToastCenter())
+            .preferredColorScheme(.light)
     }
-}
 
-extension AccountRepository {
-    static var preview: AccountRepository {
-        AccountRepository(
-            api: MockApiClient(),
-            tokenStore: InMemoryTokenStore(),
-            lastFamilyStore: InMemoryLastFamilyStore(),
-            providerStore: InMemoryLoginProviderStore(provider: .kakao)
-        )
+    #Preview("다크") {
+        SettingsScreen(viewModel: .preview, onBack: {})
+            .toastHost(ToastCenter())
+            .preferredColorScheme(.dark)
     }
-}
+
+    extension SettingsViewModel {
+        static var preview: SettingsViewModel {
+            SettingsViewModel(
+                account: .preview,
+                appVersion: "1.0.0",
+                links: LegalLinks(terms: nil, privacy: nil),
+                notificationSettingsURL: nil,
+                openURL: { _ in },
+                onEditProfile: { _ in },
+                onWithdraw: { _ in },
+                onSignedOut: {}
+            )
+        }
+    }
+
+    extension AccountRepository {
+        static var preview: AccountRepository {
+            AccountRepository(
+                api: MockApiClient(),
+                tokenStore: InMemoryTokenStore(),
+                lastFamilyStore: InMemoryLastFamilyStore(),
+                providerStore: InMemoryLoginProviderStore(provider: .kakao)
+            )
+        }
+    }
+#endif

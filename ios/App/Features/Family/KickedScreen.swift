@@ -34,22 +34,24 @@ struct KickedScreen: View {
     }
 }
 
-#Preview("화이트") {
-    KickedScreen(viewModel: .preview)
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    KickedScreen(viewModel: .preview)
-        .preferredColorScheme(.dark)
-}
-
-extension KickedViewModel {
-    static var preview: KickedViewModel {
-        KickedViewModel(
-            notices: [RemovalNotice(familyId: MockData.ID.family, familyName: "콩이네")],
-            family: FamilyRepository(api: MockApiClient(), lastFamilyStore: InMemoryLastFamilyStore()),
-            onFinished: { _ in }
-        )
+#if DEBUG
+    #Preview("화이트") {
+        KickedScreen(viewModel: .preview)
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        KickedScreen(viewModel: .preview)
+            .preferredColorScheme(.dark)
+    }
+
+    extension KickedViewModel {
+        static var preview: KickedViewModel {
+            KickedViewModel(
+                notices: [RemovalNotice(familyId: MockData.ID.family, familyName: "콩이네")],
+                family: FamilyRepository(api: MockApiClient(), lastFamilyStore: InMemoryLastFamilyStore()),
+                onFinished: { _ in }
+            )
+        }
+    }
+#endif

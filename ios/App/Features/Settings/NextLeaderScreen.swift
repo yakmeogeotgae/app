@@ -104,28 +104,30 @@ private struct RadioMark: View {
     }
 }
 
-#Preview("화이트") {
-    NextLeaderScreen(viewModel: .preview, onBack: {})
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    NextLeaderScreen(viewModel: .preview, onBack: {})
-        .preferredColorScheme(.dark)
-}
-
-extension NextLeaderViewModel {
-    static var preview: NextLeaderViewModel {
-        let me = Member(id: MockData.ID.taepung, nickname: "태풍", icon: "cloud")
-        let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: me.id, members: [
-            me,
-            Member(id: MockData.ID.sister, nickname: "누나", icon: "sun"),
-            Member(id: MockData.ID.mom, nickname: "엄마", icon: "flower"),
-            Member(id: MockData.ID.dad, nickname: "아빠", icon: "leaf"),
-        ])
-        return NextLeaderViewModel(
-            draft: WithdrawDraft(plan: WithdrawalPlan(me: me, families: [family])),
-            onContinue: { _ in }
-        )
+#if DEBUG
+    #Preview("화이트") {
+        NextLeaderScreen(viewModel: .preview, onBack: {})
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        NextLeaderScreen(viewModel: .preview, onBack: {})
+            .preferredColorScheme(.dark)
+    }
+
+    extension NextLeaderViewModel {
+        static var preview: NextLeaderViewModel {
+            let me = Member(id: MockData.ID.taepung, nickname: "태풍", icon: "cloud")
+            let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: me.id, members: [
+                me,
+                Member(id: MockData.ID.sister, nickname: "누나", icon: "sun"),
+                Member(id: MockData.ID.mom, nickname: "엄마", icon: "flower"),
+                Member(id: MockData.ID.dad, nickname: "아빠", icon: "leaf"),
+            ])
+            return NextLeaderViewModel(
+                draft: WithdrawDraft(plan: WithdrawalPlan(me: me, families: [family])),
+                onContinue: { _ in }
+            )
+        }
+    }
+#endif
