@@ -46,6 +46,7 @@ paths:
 - 작업하는 사람은 동작 줄이기 분기를 판정 함수의 테스트에 더해, 동작 줄이기를 켠 부품에 움직임이 없는 것을 확인하는 테스트로 **반드시** 확인해야 한다.
 - iOS 테스트는 `.environment(\._accessibilityReduceMotion, true)`로 동작 줄이기를 켠다. 공개 키 `accessibilityReduceMotion`은 읽기 전용이다. 밑줄 키는 Apple의 비공개 API라 테스트에서만 쓴다.
 - Android 테스트는 `Settings.Global.ANIMATOR_DURATION_SCALE`을 0으로 두어 동작 줄이기를 켠다.
+- `scripts/lint_motion_tests.py`는 반복하거나 옮기는 움직임을 쓰는 파일마다 동작 줄이기를 켠 부품 테스트가 있는지 본다. 파일 단위라 한 파일의 움직임 하나가 테스트를 빠뜨린 것은 잡지 못한다.
 
 ## 시간 규칙
 - TimeRules 테스트는 `shared/time-rules-cases.json`의 모든 사례를 **반드시** 읽어서 돌려야 한다. 테스트 코드에 사례를 복사하지 않는다.
