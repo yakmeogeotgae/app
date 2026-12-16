@@ -19,6 +19,12 @@ enum class MockScenario(
 
     /** 오후 11:40, 오늘 모두 먹임, 내일 오전 0:30 보리의 갑상선약(H5-LateNight) */
     LATE_NIGHT("lateNight", LocalTime.of(23, 40)),
+
+    /** design과 같고, 내가 누르기 직전에 누나가 먼저 먹였다고 기록한 것처럼 409다(App-6-AlreadyGiven) */
+    CONFLICT_GIVEN("conflictGiven", LocalTime.of(20, 10)),
+
+    /** design과 같고, 누나가 먼저 건너뛴 것처럼 409다(App-6-AlreadySkipped) */
+    CONFLICT_SKIPPED("conflictSkipped", LocalTime.of(20, 10)),
     ;
 
     companion object {

@@ -44,7 +44,13 @@ class TodayRepository(
     /** 먹였어요. 누른 시각이 남는다(DOSE-2, DOSE-13) */
     suspend fun give(doseId: String): Dose = call { api.give(doseId, null) }
 
-    /** 내 기록의 취소(DOSE-7). 되돌리기가 쓴다 */
+    /** 건너뛰기(DOSE-15). 사유가 없으면 null이다 */
+    suspend fun skip(
+        doseId: String,
+        reason: String?,
+    ): Dose = call { api.skip(doseId, reason) }
+
+    /** 내 기록의 취소(DOSE-7). 되돌리기와 기록 시트가 쓴다 */
     suspend fun cancel(doseId: String): Dose = call { api.cancelRecord(doseId) }
 
     @Suppress("TooGenericExceptionCaught")

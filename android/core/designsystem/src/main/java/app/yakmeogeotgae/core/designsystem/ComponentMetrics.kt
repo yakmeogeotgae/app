@@ -18,6 +18,9 @@ object ComponentSize {
     val todayCard = 154.dp // lint-ui: allow 3절 다크 accent 카드 높이
     val dialogIcon = 40.dp // lint-ui: allow Z1 다이얼로그의 회원·반려동물 아이콘
     val dialogSymbolBox = 44.dp // lint-ui: allow Z1 다이얼로그의 soft 칸 아이콘(시계 등)
+    val dialogProminentIcon = 44.dp // lint-ui: allow App-6 동시 기록의 회원 아이콘
+    val sheetActionBox = 40.dp // lint-ui: allow R0 행의 아이콘 칸
+    val sheetAvatarRecord = 48.dp // lint-ui: allow R3 기록 시트의 아바타
     val iconButtonGap = 7.dp // lint-ui: allow 1절 버튼 앞 아이콘과 글자 사이
     val pawSize = 28.dp // lint-ui: allow 3절 발도장 (12-motion 3절 M3b)
     val segmentedInset = 4.dp // lint-ui: allow 5절 세그먼트 안쪽

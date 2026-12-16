@@ -143,7 +143,7 @@ internal object GallerySamples {
             "due" to DoseRowState.Due,
             "miss" to DoseRowState.Miss,
             "done" to DoseRowState.Done(MemberIcon.Sun, "누나", "오후 8:09"),
-            "skip" to DoseRowState.Skip("병원에서 쉬래요"),
+            "skip" to DoseRowState.Skip(MemberIcon.Sun, "누나", "오후 8:09", "병원에서 쉬래요"),
             "closed" to DoseRowState.Closed,
         )
 

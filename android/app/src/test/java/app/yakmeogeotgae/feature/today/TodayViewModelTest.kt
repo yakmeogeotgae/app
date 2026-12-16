@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -439,6 +440,154 @@ class TodayViewModelTest {
                 viewModel.state.value.celebration
                     ?.kind,
             )
+        }
+
+    private fun TodayViewModel.sheetBody() = state.value.sheet?.body
+
+    private fun TodayViewModel.dialog() = state.value.dialog?.kind
+
+    private fun TodayViewModel.openSkip(doseId: String) {
+        onAction(TodayAction.RowTapped(doseId))
+        onAction(TodayAction.OpenSkip)
+    }
+
+    @Test
+    fun `놓친 줄의 복용 시트는 놓침과 세 행을 보인다 (#24 AC-1)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+
+            viewModel.onAction(TodayAction.RowTapped(MockData.ID.DOSE_EAR_DROP))
+
+            val sheet = viewModel.state.value.sheet!!
+            assertTrue(sheet.subtitle.endsWith("오후 7:00 · 놓침"))
+            assertEquals(
+                DoseSheetContent.Body.Actions(DoseSheetContent.Give.Available, canSkip = true, canNudge = true),
+                sheet.body,
+            )
+        }
+
+    @Test
+    fun `건너뛰면 공백을 지운 사유로 바로 건너뜀이 된다 (#24 AC-1, DOSE-15)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            viewModel.openSkip(MockData.ID.DOSE_HEART_PM)
+            viewModel.onAction(TodayAction.ChangeSkipReason("  병원에서 쉬래요 "))
+
+            viewModel.onAction(TodayAction.ConfirmSkip)
+            testScheduler.runCurrent()
+
+            assertNull(viewModel.state.value.sheet)
+            val state = viewModel.row(MockData.ID.DOSE_HEART_PM).state as DoseRowState.Skip
+            assertEquals("병원에서 쉬래요", state.reason)
+            assertEquals("태풍 (나)", state.memberName)
+            assertEquals(
+                TodayToast.Skipped,
+                viewModel.state.value.toast
+                    ?.toast,
+            )
+        }
+
+    @Test
+    fun `사유가 200자를 넘으면 건너뛰지 않는다 (#24 AC-1)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            viewModel.openSkip(MockData.ID.DOSE_HEART_PM)
+            viewModel.onAction(TodayAction.ChangeSkipReason("가".repeat(201)))
+
+            viewModel.onAction(TodayAction.ConfirmSkip)
+
+            assertFalse(viewModel.state.value.canConfirmSkip)
+            assertTrue(viewModel.sheetBody() is DoseSheetContent.Body.Skip)
+        }
+
+    @Test
+    fun `내 건너뜀은 확인 뒤에 취소한다 (#24 AC-1, DOSE-7)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            viewModel.openSkip(MockData.ID.DOSE_HEART_PM)
+            viewModel.onAction(TodayAction.ConfirmSkip)
+            testScheduler.runCurrent()
+
+            viewModel.onAction(TodayAction.RowTapped(MockData.ID.DOSE_HEART_PM))
+            assertTrue((viewModel.sheetBody() as DoseSheetContent.Body.Record).canCancel)
+            viewModel.onAction(TodayAction.RequestCancel)
+            val dialog = viewModel.dialog() as TodayDialog.Cancel
+            assertEquals("건너뛰기를 취소할까요?", dialog.title)
+            assertEquals("콩이 심장약 0.5정 (오후 8:00)을 다시 먹일 약으로 돌려요.", dialog.message)
+            viewModel.onAction(TodayAction.ConfirmCancel(dialog.doseId))
+            testScheduler.runCurrent()
+
+            assertNull(viewModel.state.value.dialog)
+            assertEquals(DoseRowState.Due, viewModel.row(MockData.ID.DOSE_HEART_PM).state)
+        }
+
+    @Test
+    fun `남의 기록은 취소 버튼 대신 안내를 보인다 (#24 AC-1, DOSE-7)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+
+            viewModel.onAction(TodayAction.RowTapped(MockData.ID.DOSE_HEART_AM))
+
+            val record = viewModel.sheetBody() as DoseSheetContent.Body.Record
+            assertFalse(record.canCancel)
+            assertEquals("기록을 남긴 엄마만 취소할 수 있어요", record.othersNote)
+        }
+
+    @Test
+    fun `누나가 먼저 먹였으면 서버 값과 409 다이얼로그를 보인다 (#24 AC-1, DOSE-4)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded(MockScenario.CONFLICT_GIVEN)
+
+            viewModel.onAction(TodayAction.Give(MockData.ID.DOSE_HEART_PM))
+            testScheduler.runCurrent()
+
+            val dialog = viewModel.dialog() as TodayDialog.AlreadyRecorded
+            assertEquals("이미 누나가 기록했어요", dialog.title)
+            assertEquals("콩이 심장약 0.5정을 오후 8:10에 먹였다고 남겼어요. 두 번 먹이지 않게 확인해 주세요.", dialog.message)
+            assertEquals("누나", (viewModel.row(MockData.ID.DOSE_HEART_PM).state as DoseRowState.Done).memberName)
+            assertEquals(
+                TodayToast.Dismiss,
+                viewModel.state.value.toast
+                    ?.toast,
+            )
+        }
+
+    @Test
+    fun `누나가 먼저 건너뛰었으면 건너뜀 안내를 보인다 (#24 AC-1, DOSE-4)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded(MockScenario.CONFLICT_SKIPPED)
+            viewModel.openSkip(MockData.ID.DOSE_HEART_PM)
+
+            viewModel.onAction(TodayAction.ConfirmSkip)
+            testScheduler.runCurrent()
+
+            val dialog = viewModel.dialog() as TodayDialog.AlreadyRecorded
+            assertEquals("이미 누나가 건너뛰었어요", dialog.title)
+            assertEquals("먹였다면 누나에게 건너뛰기를 취소해 달라고 해 주세요.", dialog.message)
+        }
+
+    @Test
+    fun `밤 12시가 지난 뒤에 누르면 요청 없이 안내한다 (#24 AC-1, DOSE-14)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            viewModel.openSkip(MockData.ID.DOSE_HEART_PM)
+            clock.now = at(23, 59).plusSeconds(120)
+
+            viewModel.onAction(TodayAction.ConfirmSkip)
+
+            assertEquals(TodayDialog.TimePassed, viewModel.dialog())
+        }
+
+    @Test
+    fun `가족을 바꾸면 시트와 다이얼로그가 닫힌다 (#24 AC-1, FAM-3)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            viewModel.onAction(TodayAction.RowTapped(MockData.ID.DOSE_HEART_PM))
+
+            viewModel.onAction(TodayAction.Open(Family("family-studio", "자취방", MockData.ID.TAEPUNG, emptyList())))
+
+            assertNull(viewModel.state.value.sheet)
+            assertNull(viewModel.state.value.dialog)
         }
 
     private companion object {

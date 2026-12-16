@@ -47,7 +47,7 @@ class MockApiClient(
     private var currentMemberId: String = MockData.ID.TAEPUNG,
     private var socialAccountSignedUp: Boolean = true,
     failure: Exception? = null,
-    scenario: MockScenario = MockScenario.DESIGN,
+    private val scenario: MockScenario = MockScenario.DESIGN,
 ) : ApiClient {
     private val mutex = Mutex()
 
@@ -184,6 +184,7 @@ class MockApiClient(
         givenAt: Instant?,
     ): Dose =
         mutex.withLock {
+            recordFirstForConflict(doseId)
             val (index, dose) = findDose(doseId)
             val now = clock.instant()
             dose.activeRecord?.let { throw ApiError.Conflict(ApiConflict.AlreadyRecorded(it)) }
@@ -201,6 +202,7 @@ class MockApiClient(
         reason: String?,
     ): Dose =
         mutex.withLock {
+            recordFirstForConflict(doseId)
             val (index, dose) = findDose(doseId)
             val now = clock.instant()
             dose.activeRecord?.let { throw ApiError.Conflict(ApiConflict.AlreadyRecorded(it)) }
@@ -467,6 +469,20 @@ class MockApiClient(
     }
 
     // 내부. 아래 함수는 mutex를 잡은 채로만 부른다.
+
+    /** 동시 기록 시나리오(#22)는 내 요청보다 누나의 기록이 먼저 들어온 것으로 만든다(DOSE-3). */
+    private fun recordFirstForConflict(doseId: String) {
+        val kind =
+            when (scenario) {
+                MockScenario.CONFLICT_GIVEN -> DoseRecordKind.GIVEN
+                MockScenario.CONFLICT_SKIPPED -> DoseRecordKind.SKIPPED
+                else -> return
+            }
+        val (index, dose) = findDose(doseId)
+        if (dose.activeRecord != null) return
+        val record = DoseRecord(kind, MockData.ID.SISTER, clock.instant(), givenAt = null, skipReason = null, canceledAt = null)
+        store(dose.recording(record), index)
+    }
 
     private fun mockTokens(memberId: String) = AuthTokens(accessToken = "mock-access-$memberId", refreshToken = "mock-refresh-$memberId")
 

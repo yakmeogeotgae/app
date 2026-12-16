@@ -17,7 +17,7 @@ Android 사용자가 iOS와 같은 복용 시트에서 먹였어요나 건너뛰
 |---|---|---|---|
 | AC-1 | #22 spec의 AC-1~AC-24를 Android에서 확인한다 | 결과가 같다. 햅틱은 `rememberHaptic()`, 모션은 `Motion.kt`, 동작 줄이기는 Android의 애니메이션 배율 0이다 | #22 spec, architecture.md |
 | AC-2 | [화면] R0-DoseActions, R2-Skip, App-6-AlreadyGiven, App-6-AlreadySkipped, 기록 시트, 취소 다이얼로그를 화이트·다크·큰 글자로 본다 | 시안 PNG와 맞고, 큰 글자에서 글자가 잘리지 않는다 | 티켓 완료 조건 |
-| AC-3 | 시트나 다이얼로그가 열린 동안 뒤로 가기를 누른다 | 다이얼로그는 `그만두기`와 같고, 시트는 닫힌다 | CLAUDE.md 공통 규칙(플랫폼 기본) |
+| AC-3 | 시트나 다이얼로그가 열린 동안 뒤로 가기를 누른다 | 시트는 닫힌다. 다이얼로그는 `AppDialog`(#14)대로 닫히지 않는다 | CLAUDE.md 공통 규칙(플랫폼 기본) |
 
 ## 데이터와 API
 `ApiClient`는 바꾸지 않는다. `TodayRepository`에 `skip`을 더하고, `MockScenario`에 `conflictGiven`·`conflictSkipped`를 더한다. `ModalBottomSheet` 대신 기존 `AppSheet` 부품을 쓴다.

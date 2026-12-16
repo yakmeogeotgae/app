@@ -3,8 +3,6 @@ package app.yakmeogeotgae.feature.today
 import androidx.compose.runtime.Immutable
 import app.yakmeogeotgae.core.data.today.TodaySnapshot
 import app.yakmeogeotgae.core.designsystem.MascotMood
-import app.yakmeogeotgae.core.designsystem.MemberIcon
-import app.yakmeogeotgae.core.designsystem.PetIcon
 import app.yakmeogeotgae.core.designsystem.component.DoseRowItem
 import app.yakmeogeotgae.core.designsystem.component.DoseRowState
 import app.yakmeogeotgae.core.domain.DoseRowTiming
@@ -194,12 +192,11 @@ private class RowBuilder(
 ) {
     fun row(dose: Dose): DoseRowItem {
         val pet = snapshot.pets.firstOrNull { it.id == dose.petId }
-        val medication = snapshot.medications.firstOrNull { it.id == dose.medicationId }
         return DoseRowItem(
             id = dose.id,
-            petIcon = PetIcon.entries.firstOrNull { it.name.equals(pet?.icon, ignoreCase = true) } ?: PetIcon.Dog1,
+            petIcon = petIcon(pet?.icon),
             petName = pet?.name.orEmpty(),
-            medicineName = medication?.let { text.doseTitle(it.name, dose.amount, it.unit) }.orEmpty(),
+            medicineName = snapshot.doseTitle(dose, text),
             timeText = KoreanTime.time(dose.scheduledAt),
             state = state(dose),
         )
@@ -208,17 +205,13 @@ private class RowBuilder(
     private fun state(dose: Dose): DoseRowState {
         val record = dose.activeRecord
         if (record != null) {
-            if (record.kind == DoseRecordKind.SKIPPED) return DoseRowState.Skip(record.skipReason)
-            // 가족에 없거나 닉네임을 지운 회원은 탈퇴한 회원이다(MEM-15).
-            val member = snapshot.members.firstOrNull { it.id == record.memberId }
-            val nickname = member?.nickname
-            return DoseRowState.Done(
-                memberIcon =
-                    if (nickname == null) null else MemberIcon.entries.firstOrNull { it.name.equals(member.icon, ignoreCase = true) },
-                memberName =
-                    nickname?.let { text.memberName(it, isMe = record.memberId == snapshot.meId) } ?: text.withdrawnMember,
-                timeText = KoreanTime.time(record.givenAt ?: record.recordedAt),
-            )
+            val recorder = snapshot.recorder(record, text)
+            val timeText = KoreanTime.time(record.givenAt ?: record.recordedAt)
+            return if (record.kind == DoseRecordKind.SKIPPED) {
+                DoseRowState.Skip(recorder.icon, recorder.name, timeText, record.skipReason)
+            } else {
+                DoseRowState.Done(recorder.icon, recorder.name, timeText)
+            }
         }
         return when (TimeRules.rowTiming(dose.scheduledAt, now)) {
             DoseRowTiming.WAIT -> DoseRowState.Wait(KoreanTime.time(TimeRules.recordableFrom(dose.scheduledAt)))
