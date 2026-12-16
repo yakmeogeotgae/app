@@ -5,7 +5,7 @@ import YakCore
 @Observable
 @MainActor
 final class FamilyLoadViewModel {
-    /// 불러오지 못한 이유. 전체 화면 오류는 #37에서 보여 준다
+    /// 불러오지 못한 이유. 있으면 전체 화면 오류다(#37 AC-13)
     private(set) var error: AppError?
 
     @ObservationIgnored private let family: FamilyRepository
@@ -18,6 +18,7 @@ final class FamilyLoadViewModel {
     }
 
     func load() async {
+        error = nil
         do {
             let current = try await family.currentFamily()
             guard !Task.isCancelled else { return }

@@ -13,6 +13,14 @@ struct AppDependencies: Sendable {
     let clock: AppClock
     /// 로그인 세션의 세대 값. `AppFlow`와 함께 쓴다(#34 AC-15)
     let session: SessionCounter
+    let network: any NetworkMonitor
+    let permission: any NotificationPermission
+    let alertStore: any AlertStore
+    let storeURL: URL?
+    #if DEBUG
+        /// 상황을 일으키는 목. 상황을 고르기 전의 네트워크와 권한은 실제 값이다
+        var debugControls: DebugControls?
+    #endif
 
     var auth: AuthRepository {
         AuthRepository(api: api, tokenStore: tokenStore, providerStore: providerStore)
@@ -111,16 +119,21 @@ struct AppDependencies: Sendable {
         let launch = LaunchOptions(arguments: arguments)
         let container = SharedContainer(infoDictionary: infoDictionary)
         #if DEBUG
+            // `-YakSituation`은 매번 같은 화면이 나오게 실제 네트워크, 권한, 저장 값을 쓰지 않는다.
+            let isolated = launch.situation != nil
+            let network = SimulatedNetworkMonitor(base: isolated ? nil : PathNetworkMonitor())
+            let permission = SimulatedNotificationPermission(base: isolated ? nil : SystemNotificationPermission())
             let member = launch.member.map { "member-\($0)" } ?? MockData.ID.taepung
             let clock = launch.clock()
+            let api = MockApiClient(
+                clock: clock,
+                currentMemberId: member,
+                socialAccountSignedUp: launch.socialAccountSignedUp,
+                failure: launch.failsRequests ? ApiError.server : nil,
+                scenario: launch.scenario ?? .design
+            )
             return AppDependencies(
-                api: MockApiClient(
-                    clock: clock,
-                    currentMemberId: member,
-                    socialAccountSignedUp: launch.socialAccountSignedUp,
-                    failure: launch.failsRequests ? ApiError.server : nil,
-                    scenario: launch.scenario ?? .design
-                ),
+                api: api,
                 tokenStore: KeychainStore(accessGroup: container?.keychainAccessGroup),
                 socialLogin: MockSocialLoginClient(),
                 launch: launch,
@@ -128,7 +141,12 @@ struct AppDependencies: Sendable {
                 lastFamilyStore: launch.lastFamilyStore(appGroup: container?.appGroupID),
                 providerStore: UserDefaultsLoginProviderStore(suiteName: container?.appGroupID),
                 clock: clock,
-                session: SessionCounter()
+                session: SessionCounter(),
+                network: network,
+                permission: permission,
+                alertStore: isolated ? InMemoryAlertStore() : UserDefaultsAlertStore(suiteName: container?.appGroupID),
+                storeURL: LegalLinks.url(infoDictionary["YakStoreURL"]),
+                debugControls: DebugControls(api: api, network: network, permission: permission)
             )
         #else
             #error("실제 ApiClient와 소셜 로그인(#41, #42, #44)을 붙이기 전에는 Release를 만들 수 없다")
@@ -230,6 +248,10 @@ struct LaunchOptions: Equatable, Sendable {
     }
 
     var session: Session?
+    #if DEBUG
+        /// 화면을 연 뒤 일으킬 상황(#37)
+        var situation: DebugSituation?
+    #endif
     var socialAccountSignedUp = false
     var screen: Screen?
     /// 시안처럼 채워 연다: 약관 모두 체크, 구름 아이콘과 닉네임 `태풍`
@@ -278,6 +300,7 @@ struct LaunchOptions: Equatable, Sendable {
             changesCodeOnBackground = Self.value(after: "-YakCodeOnBackground", in: arguments) == "YES"
             scenario = Self.value(after: "-YakScenario", in: arguments).flatMap(MockScenario.init(rawValue:))
             startTime = Self.value(after: "-YakNow", in: arguments).flatMap(Self.time)
+            situation = Self.value(after: "-YakSituation", in: arguments).flatMap(DebugSituation.init(rawValue:))
         #else
             self.init()
         #endif
@@ -326,7 +349,7 @@ struct LegalLinks: Equatable, Sendable {
         privacy = Self.url(infoDictionary["YakPrivacyURL"])
     }
 
-    private static func url(_ value: Any?) -> URL? {
+    static func url(_ value: Any?) -> URL? {
         guard let text = value as? String, !text.hasPrefix("PLACEHOLDER_"),
               let url = URL(string: text), url.scheme == "https", url.host()?.isEmpty == false
         else { return nil }

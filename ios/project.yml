@@ -57,6 +57,7 @@ targets:
         YakKeychainAccessGroup: $(YAK_KEYCHAIN_ACCESS_GROUP)
         YakTermsURL: $(YAK_TERMS_URL)
         YakPrivacyURL: $(YAK_PRIVACY_URL)
+        YakStoreURL: $(YAK_STORE_URL)
     entitlements:
       path: App/Yakmeogeotgae.entitlements
       properties:

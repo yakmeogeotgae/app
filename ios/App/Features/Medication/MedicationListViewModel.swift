@@ -64,6 +64,8 @@ final class MedicationListViewModel {
 
     let familyId: String
     var familyName: String
+    /// 처방을 건 뒤. 알림 권한을 묻는 데 쓴다(#37 AC-7)
+    @ObservationIgnored var onPrescribed: () -> Void = {}
     var path: [MedicationRoute] = []
     var segment: MedicationSegment = .active {
         didSet { rebuild() }
@@ -185,6 +187,7 @@ final class MedicationListViewModel {
 
     /// 처방을 건 뒤 그 약의 상세로 간다(AC-8).
     func prescribed(from route: MedicationRoute) async {
+        onPrescribed()
         if path.last == route {
             pop()
         }

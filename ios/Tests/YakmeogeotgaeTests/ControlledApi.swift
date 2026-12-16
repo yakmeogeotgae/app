@@ -31,6 +31,14 @@ final class ControlledApi: ApiClient {
     let mock: MockApiClient
     private let state = OSAllocatedUnfairLock(initialState: State())
 
+    var sessionExpiry: SessionExpiry {
+        mock.sessionExpiry
+    }
+
+    func appNotice() async throws -> AppNotice {
+        try await mock.appNotice()
+    }
+
     init(mock: MockApiClient) {
         self.mock = mock
     }

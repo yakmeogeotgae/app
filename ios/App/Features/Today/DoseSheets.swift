@@ -77,6 +77,7 @@ private struct DoseActionRows: View {
     let onGive: () -> Void
     let onSkip: () -> Void
     let onNudge: () -> Void
+    @Environment(\.recordingDisabled) private var recordingDisabled
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -84,8 +85,10 @@ private struct DoseActionRows: View {
             case .available:
                 row(
                     String(localized: "dose_sheet_give"), String(localized: "dose_sheet_give_note"),
-                    icon: .check, color: AppColor.accent, titleColor: AppColor.accent, action: onGive
+                    icon: .check, color: recordingDisabled ? AppColor.hint : AppColor.accent,
+                    titleColor: recordingDisabled ? AppColor.hint : AppColor.accent, action: onGive
                 )
+                .disabled(recordingDisabled)
                 .accessibilityIdentifier("DoseSheetGive")
             case let .from(text):
                 Text(text)
@@ -98,8 +101,10 @@ private struct DoseActionRows: View {
             if actions.canSkip {
                 row(
                     String(localized: "dose_sheet_skip"), String(localized: "dose_sheet_skip_note"),
-                    icon: .skip, action: onSkip
+                    icon: .skip, color: recordingDisabled ? AppColor.hint : AppColor.text,
+                    titleColor: recordingDisabled ? AppColor.hint : AppColor.text, action: onSkip
                 )
+                .disabled(recordingDisabled)
                 .accessibilityIdentifier("DoseSheetSkip")
             }
             if actions.canNudge {
@@ -137,6 +142,7 @@ private struct DoseActionRows: View {
 
 /// R2: 빠른 사유 칩, 사유 입력(0/200), 그만두기와 건너뛰기
 private struct SkipForm: View {
+    @Environment(\.recordingDisabled) private var recordingDisabled
     let summary: String
     @Bindable var viewModel: TodayViewModel
 
@@ -163,6 +169,7 @@ private struct SkipForm: View {
                 AppButton(String(localized: "common_cancel"), kind: .secondary) { viewModel.closeSheet() }
                     .accessibilityIdentifier("SkipCancel")
                 AppButton(String(localized: "skip_sheet_confirm"), kind: .dark) { viewModel.confirmSkip() }
+                    .disabled(recordingDisabled)
                     .disabled(!viewModel.canConfirmSkip)
                     .accessibilityIdentifier("SkipConfirm")
             }

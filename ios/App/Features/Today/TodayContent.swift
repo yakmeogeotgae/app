@@ -53,13 +53,20 @@ struct TodayContent: Equatable {
         var holdsAllDone = false
     }
 
+    /// 오늘 먹일 약이 없는 까닭(Z7)
+    enum Empty: Equatable {
+        /// 함께 있는 반려동물이 없다
+        case noPet
+        case noPrescription
+    }
+
     let header: Header
     let missedBanner: String?
     let fold: Fold?
     let groups: [Group]
     let dawn: Dawn?
     let finished: Finished?
-    let isEmpty: Bool
+    let empty: Empty?
 
     var isAllDone: Bool {
         header.done == header.total
@@ -139,7 +146,8 @@ struct TodayContent: Equatable {
             groups: folded
         )
         groups = open
-        isEmpty = total == 0
+        empty = total > 0 ? nil
+            : snapshot.pets.contains { $0.starredAt == nil } ? .noPrescription : .noPet
         finished = total > 0 && showsAllDone && dawn == nil ? Finished(
             title: TodayText.finishedTitle,
             detail: snapshot.tomorrowDoses.map(\.scheduledAt).min().map { TodayText.finishedNext(KoreanTime.time($0)) }
