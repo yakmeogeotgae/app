@@ -2,6 +2,7 @@ package app.yakmeogeotgae.feature.family
 
 import app.yakmeogeotgae.core.data.api.ApiClient
 import app.yakmeogeotgae.core.data.api.ApiError
+import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.data.api.MockApiClient
 import app.yakmeogeotgae.core.data.api.MockData
 import app.yakmeogeotgae.core.data.auth.LaunchDestination
@@ -227,6 +228,19 @@ class FamilyMainViewModelTest {
 
             assertNull(viewModel.state.value.error)
             assertEquals(2, viewModel.state.value.summaries.items.size)
+        }
+
+    @Test
+    fun `가족 바꾸기 시트를 불러오지 못하면 빈 목록이고 이유를 남긴다`() =
+        runTest(main.dispatcher) {
+            api.simulateFailure(ApiError.Server)
+            val viewModel = FamilySwitchViewModel(repository, flow, gate)
+
+            viewModel.onAction(FamilySwitchAction.Load)
+            advanceUntilIdle()
+
+            assertEquals(emptyList<Any>(), viewModel.state.value.summaries.items)
+            assertEquals(AppError.Server, viewModel.state.value.error)
         }
 
     // 지금 가족 (AC-36)
