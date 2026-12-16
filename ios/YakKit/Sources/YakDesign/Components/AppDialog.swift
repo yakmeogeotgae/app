@@ -35,19 +35,23 @@ public struct AppDialogContent: Identifiable {
     public let actions: AppDialogActions
     /// 나타난 뒤 좌우로 흔들고 햅틱 warning을 울린다(12-motion M4, 409 동시 기록)
     public let shakes: Bool
+    /// 버튼 54, 회원 아이콘 44(App-6 동시 기록)
+    public let isProminent: Bool
 
     public init(
         icon: AppDialogIcon? = nil,
         title: String,
         message: String,
         actions: AppDialogActions,
-        shakes: Bool = false
+        shakes: Bool = false,
+        isProminent: Bool = false
     ) {
         self.icon = icon
         self.title = title
         self.message = message
         self.actions = actions
         self.shakes = shakes
+        self.isProminent = isProminent
     }
 }
 
@@ -159,7 +163,9 @@ struct AppDialogCard: View {
     private var buttons: some View {
         switch content.actions {
         case let .single(button):
-            AppButton(button.title, kind: button.kind, size: .small) { onButton(button) }
+            AppButton(button.title, kind: button.kind, size: content.isProminent ? .large : .small) {
+                onButton(button)
+            }
         case let .pair(cancel, confirm):
             HStack(spacing: Space.s10) {
                 AppButton(cancel.title, kind: cancel.kind, size: .small) { onButton(cancel) }
@@ -172,7 +178,10 @@ struct AppDialogCard: View {
     private func iconView(_ icon: AppDialogIcon) -> some View {
         switch icon {
         case let .member(member):
-            MemberAvatar(icon: member, size: ComponentSize.dialogIcon)
+            MemberAvatar(
+                icon: member,
+                size: content.isProminent ? ComponentSize.dialogProminentIcon : ComponentSize.dialogIcon
+            )
         case let .pet(pet):
             PetAvatar(icon: pet, size: ComponentSize.dialogIcon)
         case let .symbol(symbol):

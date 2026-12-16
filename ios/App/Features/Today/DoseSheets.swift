@@ -12,18 +12,22 @@ struct DoseSheetView: View {
             switch content.body {
             case let .actions(actions):
                 DoseSheetHeader(content: content)
-                DoseActionRows(
-                    actions: actions,
-                    onGive: viewModel.giveFromSheet,
-                    onSkip: viewModel.openSkip,
-                    // 잔소리 시트(C2)는 #29다.
-                    onNudge: viewModel.closeSheet
-                )
+                FittingScroll {
+                    DoseActionRows(
+                        actions: actions,
+                        onGive: viewModel.giveFromSheet,
+                        onSkip: viewModel.openSkip,
+                        // 잔소리 시트(C2)는 #29다.
+                        onNudge: viewModel.closeSheet
+                    )
+                }
             case let .skip(summary):
                 SkipForm(summary: summary, viewModel: viewModel)
             case let .record(record):
-                DoseSheetHeader(content: content, badge: record.isSkip)
-                DoseRecordSection(record: record, onCancel: viewModel.requestCancel)
+                DoseSheetHeader(content: content, badge: record.isSkip, avatarSize: FamilyLayout.menuAvatar)
+                FittingScroll {
+                    DoseRecordSection(record: record, onCancel: viewModel.requestCancel)
+                }
             }
         }
         .accessibilityElement(children: .contain)
@@ -35,10 +39,12 @@ struct DoseSheetView: View {
 private struct DoseSheetHeader: View {
     let content: DoseSheetContent
     var badge: Bool?
+    /// 복용 시트는 44(R0), 기록 시트는 48(R3)
+    var avatarSize = Size.petAvatarRow
 
     var body: some View {
         HStack(spacing: Space.s14) {
-            PetAvatar(icon: content.petIcon, size: FamilyLayout.menuAvatar)
+            PetAvatar(icon: content.petIcon, size: avatarSize)
             VStack(alignment: .leading, spacing: ComponentSize.hairlineGap) {
                 Text(content.title)
                     .appFont(AppFont.sheetTitle)
@@ -118,7 +124,7 @@ private struct DoseActionRows: View {
             action: action,
             leading: {
                 RowIcon(icon: icon, color: color)
-                    .frame(width: Size.touch, height: Size.touch)
+                    .frame(width: ComponentSize.sheetActionBox, height: ComponentSize.sheetActionBox)
                     .background(AppColor.soft, in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
             }
         )
@@ -136,6 +142,8 @@ private struct SkipForm: View {
         }
     }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("skip_sheet_title")
@@ -143,6 +151,29 @@ private struct SkipForm: View {
                 .foregroundStyle(AppColor.text)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, Space.s12)
+            // 큰 글자와 키보드에서도 버튼이 남게, 제목과 버튼 사이만 스크롤한다(AC-25).
+            FittingScroll {
+                form
+            }
+            buttonLayout {
+                AppButton(String(localized: "common_cancel"), kind: .secondary) { viewModel.closeSheet() }
+                    .accessibilityIdentifier("SkipCancel")
+                AppButton(String(localized: "skip_sheet_confirm"), kind: .dark) { viewModel.confirmSkip() }
+                    .disabled(!viewModel.canConfirmSkip)
+                    .accessibilityIdentifier("SkipConfirm")
+            }
+        }
+    }
+
+    /// 손쉬운 사용 크기에서는 버튼 글자가 낱말 가운데에서 끊기지 않게 위아래로 놓는다.
+    private var buttonLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Space.s10))
+            : AnyLayout(HStackLayout(spacing: Space.s10))
+    }
+
+    private var form: some View {
+        VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(summary)
                 Text("skip_sheet_note")
@@ -165,14 +196,35 @@ private struct SkipForm: View {
                 isMultiline: true
             )
             .padding(.bottom, Space.s12)
-            HStack(spacing: Space.s10) {
-                AppButton(String(localized: "common_cancel"), kind: .secondary) { viewModel.closeSheet() }
-                    .accessibilityIdentifier("SkipCancel")
-                AppButton(String(localized: "skip_sheet_confirm"), kind: .dark) { viewModel.confirmSkip() }
-                    .disabled(!viewModel.canConfirmSkip)
-                    .accessibilityIdentifier("SkipConfirm")
-            }
         }
+    }
+}
+
+/// 내용의 높이만큼 차지하고, 자리가 모자라면 스크롤한다.
+private struct FittingScroll<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        IdealHeightLimit {
+            ScrollView {
+                content.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
+        }
+    }
+}
+
+/// 제안받은 높이와 내용의 높이 중 작은 쪽. 첫 배치에 높이가 정해져 시트가 뜨는 동안 행이 움직이지 않는다.
+private struct IdealHeightLimit: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        guard let subview = subviews.first else { return .zero }
+        let ideal = subview.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: ideal.width, height: min(ideal.height, proposal.height ?? ideal.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 
@@ -186,7 +238,7 @@ private struct DoseRecordSection: View {
             VStack(alignment: .leading, spacing: Space.s6) {
                 HStack(spacing: Space.s8) {
                     MemberAvatar(icon: record.recorderIcon, size: ComponentSize.memberInline)
-                    Text("\(record.recorderName) · \(record.timeText)")
+                    Text(record.recorderLine)
                         .appFont(AppFont.rowTitle)
                         .foregroundStyle(AppColor.text)
                 }
@@ -250,6 +302,19 @@ private struct ChipFlow: Layout {
     }
 }
 
+/// 오늘 화면의 뷰모델에서 `MainView`가 띄울 시트와 다이얼로그를 고른다. 가족을 바꾸면 새 뷰모델이라 둘 다 없다(AC-23).
+@MainActor
+enum TodayModals {
+    static func showsSheet(_ viewModel: TodayViewModel?) -> Bool {
+        viewModel?.sheet != nil
+    }
+
+    static func dialog(of viewModel: TodayViewModel?) -> AppDialogContent? {
+        guard let viewModel else { return nil }
+        return viewModel.dialog?.kind.content(viewModel: viewModel)
+    }
+}
+
 @MainActor
 extension TodayDialog {
     /// 화면에 띄울 다이얼로그 값. 버튼은 뷰모델의 행동을 부른다.
@@ -273,7 +338,8 @@ extension TodayDialog {
                 title: title,
                 message: message,
                 actions: .single(close),
-                shakes: true
+                shakes: true,
+                isProminent: true
             )
         case .timePassed:
             return AppDialogContent(
@@ -289,5 +355,39 @@ extension TodayDialog {
                 actions: .single(close)
             )
         }
+    }
+}
+
+#Preview("화이트") {
+    DoseSheetPreview()
+        .preferredColorScheme(.light)
+}
+
+#Preview("다크") {
+    DoseSheetPreview()
+        .preferredColorScheme(.dark)
+}
+
+/// 시안의 놓친 귀약(R0)에서 시작한다. 시트 안에서 건너뛰기 시트와 기록 시트로 넘어갈 수 있다.
+private struct DoseSheetPreview: View {
+    @State private var viewModel: TodayViewModel = {
+        let clock = FixedClock(MockData.designTime)
+        let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: [])
+        let repository = TodayRepository(api: MockApiClient(clock: clock))
+        return TodayViewModel(family: family, repository: repository, clock: clock)
+    }()
+
+    var body: some View {
+        AppColor.page
+            .ignoresSafeArea()
+            .appSheet(isPresented: .constant(viewModel.sheet != nil), handleSpacing: Space.s12) {
+                if let content = viewModel.sheet {
+                    DoseSheetView(content: content, viewModel: viewModel)
+                }
+            }
+            .task {
+                await viewModel.load()
+                viewModel.rowTapped(MockData.ID.doseEarDrop)
+            }
     }
 }

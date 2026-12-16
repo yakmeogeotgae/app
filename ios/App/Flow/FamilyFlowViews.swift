@@ -193,13 +193,13 @@ struct MainView: View {
             )
         }
         .appSheet(isPresented: Binding(
-            get: { today?.sheet != nil },
+            get: { TodayModals.showsSheet(today) },
             set: {
                 if !$0 {
                     today?.closeSheet()
                 }
             }
-        )) {
+        ), handleSpacing: Space.s12) {
             if let today, let content = today.sheet ?? doseSheet {
                 DoseSheetView(content: content, viewModel: today)
             }
@@ -211,8 +211,8 @@ struct MainView: View {
             }
         }
         // 가족을 바꾸면 새 뷰모델이라 앞 가족의 시트와 다이얼로그가 닫힌다(#22 AC-23).
-        .onChange(of: today?.dialog) { _, request in
-            dialog = today.flatMap { today in request?.kind.content(viewModel: today) }
+        .onChange(of: today?.dialog) { _, _ in
+            dialog = TodayModals.dialog(of: today)
         }
         // 오늘 화면의 토스트는 오늘 탭을 떠나도 띄운다(#21 AC-14, AC-15). 다른 가족의 뷰모델은 이미 바뀌어 오지 않는다.
         .onChange(of: today?.toast) { _, request in

@@ -82,7 +82,8 @@ final class TodayShotsUITests: XCTestCase {
     @MainActor
     private func launch(_ arguments: [String]) {
         XCUIDevice.shared.appearance = mode == "dark" ? .dark : .light
-        let size = mode == "large" ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXL"] : []
+        let category = ["large": "UICTContentSizeCategoryXXL", "ax": "UICTContentSizeCategoryAccessibilityXXXL"][mode]
+        let size = category.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []
         app.launchArguments = ["-YakSession", "member"] + arguments + size
         app.launch()
     }
@@ -170,6 +171,66 @@ final class TodayShotsUITests: XCTestCase {
         app.buttons["SkipConfirm"].tap()
         XCTAssertTrue(app.staticTexts["건너뛰었어요"].waitForExistence(timeout: 3))
         try shoot("Today-skipped")
+    }
+
+    /// 아직 기록할 수 없는 시트, 200자를 넘긴 사유(키보드), 건너뜀 줄과 그 기록 시트, 취소 확인
+    @MainActor
+    func testSkipStates() throws {
+        launch(["-YakScenario", "design"])
+        XCTAssertTrue(row("신장 영양제").waitForExistence(timeout: 10))
+        row("신장 영양제").tap()
+        XCTAssertTrue(app.buttons["DoseSheetSkip"].waitForExistence(timeout: 3))
+        try shoot("Sheet-wait")
+
+        app.buttons["DoseSheetSkip"].tap()
+        let chip = app.buttons["병원에서 쉬래요"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 3))
+        chip.tap()
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "value == %@", "병원에서 쉬래요")).firstMatch
+        field.tap()
+        field.typeText(String(repeating: " 오늘은 쉬어요", count: 30))
+        try shoot("R2-tooLong")
+        app.buttons["SkipCancel"].tap()
+
+        row("심장약 0.5정, 콩이").tap()
+        XCTAssertTrue(app.buttons["DoseSheetSkip"].waitForExistence(timeout: 3))
+        app.buttons["DoseSheetSkip"].tap()
+        XCTAssertTrue(chip.waitForExistence(timeout: 3))
+        chip.tap()
+        app.buttons["SkipConfirm"].tap()
+        let fold = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "모두 챙겼어요")).firstMatch
+        XCTAssertTrue(fold.waitForExistence(timeout: 3))
+        fold.tap()
+        let skipped = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "건너뜀")).firstMatch
+        XCTAssertTrue(skipped.waitForExistence(timeout: 3))
+        // 토스트가 사라지고 건너뜀 줄이 보이게 올린 뒤 찍는다.
+        XCTAssertTrue(app.staticTexts["건너뛰었어요"].waitForNonExistence(timeout: 5))
+        app.swipeUp()
+        try shoot("Today-skippedRow")
+
+        skipped.tap()
+        XCTAssertTrue(app.buttons["RecordSheetCancel"].waitForExistence(timeout: 3))
+        try shoot("Record-skipped")
+        app.buttons["RecordSheetCancel"].tap()
+        XCTAssertTrue(app.staticTexts["건너뛰기를 취소할까요?"].waitForExistence(timeout: 3))
+        try shoot("Record-cancelSkipDialog")
+    }
+
+    /// 놓침 시각이 지난 먹임의 취소 확인
+    @MainActor
+    func testCancelMissed() throws {
+        launch(["-YakScenario", "design"])
+        XCTAssertTrue(app.staticTexts["오늘 3/6"].waitForExistence(timeout: 10))
+        giveButtons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["오후 7:00 약을 늦게 기록했어요"].waitForExistence(timeout: 3))
+        let fold = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "모두 챙겼어요")).firstMatch
+        if !row("귀약 3방울").exists {
+            fold.tap()
+        }
+        row("귀약 3방울").tap()
+        app.buttons["RecordSheetCancel"].tap()
+        XCTAssertTrue(app.staticTexts["취소하면 놓침이 돼요"].waitForExistence(timeout: 3))
+        try shoot("Record-cancelMissedDialog")
     }
 
     /// 내 기록 시트와 취소 다이얼로그, 남의 기록 시트

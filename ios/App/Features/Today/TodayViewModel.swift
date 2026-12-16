@@ -75,6 +75,8 @@ final class TodayViewModel {
     @ObservationIgnored private var snapshot: TodaySnapshot?
     /// 누른 즉시 보인 복용. 요청이 끝나면 지운다
     @ObservationIgnored private var overrides: [String: Dose] = [:]
+    /// 취소 확인을 받는 복용. 확인하는 사이에 날짜가 바뀌어 목록에서 빠질 수 있다
+    @ObservationIgnored private var cancelTarget: Dose?
     @ObservationIgnored private var openSheet: (kind: DoseSheetContent.Kind, doseId: String)?
     @ObservationIgnored private var display = TodayContent.Display()
     @ObservationIgnored private var gives: [String: Task<Void, Never>] = [:]
@@ -192,7 +194,7 @@ final class TodayViewModel {
               let dose = current(doseId), dose.activeRecord == nil
         else { return }
         let now = clock.now
-        guard TimeRules.canRecord(scheduledAt: dose.scheduledAt, now: now) else { return }
+        guard !expiresNow(dose), TimeRules.canRecord(scheduledAt: dose.scheduledAt, now: now) else { return }
         let isLate = TimeRules.rowTiming(scheduledAt: dose.scheduledAt, now: now) == .miss
         let isToday = snapshot.doses.contains { $0.id == doseId }
         let isLast = isToday && snapshot.doses.allSatisfy { $0.id == doseId || current($0.id)?.activeRecord != nil }
@@ -212,7 +214,7 @@ final class TodayViewModel {
             } catch {
                 overrides[doseId] = nil
                 endRecent(doseId)
-                await fail(error, doseId: doseId, retry: .give(doseId))
+                await fail(error, dose: dose, retry: .give(doseId))
             }
             gives[doseId] = nil
         }
@@ -225,6 +227,7 @@ final class TodayViewModel {
               let dose = current(doseId), let record = dose.activeRecord, record.memberId == snapshot.meId
         else { return }
         let now = clock.now
+        guard !expiresNow(dose) else { return }
         undoing.insert(doseId)
         endRecent(doseId)
         overrides[doseId] = dose.canceled(at: now)
@@ -236,7 +239,7 @@ final class TodayViewModel {
         } catch {
             overrides[doseId] = nil
             rebuild()
-            await fail(error, doseId: doseId, retry: .undo(doseId))
+            await fail(error, dose: dose, retry: .undo(doseId))
         }
         undoing.remove(doseId)
     }
@@ -290,18 +293,22 @@ final class TodayViewModel {
     func requestCancel() {
         guard let doseId = sheet?.doseId else { return }
         closeSheet()
-        guard let snapshot, let dose = current(doseId), let record = dose.activeRecord,
+        guard let snapshot, let dose = current(doseId), let record = dose.activeRecord, !expiresNow(dose),
               TimeRules.canCancel(
                   scheduledAt: dose.scheduledAt,
                   now: clock.now,
                   isRecorder: record.memberId == snapshot.meId
               )
         else { return }
+        cancelTarget = dose
         show(dialog: .cancel(dose, record: record, snapshot: snapshot, now: clock.now))
     }
 
     func confirmCancel(_ doseId: String) {
         dialog = nil
+        if let cancelTarget, cancelTarget.id == doseId, expiresNow(cancelTarget) {
+            return
+        }
         start { await $0.undo(doseId) }
     }
 
@@ -317,7 +324,7 @@ final class TodayViewModel {
               let dose = current(doseId), dose.activeRecord == nil
         else { return }
         let now = clock.now
-        guard TimeRules.canSkip(scheduledAt: dose.scheduledAt, now: now) else { return }
+        guard !expiresNow(dose), TimeRules.canSkip(scheduledAt: dose.scheduledAt, now: now) else { return }
 
         overrides[doseId] = dose.recorded(.skipped, by: snapshot.meId, at: now, reason: reason)
         show(.skipped)
@@ -330,7 +337,7 @@ final class TodayViewModel {
                 apply(saved)
             } catch {
                 overrides[doseId] = nil
-                await fail(error, doseId: doseId, retry: .skip(doseId, reason: reason))
+                await fail(error, dose: dose, retry: .skip(doseId, reason: reason))
             }
             gives[doseId] = nil
         }
@@ -341,6 +348,15 @@ final class TodayViewModel {
     private func show(sheet kind: DoseSheetContent.Kind, doseId: String) {
         openSheet = (kind, doseId)
         rebuild()
+    }
+
+    /// 예정한 날의 밤 12시가 지났으면 안내하고 다시 불러온다(AC-20). 지났는지를 돌려준다.
+    private func expiresNow(_ dose: Dose) -> Bool {
+        guard TimeRules.deadline(of: dose.scheduledAt) <= clock.now else { return false }
+        closeSheet()
+        show(dialog: .timePassed)
+        start { await $0.load() }
+        return true
     }
 
     private func show(dialog kind: TodayDialog) {
@@ -364,14 +380,14 @@ final class TodayViewModel {
 
     /// 오프라인과 5xx는 기록 실패 토스트다. 409는 다이얼로그로 알리고, 그 밖의 거절과 함께 다시 불러온다
     /// (#21 AC-15~AC-17, #22 AC-17~AC-21).
-    private func fail(_ error: any Error, doseId: String, retry: Retry) async {
+    private func fail(_ error: any Error, dose: Dose, retry: Retry) async {
         switch AppError(error) {
         case .offline, .server:
             show(.failed(retry))
             rebuild()
         case let .conflict(conflict):
             show(.dismiss)
-            explain(conflict, doseId: doseId)
+            explain(conflict, dose: dose)
             rebuild()
             await load()
         default:
@@ -381,11 +397,16 @@ final class TodayViewModel {
         }
     }
 
-    private func explain(_ conflict: ApiConflict, doseId: String) {
-        guard let snapshot, let dose = current(doseId) else { return }
+    /// `dose`는 요청 전의 값이다. 그사이 날짜가 바뀌어 목록에서 빠져도 안내한다.
+    private func explain(_ conflict: ApiConflict, dose: Dose) {
+        guard let snapshot else { return }
         closeSheet()
         switch conflict {
         case let .alreadyRecorded(record):
+            // 다시 불러오기가 실패해도 줄은 서버의 기록이다(AC-17).
+            apply(dose.applying(record))
+            // 앞 요청의 응답만 잃은 내 기록이면 알릴 것이 없다.
+            guard record.memberId != snapshot.meId else { return }
             show(dialog: .alreadyRecorded(record, dose: dose, snapshot: snapshot))
         case .stale:
             show(dialog: TimeRules.deadline(of: dose.scheduledAt) <= clock.now ? .timePassed : .stale)
@@ -456,6 +477,16 @@ private extension Dose {
             scheduledAt: scheduledAt, amount: amount, status: kind == .given ? .given : .skipped,
             recordedBy: memberId, recordedAt: now, givenAt: nil, skipReason: reason,
             history: history + [record]
+        )
+    }
+
+    /// 서버가 알려 준 다른 기록을 담은 값(409 이미 기록됨)
+    func applying(_ record: DoseRecord) -> Dose {
+        Dose(
+            id: id, prescriptionId: prescriptionId, petId: petId, medicationId: medicationId,
+            scheduledAt: scheduledAt, amount: amount, status: record.kind == .given ? .given : .skipped,
+            recordedBy: record.memberId, recordedAt: record.recordedAt, givenAt: record.givenAt,
+            skipReason: record.skipReason, history: history + [record]
         )
     }
 

@@ -34,6 +34,8 @@ struct DoseSheetContent: Equatable {
         let recorderIcon: MemberIcon?
         let recorderName: String
         let timeText: String
+        /// `태풍 (나) · 오후 8:10`
+        let recorderLine: String
         let reason: String?
         let canCancel: Bool
         /// 남의 기록이면 누가 취소할 수 있는지(DOSE-7)
@@ -84,11 +86,13 @@ struct DoseSheetContent: Equatable {
             guard let record else { return nil }
             let recorder = snapshot.recorder(record)
             let isMine = record.memberId == snapshot.meId
+            let recordTime = KoreanTime.time(record.givenAt ?? record.recordedAt)
             body = .record(Record(
                 isSkip: record.kind == .skipped,
                 recorderIcon: recorder.icon,
                 recorderName: recorder.name,
-                timeText: KoreanTime.time(record.givenAt ?? record.recordedAt),
+                timeText: recordTime,
+                recorderLine: TodayText.sheetSubtitle(pet: recorder.name, time: recordTime),
                 reason: record.skipReason,
                 canCancel: TimeRules.canCancel(scheduledAt: dose.scheduledAt, now: now, isRecorder: isMine),
                 othersNote: isMine ? nil : TodayText.recordOthers(recorder.nickname)

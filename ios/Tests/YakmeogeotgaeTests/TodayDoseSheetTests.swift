@@ -378,3 +378,218 @@ struct TodayViewModelConflictTests {
         #expect(harness.viewModel.dialog?.kind == .stale)
     }
 }
+
+// MARK: - 리뷰 #22: 자정, 409, 다시 불러오기
+
+@MainActor
+struct TodayViewModelMidnightTests {
+    private let nextDay = day.adding(days: 1).at(LocalTime(hour: 0, minute: 0))
+
+    @Test("자정 직전에는 건너뛸 수 있고 자정부터는 시간이 지났다는 다이얼로그다 [#22 AC-20]", arguments: [
+        (-1.0, false), (0.0, true), (1.0, true),
+    ])
+    func boundary(offset: Double, passed: Bool) async throws {
+        let harness = try await Harness()
+        harness.viewModel.rowTapped(ID.doseHeartPM)
+        harness.viewModel.openSkip()
+        harness.clock.set(nextDay.addingTimeInterval(offset))
+
+        harness.viewModel.confirmSkip()
+        await settle()
+
+        #expect((harness.viewModel.dialog?.kind == .timePassed) == passed)
+        #expect(harness.api.skipReasons.count == (passed ? 0 : 1))
+    }
+
+    @Test("자정 뒤에 누른 먹였어요와 취소도 안내한다 [#22 AC-20]")
+    func giveAndCancelAfterMidnight() async throws {
+        let harness = try await Harness()
+        harness.clock.set(nextDay)
+        harness.viewModel.give(ID.doseHeartPM)
+        #expect(harness.viewModel.dialog?.kind == .timePassed)
+        #expect(harness.api.giveCount == 0)
+
+        let other = try await Harness()
+        other.viewModel.give(ID.doseHeartPM)
+        await settle()
+        other.viewModel.rowTapped(ID.doseHeartPM)
+        other.clock.set(nextDay)
+        other.viewModel.requestCancel()
+        #expect(other.viewModel.dialog?.kind == .timePassed)
+    }
+
+    @Test("취소 확인을 연 채 날짜가 바뀌어 다시 불러와도 안내한다 [#22 AC-20]")
+    func cancelDialogOverMidnight() async throws {
+        let harness = try await Harness()
+        harness.viewModel.give(ID.doseHeartPM)
+        await settle()
+        harness.viewModel.rowTapped(ID.doseHeartPM)
+        harness.viewModel.requestCancel()
+        harness.clock.set(nextDay)
+        await harness.viewModel.load()
+
+        harness.viewModel.confirmCancel(ID.doseHeartPM)
+        await settle()
+
+        #expect(harness.viewModel.dialog?.kind == .timePassed)
+        #expect(harness.api.cancelCount == 0)
+    }
+
+    @Test("요청 중에 자정의 다시 불러오기가 끝나도 거절을 안내한다 [#22 AC-20]")
+    func reloadDuringRequest() async throws {
+        let harness = try await Harness()
+        harness.api.failGive(with: ApiError.conflict(.stale))
+        let gate = Gate()
+        harness.api.holdGive(gate)
+        harness.viewModel.give(ID.doseHeartPM)
+        await settle()
+        harness.clock.set(nextDay)
+        await harness.viewModel.load()
+
+        gate.open()
+        await settle()
+
+        #expect(harness.viewModel.dialog?.kind == .timePassed)
+    }
+}
+
+@MainActor
+struct TodayViewModelReviewTests {
+    @Test("409 뒤의 다시 불러오기가 실패해도 줄은 서버의 기록이다 [#22 AC-17]")
+    func conflictKeepsServerRecord() async throws {
+        let harness = try await Harness(.conflictGiven)
+        let gate = Gate()
+        harness.api.holdGive(gate)
+        harness.viewModel.give(ID.doseHeartPM)
+        await settle()
+        harness.api.failLoad(with: ApiError.server)
+
+        gate.open()
+        await settle()
+
+        #expect(harness.row(ID.doseHeartPM)?.state == .done(memberIcon: .sun, memberName: "누나", timeText: "오후 8:10"))
+    }
+
+    @Test("건너뛰기가 409여도 먼저 한 사람을 알려 준다 [#22 AC-17, AC-18]")
+    func skipConflict() async throws {
+        let harness = try await Harness(.conflictGiven)
+        harness.viewModel.skip(ID.doseHeartPM, reason: nil)
+        await settle()
+
+        guard case let .alreadyRecorded(_, title, _) = harness.viewModel.dialog?.kind else {
+            Issue.record("다이얼로그가 없다")
+            return
+        }
+        #expect(title == "이미 누나가 기록했어요")
+    }
+
+    @Test("먼저 기록한 사람이 나면 다이얼로그 없이 서버 값이다 [#22 AC-17]")
+    func myOwnConflict() async throws {
+        let harness = try await Harness()
+        try await harness.api.mock.simulateRecord(doseId: ID.doseHeartPM, by: ID.taepung, kind: .given)
+
+        harness.viewModel.give(ID.doseHeartPM)
+        await settle()
+
+        #expect(harness.viewModel.dialog == nil)
+        #expect(harness.row(ID.doseHeartPM)?.state == .done(
+            memberIcon: .cloud, memberName: "태풍 (나)", timeText: "오후 8:10"
+        ))
+    }
+
+    @Test("동시 기록 다이얼로그만 흔들린다 [#22 AC-19]")
+    func shakes() async throws {
+        let harness = try await Harness()
+        let conflict = TodayDialog.alreadyRecorded(memberIcon: .sun, title: "", message: "")
+
+        #expect(conflict.content(viewModel: harness.viewModel).shakes)
+        #expect(!TodayDialog.stale.content(viewModel: harness.viewModel).shakes)
+    }
+
+    @Test("그만두기를 누르면 아무것도 바뀌지 않는다 [#22 AC-15]")
+    func dismissCancel() async throws {
+        let harness = try await Harness()
+        harness.viewModel.give(ID.doseHeartPM)
+        await settle()
+        harness.viewModel.rowTapped(ID.doseHeartPM)
+        harness.viewModel.requestCancel()
+
+        harness.viewModel.closeDialog()
+        await settle()
+
+        #expect(harness.viewModel.dialog == nil)
+        #expect(harness.api.cancelCount == 0)
+        #expect(harness.viewModel.content?.header.countText == "오늘 4/6")
+    }
+
+    @Test("놓침 시각 뒤에 취소하면 놓침이다 [#22 AC-15, DOSE-8]")
+    func cancelBecomesMissed() async throws {
+        let harness = try await Harness()
+        harness.viewModel.give(ID.doseHeartPM)
+        await settle()
+        harness.clock.set(at(21, 1))
+        harness.viewModel.rowTapped(ID.doseHeartPM)
+        harness.viewModel.requestCancel()
+
+        harness.viewModel.confirmCancel(ID.doseHeartPM)
+        await settle()
+
+        #expect(harness.row(ID.doseHeartPM)?.state == .miss)
+    }
+
+    @Test("기록 시트의 취소가 5xx면 되돌리고 다시 시도 토스트다 [#22 AC-16]")
+    func cancelFails() async throws {
+        let harness = try await Harness()
+        harness.viewModel.give(ID.doseHeartPM)
+        await settle()
+        harness.viewModel.rowTapped(ID.doseHeartPM)
+        harness.viewModel.requestCancel()
+        harness.api.failCancel(with: ApiError.server)
+
+        harness.viewModel.confirmCancel(ID.doseHeartPM)
+        await settle()
+
+        #expect(harness.viewModel.toast?.toast == .failed(.undo(ID.doseHeartPM)))
+        #expect(harness.row(ID.doseHeartPM)?.state == .done(
+            memberIcon: .cloud, memberName: "태풍 (나)", timeText: "오후 8:10"
+        ))
+    }
+
+    @Test("건너뜀 기록 시트에 사유가 있다 [#22 AC-10]")
+    func skipRecordReason() async throws {
+        let harness = try await Harness()
+        harness.viewModel.skip(ID.doseHeartPM, reason: "약이 떨어졌어요")
+        await settle()
+
+        harness.viewModel.rowTapped(ID.doseHeartPM)
+
+        #expect(harness.record?.isSkip == true)
+        #expect(harness.record?.reason == "약이 떨어졌어요")
+        #expect(harness.record?.recorderLine == "태풍 (나) · 오후 8:10")
+    }
+
+    @Test("다시 불러오면 열린 시트가 새 값이고, 복용이 없어지면 닫힌다 [#22 AC-22]")
+    func sheetFollowsReload() async throws {
+        let harness = try await Harness()
+        harness.viewModel.rowTapped(ID.doseKidney)
+        harness.clock.set(at(21, 0))
+
+        await harness.viewModel.load()
+        #expect(harness.actions?.give == .available)
+
+        harness.clock.set(day.adding(days: 1).at(LocalTime(hour: 0, minute: 0)))
+        await harness.viewModel.load()
+        #expect(harness.viewModel.sheet == nil)
+    }
+
+    @Test("가족이 바뀌면 새 뷰모델에는 앞 가족의 시트와 다이얼로그가 없다 [#22 AC-23]")
+    func familyChange() async throws {
+        let old = try await Harness()
+        old.viewModel.rowTapped(ID.doseHeartPM)
+        #expect(TodayModals.showsSheet(old.viewModel))
+        let new = try await Harness()
+
+        #expect(!TodayModals.showsSheet(new.viewModel))
+        #expect(TodayModals.dialog(of: new.viewModel) == nil)
+    }
+}
