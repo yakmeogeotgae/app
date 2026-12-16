@@ -37,6 +37,8 @@ final class AppFlow {
     var showsFamilySwitch = false
     /// 가족 탭에서 쌓은 화면(#33). 지금 가족이 바뀌면 비운다
     var familyTabPath: [FamilyTabRoute] = []
+    /// 가족 탭에서 반려동물 등록을 연 횟수
+    @ObservationIgnored private(set) var petRegisterVisit = 0
     /// 디버그 시작 화면이 가족에 들어가며 가족 탭에 쌓을 화면
     @ObservationIgnored private var launchFamilyTabRoute: [FamilyTabRoute] = []
     /// 반려동물 프로필의 `먹는 약` 줄이 약 탭에 열 것을 요청한 약(#64 AC-6). 탭 화면이 처리하고 비운다
@@ -235,6 +237,7 @@ final class AppFlow {
     }
 
     func showPetRegister() {
+        petRegisterVisit += 1
         familyTabPath.append(.petRegister)
     }
 
@@ -250,6 +253,19 @@ final class AppFlow {
     func popFamilyTab(if route: FamilyTabRoute) {
         guard familyTabPath.last == route else { return }
         popFamilyTab()
+    }
+
+    /// 반려동물 등록이 끝났다. 늦게 끝난 등록이 다른 화면이나 다른 가족의 화면을 닫지 않는다.
+    /// `visit`은 요청한 화면을 열 때의 `petRegisterVisit`이다. 뒤로 가서 다시 연 등록 화면은 닫지 않는다.
+    func finishPetRegister(_ familyId: String, visit: Int) {
+        guard currentFamily?.id == familyId, visit == petRegisterVisit else { return }
+        popFamilyTab(if: .petRegister)
+    }
+
+    /// 내보낸 사람이 403을 받았다. 늦게 온 결과가 다른 화면이나 다른 가족의 화면을 닫지 않는다.
+    func closeBlocked(_ familyId: String) {
+        guard currentFamily?.id == familyId else { return }
+        popFamilyTab(if: .blocked)
     }
 
     func showFamilyRename() {

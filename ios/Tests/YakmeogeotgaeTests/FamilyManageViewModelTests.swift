@@ -292,6 +292,49 @@ struct FamilyManageFlowTests {
         #expect(flow.familyTabPath.isEmpty)
     }
 
+    @Test("늦게 끝난 반려동물 등록은 등록 화면만 닫고 그 뒤에 연 화면은 두며, 다른 가족이면 닫지 않는다 [#116]")
+    func finishPetRegister() {
+        let flow = AppFlow(phase: .familyStart)
+        flow.enterFamily(kongine)
+        flow.showStarPets()
+
+        flow.finishPetRegister(ID.family, visit: flow.petRegisterVisit)
+        #expect(flow.familyTabPath == [.starPets])
+
+        flow.popFamilyTab()
+        flow.showPetRegister()
+        flow.finishPetRegister("family-other", visit: flow.petRegisterVisit)
+        #expect(flow.familyTabPath == [.petRegister])
+
+        // 요청 중에 뒤로 가서 등록 화면을 다시 연 때
+        let first = flow.petRegisterVisit
+        flow.popFamilyTab()
+        flow.showPetRegister()
+        flow.finishPetRegister(ID.family, visit: first)
+        #expect(flow.familyTabPath == [.petRegister])
+
+        flow.finishPetRegister(ID.family, visit: flow.petRegisterVisit)
+        #expect(flow.familyTabPath.isEmpty)
+    }
+
+    @Test("늦게 온 내보낸 사람의 403은 내보낸 사람 화면만 닫고 그 뒤에 연 화면은 두며, 다른 가족이면 닫지 않는다 [#116]")
+    func closeBlocked() {
+        let flow = AppFlow(phase: .familyStart)
+        flow.enterFamily(kongine)
+        flow.showFamilyRename()
+
+        flow.closeBlocked(ID.family)
+        #expect(flow.familyTabPath == [.rename])
+
+        flow.popFamilyTab()
+        flow.showBlocked()
+        flow.closeBlocked("family-other")
+        #expect(flow.familyTabPath == [.blocked])
+
+        flow.closeBlocked(ID.family)
+        #expect(flow.familyTabPath.isEmpty)
+    }
+
     @Test("지금 가족을 삭제하면 지금 가족을 비우고, 다른 가족의 늦은 결과는 무시한다 [#65 AC-7]")
     func leaveFlow() {
         let flow = AppFlow(phase: .familyStart)

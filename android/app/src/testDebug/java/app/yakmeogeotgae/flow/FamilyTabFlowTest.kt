@@ -164,6 +164,30 @@ class FamilyTabFlowTest {
     }
 
     @Test
+    fun `늦게 온 내보낸 사람의 403은 그새 연 반려동물 등록을 닫지 않는다 (#116)`() {
+        launch()
+        waitFor("FamilyPetAdd")
+        compose.onNodeWithTag("FamilyPetAdd").performScrollTo().performClick()
+        waitFor("PetRegisterScreen")
+
+        scenario?.onActivity { it.flow.blockedForbidden() }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("PetRegisterScreen").assertExists()
+    }
+
+    @Test
+    fun `늦게 끝난 반려동물 등록은 그새 연 내보낸 사람을 닫지 않는다 (#116)`() {
+        launch("blocked")
+        waitFor("BlockedScreen")
+
+        scenario?.onActivity { it.flow.petRegisteredFromFamilyTab() }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("BlockedScreen").assertExists()
+    }
+
+    @Test
     fun `가족을 바꾸면 가족 탭에 쌓은 화면이 사라진다 (#35 AC-24)`() {
         launch("blocked")
         waitFor("BlockedScreen")
