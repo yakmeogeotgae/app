@@ -29,6 +29,10 @@ paths:
 - 작업하는 사람은 `catch (e: Exception)`이 `CancellationException`을 삼키지 않게 **반드시** 다시 던져야 한다.
 - 현재 시각은 주입한 `Clock`(`java.time.Clock`)에서 **반드시** 읽어야 한다. `System.currentTimeMillis()`, `LocalDateTime.now()`를 앱 코드에서 직접 부르지 않는다.
 
+## 화면 닫기
+- 비동기 요청의 결과로 화면을 닫는 코드는 그 화면이 맨 위일 때만 **반드시** 닫아야 한다. 늦게 끝난 요청이 그새 연 다른 화면을 닫지 않는다(#26, #64).
+- 작업하는 사람은 `popBackStack`을 부르기 전에 `currentBackStackEntry`의 경로를 **반드시** 확인해야 한다. 사용자가 누른 뒤로 가기는 `dropUnlessResumed`로 충분하다.
+
 ## 모듈
 - `:core:domain`은 Android 의존성을 **절대** 가져서는 안 된다(`kotlin("jvm")` 모듈).
 - `:core:designsystem`은 `:core:domain`, `:core:data`를 **절대** 가져와서는 안 된다.
