@@ -36,6 +36,8 @@ SWIFT = [
     ("print", r"(?<![\w.])print\(", "Logger(OSLog)를 쓴다"),
     ("DispatchQueue", r"\bDispatchQueue\.", "async/await를 쓴다"),
     ("직접 읽은 현재 시각", r"(?<![\w.])Date\(\)|\bDate\.now\b", "주입한 Clock에서 읽는다"),
+    ("기기 시간대", r"\b(TimeZone|Calendar)\.current\b|\.autoupdatingCurrent\b|\b\w*([tT]imeZone|[cC]alendar)\b.*(\?\?|[:=,(?]|\breturn)\s*\.current\b",
+     "날짜는 FamilyCalendar(Asia/Seoul)로 다룬다"),
     ("기본 UserDefaults", r"UserDefaults\.standard", "App Group의 UserDefaults(suiteName:)를 쓴다"),
     ("강제 실행", r"\btry!|\bfatalError\(", "오류를 AppError로 바꿔 처리한다"),
     ("@unchecked Sendable", r"@unchecked\s+Sendable|nonisolated\(unsafe\)", "Sendable을 지킨다. 꼭 필요하면 이유를 적는다"),
@@ -51,6 +53,9 @@ KOTLIN = [
     ("하드코딩한 디스패처", r"\bDispatchers\.(IO|Default|Unconfined)\b", "디스패처는 Hilt로 주입받는다"),
     ("직접 읽은 현재 시각", r"System\.currentTimeMillis\(\)|\b(LocalDateTime|LocalDate|LocalTime|Instant|ZonedDateTime|OffsetDateTime)\.now\(\s*\)",
      "주입한 Clock에서 읽는다"),
+    ("기기 시간대",
+     r"\bZoneId\.systemDefault\(|\bTimeZone\.getDefault\(|\bClock\.systemDefaultZone\(|\bCalendar\.getInstance\(\s*(Locale\b[^)]*)?\)",
+     "날짜는 가족 시간대(Asia/Seoul)로 다룬다"),
     ("!!", r"!!(?!=)", "null을 처리한다"),
     ("SharedPreferences", r"\bgetSharedPreferences\(|\bSharedPreferences\b", "DataStore를 쓴다"),
 ]
@@ -97,6 +102,39 @@ def strip_comment(line, suffix):
     return line
 
 
+def preview_lines(lines):
+    """#Preview, @Preview 블록의 줄 번호(0부터)를 모은다. 어노테이션부터 본문의 중괄호가 닫히는 줄까지다."""
+    skipped, depth, inside, opened = set(), 0, False, False
+    for index, line in enumerate(lines):
+        if not inside and re.match(r"\s*(#Preview\b|@Preview\b)", line):
+            inside, opened, depth = True, False, 0
+        if not inside:
+            continue
+        code = strip_comment(re.sub(r'"(\\.|[^"\\])*"', '""', line), ".swift")  # 문자열의 중괄호는 세지 않는다
+        if not opened and not code.strip():  # 중괄호 본문이 없는 함수다
+            inside = False
+            continue
+        skipped.add(index)
+        opened = opened or "{" in code
+        depth += code.count("{") - code.count("}")
+        expression = not opened and re.search(r"\bfun\b.*\)\s*(:\s*\w+\s*)?=", code)  # `fun P() = Sample()`
+        inside = not (expression or (opened and depth <= 0))
+    return skipped
+
+
+def date_pickers_without_time_zone(lines):
+    """DatePicker는 시간대를 환경값으로만 받는다. 파일에 `.environment(\\.timeZone, ...)`이 없으면 기기 시간대로 보인다."""
+    code = [strip_comment(line, ".swift") for line in lines]
+    previews = preview_lines(lines)  # 프리뷰에만 준 시간대는 앱 코드를 면제하지 않는다. 판정은 파일 단위다.
+    if any(re.search(r"\.environment\(\s*\\\.timeZone\b", line)
+           for index, line in enumerate(code) if index not in previews):
+        return []
+    return [(index + 1, "기기 시간대", "DatePicker에 .environment(\\.timeZone, ...)으로 가족 시간대를 준다")
+            for index, line in enumerate(code)
+            if re.search(r"(?<![\w.])DatePicker\(", line)
+            and not (ALLOW.search(lines[index]) or (index > 0 and ALLOW.search(lines[index - 1])))]
+
+
 def check(path):
     rules = rules_for(path)
     emoji = path.suffix in (".swift", ".kt", ".xml", ".xcstrings", ".strings") and not is_test(path)
@@ -118,6 +156,11 @@ def check(path):
                 found.append((index + 1, name, message))
         if emoji and EMOJI.search(code):
             found.append((index + 1, "이모지", "UI에 이모지를 쓰지 않는다"))
+    if rules is SWIFT:
+        found.extend(date_pickers_without_time_zone(lines))
+    if rules is SWIFT or rules is KOTLIN:
+        previews = preview_lines(lines)
+        found = [f for f in found if not (f[1] == "기기 시간대" and f[0] - 1 in previews)]
     if path.suffix == ".plist":
         for name, pattern, message in XML:
             if re.search(pattern, whole) and not ALLOW.search(whole):
