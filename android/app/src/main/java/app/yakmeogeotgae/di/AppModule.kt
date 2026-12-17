@@ -21,12 +21,14 @@ import app.yakmeogeotgae.core.data.family.LastFamilyStore
 import app.yakmeogeotgae.core.data.history.HistoryRepository
 import app.yakmeogeotgae.core.data.medication.MedicationRepository
 import app.yakmeogeotgae.core.data.pet.PetRepository
+import app.yakmeogeotgae.core.data.push.PushTokens
 import app.yakmeogeotgae.core.data.today.TodayRepository
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import app.yakmeogeotgae.platform.AesGcmTokenCipher
 import app.yakmeogeotgae.platform.CurrentActivity
 import app.yakmeogeotgae.platform.DataStoreLastFamilyStore
 import app.yakmeogeotgae.platform.DataStoreLoginProviderStore
+import app.yakmeogeotgae.platform.FirebasePushTokens
 import app.yakmeogeotgae.platform.InviteSender
 import app.yakmeogeotgae.platform.KakaoAppKey
 import app.yakmeogeotgae.platform.KeystoreKeys
@@ -111,7 +113,14 @@ object AppModule {
         tokenStore: TokenStore,
         lastFamilyStore: LastFamilyStore,
         providerStore: LoginProviderStore,
-    ): AccountRepository = AccountRepository(api, tokenStore, lastFamilyStore, providerStore)
+        push: PushTokens,
+    ): AccountRepository = AccountRepository(api, tokenStore, lastFamilyStore, providerStore, push)
+
+    @Provides
+    @Singleton
+    fun pushTokens(
+        @ApplicationContext context: Context,
+    ): PushTokens = FirebasePushTokens(context)
 
     /** 마지막 가족과 로그인 수단이 함께 쓰는 설정 파일. 한 파일에 DataStore는 하나여야 한다 */
     @Provides

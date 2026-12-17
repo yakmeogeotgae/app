@@ -25,6 +25,7 @@ import app.yakmeogeotgae.flow.LocalOnPrescribed
 import app.yakmeogeotgae.flow.MainHost
 import app.yakmeogeotgae.flow.OnboardingHost
 import app.yakmeogeotgae.flow.PetSetup
+import app.yakmeogeotgae.flow.PushViewModel
 import app.yakmeogeotgae.flow.SituationRunner
 import app.yakmeogeotgae.platform.LegalLinks
 
@@ -35,7 +36,14 @@ fun AppRoot(
     links: LegalLinks,
     situations: SituationRunner,
     alerts: AlertsViewModel = hiltViewModel(),
+    push: PushViewModel = hiltViewModel(),
 ) {
+    // 로그인한 채 탭이나 가족 시작에 들어가거나, 다시 로그인하거나, FCM 토큰이 바뀌면 이 기기를 등록한다(#43 AC-1).
+    val appPhase by flow.phase.collectAsStateWithLifecycle()
+    val tokenRevision by push.tokenRevision.collectAsStateWithLifecycle()
+    val isSignedIn = appPhase == AppPhase.MAIN || appPhase == AppPhase.FAMILY_START
+    val alertsState by alerts.state.collectAsStateWithLifecycle()
+    LaunchedEffect(isSignedIn, tokenRevision, alertsState.reloadCount) { if (isSignedIn) push.register() }
     // 오프라인 값, 알림 권한 시트, 다이얼로그는 어느 단계에서도 뜬다(#39).
     SystemAlertsHost(alerts, links, LegalLinks.url(BuildConfig.STORE_URL)) {
         CompositionLocalProvider(LocalOnPrescribed provides { alerts.onAction(AlertsAction.PrescriptionCreated) }) {

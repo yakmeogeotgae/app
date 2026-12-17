@@ -105,6 +105,11 @@ fun FamilyTabHost(
                     if (navController.currentBackStackEntry?.destination?.hasRoute<FamilyTabRoute.PetRegister>() == true) {
                         navController.popBackStack()
                     }
+                FamilyTabNavRequest.ShowToday -> {
+                    navController.popBackStack(FamilyTabRoute.Tabs, inclusive = false)
+                    requestedTab = AppTab.Today
+                    coveredPetId = null
+                }
                 is FamilyTabNavRequest.RenameClosed ->
                     if (request.familyId == family.id &&
                         navController.currentBackStackEntry?.destination?.hasRoute<FamilyTabRoute.Rename>() == true

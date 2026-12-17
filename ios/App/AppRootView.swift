@@ -26,6 +26,15 @@ struct AppRootView: View {
 
     var body: some View {
         phaseView
+            // 로그인한 채 탭이나 가족 시작에 들어가거나, 다시 로그인하거나, FCM 토큰이 바뀌면 이 기기를 등록한다(#43 AC-1).
+            .task(id: RegisterKey(
+                isSignedIn: isSignedIn,
+                revision: dependencies.pushInbox.tokenRevision,
+                reloadCount: alerts.reloadCount
+            )) {
+                guard isSignedIn, let token = await dependencies.pushTokens.currentToken() else { return }
+                await dependencies.auth.registerDevice(deviceToken: token)
+            }
             .modifier(SystemAlertsHost(
                 alerts: alerts,
                 legalLinks: dependencies.legalLinks,
@@ -41,6 +50,16 @@ struct AppRootView: View {
                     }
                 }
             }
+    }
+
+    private struct RegisterKey: Equatable {
+        let isSignedIn: Bool
+        let revision: Int
+        let reloadCount: Int
+    }
+
+    private var isSignedIn: Bool {
+        flow.phase == .main || flow.phase == .familyStart
     }
 
     @ViewBuilder

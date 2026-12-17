@@ -21,6 +21,8 @@ struct AppDependencies: Sendable {
     let storeURL: URL?
     /// 카카오톡 공유. 앱 키가 없으면 nil이다(#41)
     var kakao: (any KakaoGateway)?
+    var pushTokens: any PushTokens = NoPushTokens()
+    var pushInbox = PushInbox()
     #if DEBUG
         /// 상황을 일으키는 목. 상황을 고르기 전의 네트워크와 권한은 실제 값이다
         var debugControls: DebugControls?
@@ -43,7 +45,8 @@ struct AppDependencies: Sendable {
             api: api,
             tokenStore: tokenStore,
             lastFamilyStore: lastFamilyStore,
-            providerStore: providerStore
+            providerStore: providerStore,
+            push: pushTokens
         )
     }
 
@@ -147,6 +150,9 @@ struct AppDependencies: Sendable {
                 failure: launch.failsRequests ? ApiError.server : nil,
                 scenario: launch.scenario ?? .design
             )
+            // 시작 인자(`-Yak…`)를 준 실행은 실제 FCM을 쓰지 않는다
+            let usesPush = PushSetup.isConfigured && !arguments.contains { $0.hasPrefix("-Yak") }
+            let pushInbox = launch.push.map { PushInbox(pending: $0) } ?? .shared
             return AppDependencies(
                 api: api,
                 tokenStore: KeychainStore(accessGroup: container?.keychainAccessGroup),
@@ -163,6 +169,8 @@ struct AppDependencies: Sendable {
                 alertStore: isolated ? InMemoryAlertStore() : UserDefaultsAlertStore(suiteName: container?.appGroupID),
                 storeURL: LegalLinks.url(infoDictionary["YakStoreURL"]),
                 kakao: kakao,
+                pushTokens: usesPush ? FirebasePushTokens() : NoPushTokens(),
+                pushInbox: pushInbox,
                 debugControls: DebugControls(api: api, network: network, permission: permission)
             )
         #else
@@ -268,6 +276,8 @@ struct LaunchOptions: Equatable, Sendable {
     #if DEBUG
         /// 화면을 연 뒤 일으킬 상황(#37)
         var situation: DebugSituation?
+        /// 누른 푸시처럼 연다(#43). `type=NUDGE&familyId=..&doseId=..`
+        var push: PushPayload?
     #endif
     var socialAccountSignedUp = false
     var screen: Screen?
@@ -318,6 +328,7 @@ struct LaunchOptions: Equatable, Sendable {
             scenario = Self.value(after: "-YakScenario", in: arguments).flatMap(MockScenario.init(rawValue:))
             startTime = Self.value(after: "-YakNow", in: arguments).flatMap(Self.time)
             situation = Self.value(after: "-YakSituation", in: arguments).flatMap(DebugSituation.init(rawValue:))
+            push = Self.value(after: "-YakPush", in: arguments).flatMap(Self.push)
         #else
             self.init()
         #endif
@@ -343,6 +354,19 @@ struct LaunchOptions: Equatable, Sendable {
         guard parts.count == 2, (0 ..< 24).contains(parts[0]), (0 ..< 60).contains(parts[1]) else { return nil }
         return LocalTime(hour: parts[0], minute: parts[1])
     }
+
+    #if DEBUG
+        private static func push(_ text: String) -> PushPayload? {
+            var data: [String: String] = [:]
+            for pair in text.split(separator: "&") {
+                let parts = pair.split(separator: "=", maxSplits: 1).map(String.init)
+                if parts.count == 2 {
+                    data[parts[0]] = parts[1]
+                }
+            }
+            return PushPayload(data: data)
+        }
+    #endif
 
     private static func value(after flag: String, in arguments: [String]) -> String? {
         guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }

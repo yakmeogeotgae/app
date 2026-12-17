@@ -47,7 +47,9 @@ struct TodayScreen: View {
                         onNudge: viewModel.openNudge,
                         onAddMedication: onAddMedication,
                         onRegisterPet: onRegisterPet,
-                        onRefresh: { await viewModel.load() }
+                        onRefresh: { await viewModel.load() },
+                        scrollTarget: viewModel.scrollTarget,
+                        onScrolled: viewModel.scrolled
                     )
                     .transition(.opacity)
                     // 가족을 바꾸면 접힌 줄의 펼침 같은 화면 상태를 처음으로 돌린다(spec "AI가 정한 것").
@@ -98,6 +100,8 @@ enum TodayToasts {
                     viewModel?.retryTapped(retry)
                 }
             ))
+        case let .alreadyRecorded(nickname):
+            center.show(AppToastItem(icon: .check, message: TodayText.alreadyGivenTitle(nickname)))
         case let .nudged(message):
             center.show(AppToastItem(icon: .send, message: message))
         case .dismiss:
@@ -141,6 +145,8 @@ private struct TodayLoaded: View {
     let onAddMedication: () -> Void
     let onRegisterPet: () -> Void
     let onRefresh: @MainActor () async -> Bool
+    let scrollTarget: Date?
+    let onScrolled: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -155,22 +161,30 @@ private struct TodayLoaded: View {
                 familyHint: String(localized: "family_switch_open_hint"),
                 onFamilyTap: onFamilyTap
             )
-            ScrollView {
-                TodayList(
-                    content: content,
-                    celebration: celebration,
-                    onGive: onGive,
-                    onRowTap: onRowTap,
-                    onNudge: onNudge,
-                    onAddMedication: onAddMedication,
-                    onRegisterPet: onRegisterPet
-                )
-                .padding(.horizontal, Space.screen)
-                .padding(.bottom, Space.s24)
-                // 놓침 배너가 높이를 펼치며 나오고(M8), 다 챙긴 묶음이 접힌 줄로 모인다(M7).
-                .animation(Motion.resolve(Motion.enter(Motion.normal), reduceMotion: reduceMotion), value: content)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    TodayList(
+                        content: content,
+                        celebration: celebration,
+                        onGive: onGive,
+                        onRowTap: onRowTap,
+                        onNudge: onNudge,
+                        onAddMedication: onAddMedication,
+                        onRegisterPet: onRegisterPet
+                    )
+                    .padding(.horizontal, Space.screen)
+                    .padding(.bottom, Space.s24)
+                    // 놓침 배너가 높이를 펼치며 나오고(M8), 다 챙긴 묶음이 접힌 줄로 모인다(M7).
+                    .animation(Motion.resolve(Motion.enter(Motion.normal), reduceMotion: reduceMotion), value: content)
+                }
+                .mascotRefreshable(onRefresh)
+                // 누른 푸시의 시각 묶음으로 간다(#43 AC-5). 접힌 묶음과 없는 시각은 그대로다
+                .onChange(of: scrollTarget, initial: true) { _, target in
+                    guard let target else { return }
+                    proxy.scrollTo(target, anchor: .top)
+                    onScrolled()
+                }
             }
-            .mascotRefreshable(onRefresh)
         }
         .background(AppColor.page)
     }

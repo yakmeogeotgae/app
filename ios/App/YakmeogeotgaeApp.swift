@@ -3,6 +3,7 @@ import YakDesign
 
 @main
 struct YakmeogeotgaeApp: App {
+    @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate
     private let dependencies = AppDependencies.live()
 
     init() {

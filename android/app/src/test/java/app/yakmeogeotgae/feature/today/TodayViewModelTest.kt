@@ -18,6 +18,7 @@ import app.yakmeogeotgae.core.domain.model.DoseRecordKind
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.model.Pet
 import app.yakmeogeotgae.core.domain.model.PetSpecies
+import app.yakmeogeotgae.core.domain.push.PushPayload
 import app.yakmeogeotgae.core.domain.time.FamilyCalendar
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -846,5 +847,80 @@ class TodayViewModelTest {
 
             assertEquals(MascotRefreshState.IDLE, viewModel.state.value.refresh)
             assertEquals(TodayPhase.LOADED, viewModel.state.value.phase)
+        }
+
+    private fun push(
+        kind: PushPayload.Kind,
+        doseId: String? = null,
+        time: Instant? = null,
+    ) = PushPayload(kind, MockData.ID.FAMILY, time, doseId)
+
+    @Test
+    fun `잔소리를 누르면 그 복용의 메뉴를 연다 (#43 AC-6, NOTI-18)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+
+            viewModel.onAction(TodayAction.OpenPush(push(PushPayload.Kind.NUDGE, MockData.ID.DOSE_HEART_PM)))
+            testScheduler.runCurrent()
+
+            assertNotNull(viewModel.state.value.sheet)
+        }
+
+    @Test
+    fun `이미 처리한 복용이면 메뉴 대신 기록한 사람을 알린다 (#43 AC-7)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+
+            viewModel.onAction(TodayAction.OpenPush(push(PushPayload.Kind.DOSE_DUE, MockData.ID.DOSE_HEART_AM)))
+            testScheduler.runCurrent()
+
+            assertNull(viewModel.state.value.sheet)
+            assertTrue(
+                viewModel.state.value.toast
+                    ?.toast is TodayToast.AlreadyRecorded,
+            )
+        }
+
+    @Test
+    fun `복용이 여러 개이거나 놓침이면 그 시각으로 스크롤한다 (#43 AC-5)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+
+            viewModel.onAction(TodayAction.OpenPush(push(PushPayload.Kind.DOSE_MISSED, time = at(13, 0))))
+            testScheduler.runCurrent()
+
+            assertEquals(at(13, 0), viewModel.state.value.scrollTarget)
+            viewModel.onAction(TodayAction.Scrolled)
+            assertNull(viewModel.state.value.scrollTarget)
+        }
+
+    @Test
+    fun `먹임 알림은 복용과 시각이 있어도 오늘 화면만 연다 (#43 AC-8)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+
+            viewModel.onAction(TodayAction.OpenPush(push(PushPayload.Kind.DOSE_GIVEN, MockData.ID.DOSE_HEART_PM, at(20, 0))))
+            testScheduler.runCurrent()
+
+            assertNull(viewModel.state.value.sheet)
+            assertNull(viewModel.state.value.toast)
+            assertNull(viewModel.state.value.scrollTarget)
+        }
+
+    @Test
+    fun `로그인이 만료돼 못 읽으면 누른 푸시를 남겨 다시 읽은 뒤에 연다 (#43 AC-10)`() =
+        runTest(dispatcher) {
+            val (viewModel, api) = scripted()
+            api.readError = ApiError.Unauthorized
+
+            viewModel.onAction(TodayAction.OpenPush(push(PushPayload.Kind.NUDGE, MockData.ID.DOSE_HEART_PM)))
+            testScheduler.runCurrent()
+            assertNull(viewModel.state.value.sheet)
+
+            api.readError = null
+            viewModel.onAction(TodayAction.RetryLoad)
+            testScheduler.runCurrent()
+
+            assertNotNull(viewModel.state.value.sheet)
         }
 }

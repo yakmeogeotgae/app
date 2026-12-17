@@ -17,16 +17,20 @@ public struct AccountRepository: Sendable {
     private let lastFamilyStore: any LastFamilyStore
     private let providerStore: any LoginProviderStore
 
+    private let push: any PushTokens
+
     public init(
         api: any ApiClient,
         tokenStore: any TokenStore,
         lastFamilyStore: any LastFamilyStore,
-        providerStore: any LoginProviderStore
+        providerStore: any LoginProviderStore,
+        push: any PushTokens = NoPushTokens()
     ) {
         self.api = api
         self.tokenStore = tokenStore
         self.lastFamilyStore = lastFamilyStore
         self.providerStore = providerStore
+        self.push = push
     }
 
     public func me() async throws(AppError) -> Member {
@@ -57,6 +61,8 @@ public struct AccountRepository: Sendable {
         if let refreshToken {
             try? await api.logout(refreshToken: refreshToken)
         }
+        // 로그아웃 요청이 서버에 닿지 않아도 이 기기로 푸시가 오지 않게 한다(NOTI-8)
+        await push.deleteToken()
     }
 
     /// 탈퇴했거나 이미 탈퇴했으면 `onEnded`로 세션을 먼저 끝내게 한 뒤 이 기기의 값을 지운다.
@@ -79,6 +85,7 @@ public struct AccountRepository: Sendable {
         }
         await onEnded(outcome)
         await clearDevice()
+        await push.deleteToken()
         return outcome
     }
 

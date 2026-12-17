@@ -8,6 +8,17 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// FCM(#43). 설정 파일은 Git 밖이다. 없으면 플러그인을 쓰지 않아 디버그 빌드는 FCM만 꺼진다(docs/credentials.md).
+val hasGoogleServices: Boolean = file("google-services.json").exists()
+if (hasGoogleServices) {
+    apply(
+        plugin =
+            libs.plugins.google.services
+                .get()
+                .pluginId,
+    )
+}
+
 /**
  * Git 밖의 secrets.properties의 [name], 없으면 환경 변수 [variable](CI)다(docs/credentials.md). 둘 다 없으면 임시 값이다.
  */
@@ -100,7 +111,8 @@ val verifyReleaseConfig by tasks.registering {
         names.associateWith { providers.gradleProperty(it).orElse("") } +
             ("kakao.nativeAppKey" to providers.provider { kakaoAppKey }) +
             ("apple.serviceId" to providers.provider { appleServiceId }) +
-            ("apple.redirectUrl" to providers.provider { appleRedirectUrl })
+            ("apple.redirectUrl" to providers.provider { appleRedirectUrl }) +
+            ("app/google-services.json" to providers.provider { if (hasGoogleServices) "있음" else "" })
     doLast {
         val placeholders = values.filter { (_, value) -> value.get().isBlank() || value.get().startsWith("PLACEHOLDER_") }.keys
         if (placeholders.isNotEmpty()) {
@@ -128,6 +140,8 @@ dependencies {
     implementation(libs.hilt.android)
     implementation(libs.kakao.user)
     implementation(libs.kakao.share)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     ksp(libs.hilt.compiler)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)

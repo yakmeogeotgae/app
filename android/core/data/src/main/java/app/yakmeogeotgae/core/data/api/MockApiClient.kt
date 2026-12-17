@@ -160,6 +160,19 @@ class MockApiClient(
         mutex.withLock { failIfSimulated() }
     }
 
+    /** 테스트가 확인하는 등록. (리프레시 토큰, FCM 토큰) */
+    val registeredDevices = mutableListOf<Pair<String, String>>()
+
+    override suspend fun registerDeviceToken(
+        refreshToken: String,
+        deviceToken: String,
+    ) {
+        mutex.withLock {
+            failIfSimulated()
+            registeredDevices += refreshToken to deviceToken
+        }
+    }
+
     /**
      * 다음 가족장이 필요한 가족을 모두 담지 않았거나, 담은 회원이 그 가족의 다른 구성원이 아니면 409다.
      * 혼자인 가족은 지우고, 다른 가족은 나를 빼고 담은 회원을 가족장으로 한다(FAM-22, 백엔드 spec 65).

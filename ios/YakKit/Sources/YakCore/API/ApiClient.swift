@@ -100,6 +100,8 @@ public protocol ApiClient: Sendable {
     func updateProfile(nickname: String, icon: String) async throws -> Member
     /// 이 기기의 로그아웃. 다른 기기는 그대로다(MEM-5, 백엔드 spec 17 AC-6)
     func logout(refreshToken: String) async throws
+    /// 이 로그인의 FCM 토큰을 등록한다. 로그아웃과 탈퇴에서는 서버가 지운다(백엔드 spec 193)
+    func registerDeviceToken(refreshToken: String, deviceToken: String) async throws
     /// 탈퇴. 구성원이 있는 가족의 가족장은 그 가족마다 다음 가족장을 담는다(MEM-14, FAM-22, 백엔드 spec 20·65)
     /// `apple`은 Apple 회원이 Apple 토큰을 해지할 때 담는다(백엔드 spec 68)
     func withdraw(nextLeaders: [NextLeader], apple: AppleCredential?) async throws

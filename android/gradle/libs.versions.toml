@@ -18,6 +18,8 @@ navigation = "2.10.2"
 hilt-androidx = "1.4.0"
 datastore = "1.3.0"
 kakao = "2.26.0"
+firebase-bom = "34.19.0"
+google-services = "4.6.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
@@ -46,8 +48,11 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidx-test-core" }
 kakao-user = { module = "com.kakao.sdk:v2-user", version.ref = "kakao" }
 kakao-share = { module = "com.kakao.sdk:v2-share", version.ref = "kakao" }
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 
 [plugins]
+google-services = { id = "com.google.gms.google-services", version.ref = "google-services" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

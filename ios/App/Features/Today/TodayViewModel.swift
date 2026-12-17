@@ -31,6 +31,8 @@ final class TodayViewModel {
         case deleted
         /// `누나, 엄마에게 잔소리를 보냈어요`
         case nudged(String)
+        /// 누른 푸시의 복용을 이미 처리했다(#43 AC-7)
+        case alreadyRecorded(nickname: String)
         case failed(Retry)
         /// 앞의 토스트를 닫는다(409 등으로 다시 불러올 때)
         case dismiss
@@ -74,6 +76,10 @@ final class TodayViewModel {
     private(set) var nudge: NudgeViewModel?
     /// 저장에 실패한 잔소리. `다시 시도`는 시트를 그사이 바꿔도 이 요청을 그대로 보낸다
     @ObservationIgnored private var failedNudge: NudgeRequest?
+    /// 누른 푸시가 열라고 한 시각 묶음. 화면이 스크롤하면 비운다(#43 AC-5)
+    private(set) var scrollTarget: Date?
+    /// 새로 불러온 값으로 열 푸시
+    @ObservationIgnored private var pendingPush: PushPayload?
     /// 건너뛰기 시트에 적는 사유
     var skipReason = ""
 
@@ -137,6 +143,35 @@ final class TodayViewModel {
         start { await $0.retry(retry) }
     }
 
+    /// 누른 푸시의 복용 메뉴나 시각 묶음을 연다(#43 AC-5~AC-8). 서버에서 다시 읽은 값으로 연다.
+    /// 화면의 불러오기와 겹치면 늦게 시작한 쪽만 반영되므로, 어느 쪽이든 읽은 뒤에 연다.
+    func openPush(_ push: PushPayload) {
+        closeSheet()
+        dialog = nil
+        pendingPush = push
+        start { await $0.load() }
+    }
+
+    func scrolled() {
+        scrollTarget = nil
+    }
+
+    private func openPendingPush() {
+        guard let push = pendingPush, let snapshot else { return }
+        pendingPush = nil
+        guard push.kind != .doseGiven, push.kind != .other else { return }
+        guard let doseId = push.doseId, push.kind != .doseMissed else {
+            scrollTarget = push.scheduledAt
+            return
+        }
+        guard let dose = current(doseId) else { return }
+        if let record = dose.activeRecord {
+            show(.alreadyRecorded(nickname: snapshot.recorder(record).nickname))
+        } else {
+            show(sheet: .actions, doseId: doseId)
+        }
+    }
+
     private func start(_ work: @escaping @MainActor (TodayViewModel) async -> Void) {
         actionId += 1
         let id = actionId
@@ -166,12 +201,17 @@ final class TodayViewModel {
             snapshot = loaded
             phase = .loaded
             rebuild()
+            openPendingPush()
             return true
         } catch {
             // 화면이 작업을 취소한 것은 실패가 아니다. 다음에 다시 불러온다
             guard token == loadToken, !Task.isCancelled else { return false }
             if snapshot == nil {
                 phase = .failed
+            }
+            // 만료가 아닌 실패면 누른 푸시를 버린다. 남기면 나중의 새로고침에서 메뉴가 갑자기 뜬다
+            if error != .unauthorized {
+                pendingPush = nil
             }
             return false
         }
