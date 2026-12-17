@@ -27,7 +27,7 @@ extension MedicationDetail {
         func items(isActive: Bool) -> [MedicationPrescriptionItem] {
             prescriptions.compactMap { prescription in
                 guard snapshot.isActive(prescription, today: today) == isActive,
-                      let pet = snapshot.pet(prescription.petId), pet.starredAt == nil
+                      let pet = snapshot.pet(prescription.petId), !pet.isStarred
                 else { return nil }
                 return MedicationPrescriptionItem(
                     id: prescription.id,

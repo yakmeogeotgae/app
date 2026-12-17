@@ -147,7 +147,7 @@ struct TodayContent: Equatable {
         )
         groups = open
         empty = total > 0 ? nil
-            : snapshot.pets.contains { $0.starredAt == nil } ? .noPrescription : .noPet
+            : snapshot.pets.contains { !$0.isStarred } ? .noPrescription : .noPet
         finished = total > 0 && showsAllDone && dawn == nil ? Finished(
             title: TodayText.finishedTitle,
             detail: snapshot.tomorrowDoses.map(\.scheduledAt).min().map { TodayText.finishedNext(KoreanTime.time($0)) }

@@ -170,7 +170,7 @@ final class PetProfileViewModel {
             let keepsEdits = isChanged
             profile = loaded
             loadedDay = today
-            if loaded.pet.starredAt != nil {
+            if loaded.pet.isStarred {
                 isReadOnly = true
             }
             if !keepsEdits {

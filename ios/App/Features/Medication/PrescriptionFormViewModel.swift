@@ -121,7 +121,7 @@ final class PrescriptionFormViewModel {
         let medication = snapshot?.medication(medicationId)
         medicationName = medication?.name ?? ""
         unit = medication?.unit ?? .tablet
-        let chips = (snapshot?.pets ?? []).filter { $0.starredAt == nil }.map { pet in
+        let chips = (snapshot?.pets ?? []).filter { !$0.isStarred }.map { pet in
             PrescriptionPetChip(
                 id: pet.id,
                 name: pet.name,

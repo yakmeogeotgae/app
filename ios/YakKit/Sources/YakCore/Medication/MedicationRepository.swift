@@ -50,7 +50,7 @@ public struct MedicationSnapshot: Sendable, Equatable {
 
     /// 먹이는 중인 처방. 종료하지 않았고, 끝나는 날이 지나지 않았고, 별이 되지 않은 반려동물의 것이다(RX-6, RX-13, PET-6).
     public func isActive(_ prescription: Prescription, today: LocalDate) -> Bool {
-        guard let pet = pet(prescription.petId), pet.starredAt == nil else { return false }
+        guard let pet = pet(prescription.petId), !pet.isStarred else { return false }
         return prescription.isOngoing(on: today)
     }
 

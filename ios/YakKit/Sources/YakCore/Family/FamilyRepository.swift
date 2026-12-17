@@ -46,7 +46,7 @@ public struct FamilyRepository: Sendable {
             summaries.append(FamilySummary(
                 family: family,
                 memberCount: family.members.count,
-                petCount: pets.filter { $0.starredAt == nil }.count,
+                petCount: pets.filter { !$0.isStarred }.count,
                 isLeader: family.leaderId == me.id
             ))
         }
@@ -158,13 +158,13 @@ public struct FamilyRepository: Sendable {
             members: members,
             invite: invite,
             bannedCount: bannedCount,
-            pets: pets.filter { $0.starredAt == nil }.map {
+            pets: pets.filter { !$0.isStarred }.map {
                 PetOverview(
                     pet: $0,
                     medicationCount: FamilyOverview.medicationCount(of: $0.id, in: prescriptions, today: today)
                 )
             },
-            starredCount: pets.count { $0.starredAt != nil }
+            starredCount: pets.count { $0.isStarred }
         )
     }
 

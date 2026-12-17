@@ -55,7 +55,7 @@ public struct PetRepository: Sendable {
                 isLeader: memberList.contains { $0.id == meValue.id && $0.leader },
                 medications: ongoing,
                 canDelete: !own.contains { $0.hasRecords == true },
-                starredNames: petList.filter { $0.starredAt != nil && $0.id != petId }.map(\.name)
+                starredNames: petList.filter { $0.isStarred && $0.id != petId }.map(\.name)
             )
         }
     }
@@ -68,7 +68,7 @@ public struct PetRepository: Sendable {
             async let pets = api.pets(familyId: familyId)
             let (meValue, memberList, petList) = try await (me, members, pets)
             return StarredPets(
-                pets: petList.filter { $0.starredAt != nil },
+                pets: petList.filter(\.isStarred),
                 isLeader: memberList.contains { $0.id == meValue.id && $0.leader }
             )
         }

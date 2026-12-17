@@ -21,6 +21,13 @@ public struct Prescription: Sendable, Codable, Equatable, Hashable, Identifiable
     public let startDate: LocalDate
     public let endDate: LocalDate?
     public let endedAt: Date?
+    /// 서버는 끝낸 시각을 주지 않아 시각과 따로 둔다(#44)
+    private let ended: Bool?
+
+    public var isEnded: Bool {
+        ended ?? (endedAt != nil)
+    }
+
     /// 취소하지 않은 먹임이나 건너뛰기 기록이 있는지(RX-20). 서버가 주지 않으면 nil이다.
     public let hasRecords: Bool?
     /// 며칠마다를 세는 기준일(RX-14). 없으면 시작일이다.
@@ -36,7 +43,8 @@ public struct Prescription: Sendable, Codable, Equatable, Hashable, Identifiable
         endDate: LocalDate?,
         endedAt: Date?,
         hasRecords: Bool? = nil,
-        intervalStartDate: LocalDate? = nil
+        intervalStartDate: LocalDate? = nil,
+        isEnded: Bool? = nil
     ) {
         self.id = id
         self.petId = petId
@@ -46,6 +54,7 @@ public struct Prescription: Sendable, Codable, Equatable, Hashable, Identifiable
         self.startDate = startDate
         self.endDate = endDate
         self.endedAt = endedAt
+        ended = isEnded
         self.hasRecords = hasRecords
         self.intervalStartDate = intervalStartDate
     }
@@ -57,6 +66,6 @@ public struct Prescription: Sendable, Codable, Equatable, Hashable, Identifiable
 
     /// 종료하지 않았고, 끝나는 날이 없거나 오늘(가족 시간대)이나 그 뒤다(RX-6, RX-13).
     public func isOngoing(on today: LocalDate) -> Bool {
-        endedAt == nil && (endDate.map { $0 >= today } ?? true)
+        !isEnded && (endDate.map { $0 >= today } ?? true)
     }
 }
