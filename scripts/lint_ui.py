@@ -283,6 +283,36 @@ def mascot_uses(path, lines):
     return [f for f in found if not (ALLOW.search(lines[f[0] - 1]) or (f[0] > 1 and ALLOW.search(lines[f[0] - 2])))]
 
 
+# 내보낸 컴포넌트는 `.claude/rules/android.md`의 허용 목록뿐이다(#144). 목록을 바꾸면 그 규칙과 함께 바꾼다.
+# 예외 주석을 받지 않는다. 소스의 매니페스트만 보고, 라이브러리에서 병합되는 것은 보지 않는다.
+EXPORTED_ALLOWED = {
+    ("activity", ".MainActivity"),  # 런처
+    ("service", ".platform.YakMessagingService"),  # FCM
+    ("activity", "com.kakao.sdk.auth.AuthCodeHandlerActivity"),
+    ("activity", ".platform.AppleRedirectActivity"),
+}
+COMPONENT = re.compile(r"""<(activity|activity-alias|service|receiver|provider)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>""")
+
+
+def attribute(tag, name):
+    return re.search(rf"""\bandroid:{name}\s*=\s*(["'])(.*?)\1""", tag, re.S)
+
+
+def exported_components(path, lines):
+    if path.name != "AndroidManifest.xml" or is_test(path):
+        return []
+    code = re.sub(r"<!--.*?-->", lambda m: "\n" * m.group().count("\n"), "\n".join(lines), flags=re.S)
+    found = []
+    for match in COMPONENT.finditer(code):
+        exported = attribute(match.group(), "exported")
+        name = attribute(match.group(), "name")
+        name = name.group(2) if name else ""
+        if exported and exported.group(2) != "false" and (match.group(1), name) not in EXPORTED_ALLOWED:
+            line = code.count("\n", 0, match.start() + exported.start()) + 1
+            found.append((line, "내보낸 컴포넌트", f"허용 목록(.claude/rules/android.md)에 없는 컴포넌트다: {name}. exported를 false로 둔다(예외 주석은 받지 않는다)"))
+    return found
+
+
 def check(path):
     rules = rules_for(path)
     emoji = path.suffix in (".swift", ".kt", ".xml", ".xcstrings", ".strings") and not is_test(path)
@@ -310,6 +340,7 @@ def check(path):
     found.extend(mascot_uses(path, lines))
     found.extend(screen_interpolations(path, lines))
     found.extend(screen_tasks(path, lines))
+    found.extend(exported_components(path, lines))
     if rules is SWIFT:
         found.extend(missing_preview(path, lines))
     if rules is SWIFT or rules is KOTLIN:
