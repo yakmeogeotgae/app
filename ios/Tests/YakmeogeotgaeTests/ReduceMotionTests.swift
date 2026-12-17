@@ -1,6 +1,7 @@
 import SwiftUI
 import Testing
 import UIKit
+@testable import YakCore
 @testable import YakDesign
 @testable import Yakmeogeotgae
 
@@ -205,6 +206,142 @@ struct ReduceMotionTests {
         #expect(SheetDrag.returnAnimation(reduceMotion: false) == Motion.spring)
     }
 
+    // MARK: - 오늘 목록
+
+    @Test("동작 줄이기면 TodayList의 놓침 배너가 생기고 빠질 때 남은 줄이 미끄러지지 않는다 [#154]", arguments: [false, true])
+    func todayListStill(removing: Bool) async throws {
+        #expect(try await todayListChange(reduceMotion: true, removing: removing).slides == false)
+    }
+
+    @Test("TodayList는 놓침 배너가 생기고 빠질 때 남은 줄이 옮겨 간다 [#154]", arguments: [false, true])
+    func todayListSlides(removing: Bool) async throws {
+        #expect(try await todayListChange(reduceMotion: false, removing: removing).slides)
+    }
+
+    @Test("동작 줄이기여도 TodayList의 놓침 배너는 페이드로 바뀐다 [#154]", arguments: [false, true])
+    func todayListFades(removing: Bool) async throws {
+        #expect(try await todayListChange(reduceMotion: true, removing: removing).fades)
+    }
+
+    /// 놓침 직전(8:59)과 직후(9:01) 사이를 바꾸며 그린다.
+    private func todayListChange(reduceMotion: Bool, removing: Bool) async throws -> (slides: Bool, fades: Bool) {
+        let (snapshot, before) = try await missedSnapshot()
+        let after = LocalDate(year: 2026, month: 12, day: 4).at(LocalTime(hour: 9, minute: 1))
+        let contents = [TodayContent(snapshot: snapshot, now: before), TodayContent(snapshot: snapshot, now: after)]
+        return try await todayListChange(removing ? contents.reversed() : contents, reduceMotion: reduceMotion)
+    }
+
+    private func missedSnapshot() async throws -> (TodaySnapshot, Date) {
+        let now = LocalDate(year: 2026, month: 12, day: 4).at(LocalTime(hour: 8, minute: 59))
+        let api = MockApiClient(clock: FixedClock(now), currentMemberId: MockData.ID.taepung, scenario: .missed)
+        let family = try #require(try await api.families().first { $0.id == MockData.ID.family })
+        return try await (TodayRepository(api: api).load(family: family, now: now), now)
+    }
+
+    /// 첫 내용에서 둘째 내용으로 바꾼다. 페이드는 목록 위쪽 30pt에서 본다.
+    private func todayListChange(
+        _ contents: [TodayContent],
+        reduceMotion: Bool
+    ) async throws -> (slides: Bool, fades: Bool) {
+        let model = Model()
+        let view = Effect(model: model) { count in
+            TodayList(
+                content: contents[count], celebration: nil, onGive: { _ in }, onRowTap: { _ in },
+                onNudge: { _ in }, onAddMedication: {}, onRegisterPet: {}
+            )
+            .frame(maxHeight: .infinity, alignment: .top)
+        }
+        // 맨 아랫줄까지 들어오는 높이
+        let stage = try Stage(view, reduceMotion: reduceMotion, size: CGSize(width: 390, height: 1200))
+        let rest = try await stage.settled()
+        #expect(try #require(rest.lastInkRow) < 1199)
+
+        model.count = 1
+
+        return try await change(stage.frames(30), from: rest) { $0.top(30) }
+    }
+
+    @Test("동작 줄이기면 TodayList의 묶음이 빠질 때 남은 줄은 바로 옮겨 가고 묶음은 페이드한다 [#154]")
+    func todayListGroupRemoval() async throws {
+        let (full, before) = try await missedSnapshot()
+        let first = try #require(full.doses.first).scheduledAt
+        let rest = TodaySnapshot(
+            day: full.day, doses: full.doses.filter { $0.scheduledAt != first }, tomorrowDoses: full.tomorrowDoses,
+            pets: full.pets, medications: full.medications, members: full.members, meId: full.meId
+        )
+
+        let change = try await todayListChange(
+            [TodayContent(snapshot: full, now: before), TodayContent(snapshot: rest, now: before)],
+            reduceMotion: true
+        )
+
+        #expect(change.slides == false)
+        #expect(change.fades)
+    }
+
+    // MARK: - 접힌 줄 펼치기
+
+    @Test("동작 줄이기면 DoneFold를 펼치고 접을 때 아랫줄이 미끄러지지 않고 내용은 페이드한다 [#154]", arguments: [false, true])
+    func doneFoldStill(collapsing: Bool) async throws {
+        let change = try await doneFoldChange(reduceMotion: true, collapsing: collapsing)
+
+        #expect(change.slides == false)
+        #expect(change.fades)
+    }
+
+    @Test("DoneFold를 펼치고 접으면 아랫줄이 옮겨 간다 [#154]", arguments: [false, true])
+    func doneFoldSlides(collapsing: Bool) async throws {
+        #expect(try await doneFoldChange(reduceMotion: false, collapsing: collapsing).slides)
+    }
+
+    private func doneFoldChange(reduceMotion: Bool, collapsing: Bool) async throws -> (slides: Bool, fades: Bool) {
+        let expansion = DoneFoldExpansion()
+        if collapsing {
+            expansion.toggle(reduceMotion: true)
+        }
+        let view = VStack(spacing: 0) {
+            DoneFold(title: "다 챙겼어요", detail: "오전 8:00", expansion: expansion) {
+                Color.gray.frame(height: 100)
+            }
+            // 사라지는 내용에 가리지 않게 위에 그린다. 순수한 검정은 이 줄뿐이다
+            Color.black.frame(height: 10).zIndex(1)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        let stage = try Stage(view, reduceMotion: reduceMotion)
+        let rest = try await stage.settled()
+
+        expansion.toggle(reduceMotion: reduceMotion)
+
+        // 펼친 내용의 가운데 줄
+        return try await change(stage.frames(30), from: rest, marker: \.lastBlackRow) { $0.row(100) }
+    }
+
+    /// `slides`는 `marker` 줄(기본은 맨 아랫줄)이 중간 자리를 거쳤는지, `fades`는 `part`에 처음과 끝이 아닌 그림이 있었는지다.
+    private func change(
+        _ frames: [Frame],
+        from rest: Frame,
+        marker: KeyPath<Frame, Int?> = \.lastInkRow,
+        part: (Frame) -> Data
+    ) throws -> (slides: Bool, fades: Bool) {
+        let last = try #require(frames.last)
+        let ends = try [#require(rest[keyPath: marker]), #require(last[keyPath: marker])]
+        #expect(ends[0] != ends[1])
+        let slides = frames.compactMap { $0[keyPath: marker] }.contains { row in ends.allSatisfy { abs($0 - row) > 2 } }
+        return (slides, frames.map(part).contains { $0 != part(rest) && $0 != part(last) })
+    }
+
+    // MARK: - 되돌리기 막대
+
+    @Test("동작 줄이기여도 AppToast의 되돌리기 막대는 줄어든다 [#154]")
+    func undoBarShrinks() async throws {
+        let item = AppToastItem(icon: .check, message: "먹였어요", action: AppToastAction(title: "되돌리기", isUndo: true) {})
+        let stage = try Stage(AppToast(item: item) {}, reduceMotion: true)
+
+        let frames = try await stage.frames(30)
+
+        #expect(Set(frames.suffix(20)).count > 2)
+    }
+
     /// 크기 변화까지 보이게 큰 검은 칸
     private var box: some View {
         Color.black.frame(width: 120, height: 200)
@@ -271,14 +408,37 @@ private struct Frame: Hashable {
     var firstInkRow: Int? {
         pixels.firstIndex { $0 < 255 }.map { ($0 - pixels.startIndex) / (width * 4) }
     }
+
+    /// 위쪽 `rows`줄의 그림
+    func top(_ rows: Int) -> Data {
+        pixels.prefix(width * 4 * rows)
+    }
+
+    /// 위에서 `y`번째 줄의 그림
+    func row(_ y: Int) -> Data {
+        Data(pixels.dropFirst(width * 4 * y).prefix(width * 4))
+    }
+
+    /// 순수한 검정이 있는 마지막 줄
+    var lastBlackRow: Int? {
+        Array(stride(from: 0, to: pixels.count, by: 4))
+            .last { pixels[$0] == 0 && pixels[$0 + 1] == 0 && pixels[$0 + 2] == 0 }
+            .map { $0 / (width * 4) }
+    }
+
+    /// 흰 바탕이 아닌 마지막 줄
+    var lastInkRow: Int? {
+        pixels.lastIndex { $0 < 255 }.map { ($0 - pixels.startIndex) / (width * 4) }
+    }
 }
 
 @MainActor
 private final class Stage {
     private let window: UIWindow
-    private let size = CGSize(width: 300, height: 300)
+    private let size: CGSize
 
-    init(_ view: some View, reduceMotion: Bool) throws {
+    init(_ view: some View, reduceMotion: Bool, size: CGSize = CGSize(width: 300, height: 300)) throws {
+        self.size = size
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let host = UIHostingController(
             rootView: view
