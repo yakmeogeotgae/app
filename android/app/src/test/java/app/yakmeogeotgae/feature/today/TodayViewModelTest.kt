@@ -245,12 +245,16 @@ class TodayViewModelTest {
         var readError: Exception? = null
         var gate: CompletableDeferred<Unit>? = null
 
+        /** 다음 복용 읽기 하나만 기다리게 한다 */
+        var readGate: CompletableDeferred<Unit>? = null
+
         override suspend fun doses(
             familyId: String,
             date: LocalDate,
         ): List<Dose> {
             doseReads++
             readError?.let { throw it }
+            readGate?.also { readGate = null }?.await()
             return base.doses(familyId, date)
         }
 
@@ -822,6 +826,23 @@ class TodayViewModelTest {
             testScheduler.advanceTimeBy(1)
             testScheduler.runCurrent()
             assertEquals(MascotRefreshState.IDLE, viewModel.state.value.refresh)
+        }
+
+    @Test
+    fun `새로고침 중에 다른 불러오기가 성공해도 새로 불러왔다고 알린다 (#40 AC-2)`() =
+        runTest(dispatcher) {
+            val (viewModel, scripted) = scripted()
+            val gate = CompletableDeferred<Unit>()
+            scripted.readGate = gate
+            viewModel.onAction(TodayAction.Refresh)
+            testScheduler.runCurrent()
+
+            viewModel.onAction(TodayAction.RetryLoad)
+            testScheduler.runCurrent()
+            gate.complete(Unit)
+            testScheduler.runCurrent()
+
+            assertEquals(MascotRefreshState.DONE, viewModel.state.value.refresh)
         }
 
     @Test

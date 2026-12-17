@@ -482,6 +482,20 @@ struct TodayViewModelMergeTests {
         #expect(harness.row(ID.doseEarDrop)?.state == .done(memberIcon: .sun, memberName: "누나", timeText: "오후 8:10"))
     }
 
+    @Test("새로고침 중에 다른 불러오기가 성공하면 새로고침도 성공이다 [#40]")
+    func supersededReloadSucceeds() async throws {
+        let harness = try await Harness()
+        let gate = Gate()
+        harness.api.holdLoad(gate)
+        let pulled = Task { await harness.viewModel.load() }
+        await settle()
+
+        #expect(await harness.viewModel.load())
+        gate.open()
+
+        #expect(await pulled.value)
+    }
+
     @Test("첫 불러오기가 취소되면 오류 화면으로 바꾸지 않는다 [#21 AC-27, 리뷰]")
     func canceledFirstLoad() async throws {
         let clock = TodayTestClock(at(20, 10))

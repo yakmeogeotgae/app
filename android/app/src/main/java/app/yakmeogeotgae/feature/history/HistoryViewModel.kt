@@ -3,6 +3,7 @@ package app.yakmeogeotgae.feature.history
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.yakmeogeotgae.LatestLoad
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.data.api.MockData
 import app.yakmeogeotgae.core.data.history.HistoryRepository
@@ -94,7 +95,7 @@ class HistoryViewModel
             var selection: HistoryContent.Selection,
         ) {
             var loaded: Pair<HistoryContent.Selection, HistorySnapshot>? = null
-            var loadToken = 0
+            val loads = LatestLoad()
 
             /** 다른 날이나 달을 고르기 전에는 선택이 오늘을 따라간다(AC-1) */
             var followsToday = true
@@ -197,14 +198,18 @@ class HistoryViewModel
                 }
         }
 
+        private suspend fun load(current: Session): Boolean = current.loads.run { load(current, it) }
+
         @Suppress("SwallowedException")
-        private suspend fun load(current: Session): Boolean {
+        private suspend fun load(
+            current: Session,
+            isLatest: () -> Boolean,
+        ): Boolean {
             followToday(current)
-            val token = ++current.loadToken
             val target = current.selection
             try {
                 val snapshot = repository.load(current.family, target.month, target.date, target.petId, today())
-                if (session !== current || token != current.loadToken) return false
+                if (session !== current || !isLatest()) return false
                 // 고른 반려동물이 별이 됐으면 `전체`로 돌아간다(PET-10).
                 if (target.petId != null && snapshot.day.pets.none { it.id == target.petId && !it.isStarred }) {
                     return selectAllAfterLoss(current)
@@ -212,7 +217,7 @@ class HistoryViewModel
                 current.loaded = target to snapshot
                 render(current, HistoryPhase.LOADED)
             } catch (error: AppError) {
-                if (session !== current || token != current.loadToken) return false
+                if (session !== current || !isLatest()) return false
                 // 고른 반려동물이 지워졌다(백엔드 spec 168 AC-14)
                 if (error == AppError.NotFound && target.petId != null) {
                     return selectAllAfterLoss(current)

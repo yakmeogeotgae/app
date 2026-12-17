@@ -100,7 +100,7 @@ final class TodayViewModel {
     /// 탭을 바꿔도 기록 결과를 끝까지 받는다. 작업은 `self`를 약하게 잡고 끝나면 지운다
     @ObservationIgnored private var actionTasks: [Int: Task<Void, Never>] = [:]
     @ObservationIgnored private var actionId = 0
-    @ObservationIgnored private var loadToken = 0
+    @ObservationIgnored private let loads = LatestLoad()
     /// 서버가 돌려준 기록·취소 결과와 그 순번. 늦게 온 불러오기가 기록 전의 값을 읽었어도 이 값으로 덮는다
     @ObservationIgnored private var saved: [String: (dose: Dose, order: Int)] = [:]
     @ObservationIgnored private var saveOrder = 0
@@ -187,12 +187,14 @@ final class TodayViewModel {
     /// 서버 값으로 다시 그린다. 실패하면 처음이면 오류 화면, 아니면 보던 목록을 둔다(AC-27).
     @discardableResult
     func load() async -> Bool {
-        loadToken += 1
-        let token = loadToken
+        await loads.run { await self.load(isLatest: $0) }
+    }
+
+    private func load(isLatest: @MainActor () -> Bool) async -> Bool {
         let startOrder = saveOrder
         do {
             var loaded = try await repository.load(family: family, now: clock.now)
-            guard token == loadToken else { return false }
+            guard isLatest() else { return false }
             // 불러오는 사이에 받은 기록 결과는 읽은 값보다 새것이다. 그 전의 결과는 읽은 값에 들어 있다(리뷰 #21).
             for entry in saved.values where entry.order > startOrder {
                 loaded = loaded.replacing(entry.dose)
@@ -205,7 +207,7 @@ final class TodayViewModel {
             return true
         } catch {
             // 화면이 작업을 취소한 것은 실패가 아니다. 다음에 다시 불러온다
-            guard token == loadToken, !Task.isCancelled else { return false }
+            guard isLatest(), !Task.isCancelled else { return false }
             if snapshot == nil {
                 phase = .failed
             }
