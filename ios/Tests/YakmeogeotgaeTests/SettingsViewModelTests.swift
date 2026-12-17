@@ -185,6 +185,24 @@ struct SettingsViewModelTests {
         #expect(await account.lastFamily.load() == nil)
     }
 
+    @Test("탈퇴 준비 중에 로그아웃하면 탈퇴 화면으로 가지 않고, 화면이 사라져도 로그아웃은 취소되지 않는다 [#137]")
+    func logoutDuringWithdrawPreparation() async {
+        var count = 0
+        let account = Account()
+        let viewModel = makeViewModel(account, onWithdraw: { _ in count += 1 })
+        viewModel.startWithdraw()
+        let preparation = viewModel.actionTask
+
+        viewModel.confirmLogout()
+        viewModel.cancel()
+
+        #expect(viewModel.actionTask?.isCancelled == false)
+        await preparation?.value
+        await viewModel.actionTask?.value
+        #expect(count == 0)
+        #expect(await account.tokens.load() == nil)
+    }
+
     @Test("로그아웃을 확인하면 이 기기의 값을 지우고 로그인 화면으로 간다 [#34 AC-14, MEM-5]")
     func logout() async {
         let account = Account()
