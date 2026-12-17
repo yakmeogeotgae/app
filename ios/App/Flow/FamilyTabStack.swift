@@ -40,47 +40,61 @@ struct FamilyTabStack: View {
                         content: { PetRegisterScreen(viewModel: $0, onBack: flow.popFamilyTab) }
                     )
                 case let .petProfile(id, readOnly):
-                    PetProfileScreen(
-                        viewModel: PetProfileViewModel(
-                            family: family,
-                            petId: id,
-                            readOnly: readOnly,
-                            pets: dependencies.pets,
-                            clock: dependencies.clock,
-                            errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
-                            onExit: { [flow, toastCenter] message in
-                                flow.popFamilyTab(if: route)
-                                if let message {
-                                    toastCenter.show(AppToastItem(icon: .check, message: message))
+                    OnceView(
+                        make: {
+                            PetProfileViewModel(
+                                family: family,
+                                petId: id,
+                                readOnly: readOnly,
+                                pets: dependencies.pets,
+                                clock: dependencies.clock,
+                                errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
+                                onExit: { [flow, toastCenter] message in
+                                    flow.popFamilyTab(if: route)
+                                    if let message {
+                                        toastCenter.show(AppToastItem(icon: .check, message: message))
+                                    }
                                 }
-                            }
-                        ),
-                        onBack: flow.popFamilyTab,
-                        onMedication: { flow.requestedMedicationId = $0 }
+                            )
+                        },
+                        content: {
+                            PetProfileScreen(
+                                viewModel: $0,
+                                onBack: flow.popFamilyTab,
+                                onMedication: { flow.requestedMedicationId = $0 }
+                            )
+                        }
                     )
                 case .starPets:
-                    StarPetsScreen(
-                        viewModel: StarPetsViewModel(familyId: family.id, pets: dependencies.pets),
-                        onBack: flow.popFamilyTab,
-                        onPet: { flow.showPetProfile($0, readOnly: true) }
+                    OnceView(
+                        make: { StarPetsViewModel(familyId: family.id, pets: dependencies.pets) },
+                        content: {
+                            StarPetsScreen(
+                                viewModel: $0,
+                                onBack: flow.popFamilyTab,
+                                onPet: { flow.showPetProfile($0, readOnly: true) }
+                            )
+                        }
                     )
                 case .rename:
-                    // 화면은 처음 만든 뷰모델을 들고 있어, 연 때의 값이 남는다
-                    let results = flow.familyRenameResults(family.id)
-                    FamilyRenameScreen(
-                        viewModel: FamilyRenameViewModel(
-                            familyId: family.id,
-                            familyName: family.name,
-                            family: dependencies.family,
-                            errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
-                            onRenamed: results.renamed,
-                            onForbidden: flow.scoped { [weak viewModel = session.family] in
-                                viewModel?.notifyForbidden()
-                                results.close()
-                            },
-                            onNotFound: flow.scoped { [flow] in flow.leaveFamily(family.id) }
-                        ),
-                        onBack: flow.popFamilyTab
+                    // 연 때의 방문 번호와 이름이 남는다
+                    OnceView(
+                        make: {
+                            let results = flow.familyRenameResults(family.id)
+                            return FamilyRenameViewModel(
+                                familyId: family.id,
+                                familyName: family.name,
+                                family: dependencies.family,
+                                errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
+                                onRenamed: results.renamed,
+                                onForbidden: flow.scoped { [weak viewModel = session.family] in
+                                    viewModel?.notifyForbidden()
+                                    results.close()
+                                },
+                                onNotFound: flow.scoped { [flow] in flow.leaveFamily(family.id) }
+                            )
+                        },
+                        content: { FamilyRenameScreen(viewModel: $0, onBack: flow.popFamilyTab) }
                     )
                 case let .settings(route):
                     SettingsDestination(route: route, flow: flow, dependencies: dependencies)
