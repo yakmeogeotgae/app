@@ -479,7 +479,8 @@ public actor MockApiClient: ApiClient {
     }
 
     private func hasRecords(_ prescriptionId: String) -> Bool {
-        seed.doses.contains { $0.prescriptionId == prescriptionId && !$0.history.isEmpty }
+        // 취소하면 기록이 없는 것이다(PET-9, RX-20, D-158).
+        seed.doses.contains { $0.prescriptionId == prescriptionId && $0.activeRecord != nil }
             // 시드의 지난 처방은 복용이 없지만 먹인 적이 있는 것으로 본다.
             || prescriptionId == MockData.ID.rxHeartEnded
             || prescriptionId == MockData.ID.rxHeart

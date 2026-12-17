@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalTime
 
 /** G3의 `먹는 약` 한 줄. 셋 이상이면 첫 줄 뒤에 `{약} 외 {n}개`([More])로 접는다(#64 AC-5). */
@@ -205,6 +206,9 @@ class PetProfileViewModel
         private val name = NameFieldEditor(viewModelScope) { change -> _state.update { it.copy(name = change(it.name)) } }
 
         private var profile: PetProfile? = null
+
+        /** 마지막으로 불러온 날. 다시 읽기가 실패하면 이날의 값으로 다음 0시를 건다 */
+        private var loadedDay: LocalDate? = null
         private var isExpanded = false
         private var lastAction: Request? = null
         private var lastSave: Request.Save? = null
@@ -271,8 +275,10 @@ class PetProfileViewModel
         /** 처음 불러오면 칸을 채운다. 다시 불러올 때 고치던 값은 그대로 둔다. */
         private suspend fun reload(watchesMidnight: Boolean = true) {
             try {
-                val loaded = pets.profile(family.id, petId, FamilyCalendar.date(clock.instant()))
+                val today = FamilyCalendar.date(clock.instant())
+                val loaded = pets.profile(family.id, petId, today)
                 profile = loaded
+                loadedDay = today
                 val keeps = _state.value.keepsEdits
                 _state.update {
                     it.copy(
@@ -288,22 +294,31 @@ class PetProfileViewModel
                     )
                 }
                 if (!keeps) name.change(loaded.pet.name)
-                if (watchesMidnight) watchMidnight(loaded)
+                if (watchesMidnight) watchMidnight(loaded, since = today)
             } catch (e: AppError) {
                 if (e == AppError.NotFound) {
                     exit(PetExitNotice.Gone)
-                } else if (profile == null) {
-                    _state.update { it.copy(loadState = LoadState.FAILED) }
+                } else {
+                    val shown = profile
+                    val day = loadedDay
+                    if (shown == null || day == null) {
+                        _state.update { it.copy(loadState = LoadState.FAILED) }
+                    } else if (watchesMidnight) {
+                        watchMidnight(shown, since = day)
+                    }
                 }
             }
         }
 
         /** 종료일이 남은 처방이 있으면 다음 0시(가족 시간대)에 다시 읽는다. 그래야 끝난 처방이 `먹는 약`에서 빠진다. */
-        private fun watchMidnight(loaded: PetProfile) {
+        private fun watchMidnight(
+            loaded: PetProfile,
+            since: LocalDate,
+        ) {
             midnightJob?.cancel()
             val now = clock.instant()
             val today = FamilyCalendar.date(now)
-            if (loaded.medications.none { medication -> medication.prescription.endDate?.let { it >= today } == true }) return
+            if (loaded.medications.none { medication -> medication.prescription.endDate?.let { it >= since } == true }) return
             val midnight = FamilyCalendar.instant(today.plusDays(1), LocalTime.MIDNIGHT)
             midnightJob =
                 viewModelScope.launch {

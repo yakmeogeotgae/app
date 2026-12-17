@@ -17,6 +17,7 @@ final class ControlledApi: ApiClient {
         var giveGate: Gate?
         var loadGate: Gate?
         var loadCount = 0
+        var membersGate: (open: Gate, read: Gate)?
         var giveCount = 0
         var cancelCount = 0
         var nudgeError: (any Error)?
@@ -60,6 +61,11 @@ final class ControlledApi: ApiClient {
     /// 다음 복용 읽기 하나가 문이 열릴 때까지 기다린다. 읽기는 기다리기 전에 한다(서버가 그때의 값을 읽음)
     func holdLoad(_ gate: Gate?) {
         state.withLock { $0.loadGate = gate }
+    }
+
+    /// 다음 구성원 읽기 하나가 `gate`가 열릴 때까지 기다린다. 읽기는 기다리기 전에 하고, 읽으면 `read`를 연다
+    func holdMembers(_ gate: Gate, read: Gate) {
+        state.withLock { $0.membersGate = (gate, read) }
     }
 
     var cancelCount: Int {
@@ -387,7 +393,14 @@ final class ControlledApi: ApiClient {
     }
 
     func members(familyId: String) async throws -> [FamilyMember] {
-        try await mock.members(familyId: familyId)
+        let gate = state.withLock { state in
+            defer { state.membersGate = nil }
+            return state.membersGate
+        }
+        let members = try await mock.members(familyId: familyId)
+        gate?.read.open()
+        try await gate?.open.wait()
+        return members
     }
 
     func createInvite(familyId: String) async throws -> Invite {
