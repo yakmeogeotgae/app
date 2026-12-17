@@ -83,8 +83,16 @@ final class MedicationListViewModel {
     @ObservationIgnored let repository: MedicationRepository
     @ObservationIgnored private let clock: AppClock
     @ObservationIgnored private var loadCount = 0
+    @ObservationIgnored private let sleep: @Sendable (TimeInterval) async throws -> Void
 
-    init(familyId: String, familyName: String, repository: MedicationRepository, clock: AppClock) {
+    init(
+        familyId: String,
+        familyName: String,
+        repository: MedicationRepository,
+        clock: AppClock,
+        sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
+    ) {
+        self.sleep = sleep
         self.familyId = familyId
         self.familyName = familyName
         self.repository = repository
@@ -117,6 +125,23 @@ final class MedicationListViewModel {
         } catch {
             guard current == loadCount, !Task.isCancelled, snapshot == nil else { return }
             phase = .failed
+        }
+    }
+
+    /// 불러온 뒤 0시(가족 시간대)마다 다시 불러온다. 약 화면의 `.task`가 부르고, 사라지면 취소된다.
+    func run() async {
+        await load()
+        while !Task.isCancelled {
+            let now = clock.now
+            let midnight = LocalDate(now).adding(days: 1).startOfDay
+            do {
+                try await sleep(midnight.timeIntervalSince(now))
+            } catch {
+                return
+            }
+            // 불러오기가 실패해도 보던 목록은 새 날짜를 따른다
+            rebuild()
+            await load()
         }
     }
 

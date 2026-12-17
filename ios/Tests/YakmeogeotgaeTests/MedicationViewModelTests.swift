@@ -1,6 +1,24 @@
+import Foundation
+import os
 import Testing
 import YakCore
 @testable import Yakmeogeotgae
+
+private final class MedicationTestClock: AppClock {
+    private let value: OSAllocatedUnfairLock<Date>
+
+    init(_ now: Date) {
+        value = OSAllocatedUnfairLock(initialState: now)
+    }
+
+    var now: Date {
+        value.withLock { $0 }
+    }
+
+    func set(_ now: Date) {
+        value.withLock { $0 = now }
+    }
+}
 
 @MainActor
 struct MedicationViewModelTests {
@@ -179,6 +197,81 @@ struct MedicationViewModelTests {
 
         #expect(viewModel.dialog == .saveFailure)
         #expect(list.totalCount == 6)
+    }
+
+    @Test("상세를 떠난 뒤 삭제가 실패하면 저장하지 못했다고 알린다 [#141]")
+    func deleteFailureAfterLeaving() async {
+        let list = await loadedList()
+        list.open(MockData.ID.apoquel)
+        let viewModel = MedicationDetailViewModel(medicationId: MockData.ID.apoquel, list: list)
+        api.failMedicationWrite(with: ApiError.server)
+
+        viewModel.confirmDelete()
+        list.pop()
+        await viewModel.deleteTask?.value
+
+        #expect(list.consumeNotice() == .saveFailed)
+        #expect(viewModel.dialog == nil)
+    }
+
+    @Test("화면을 켠 채 0시가 지나면 새 날짜로 약 목록을 다시 불러온다 [#141]")
+    func reloadsAtMidnight() async {
+        let clock = MedicationTestClock(MockData.designTime)
+        let midnight = LocalDate(MockData.designTime).adding(days: 1).startOfDay
+        let delays = OSAllocatedUnfairLock(initialState: [TimeInterval]())
+        let list = MedicationListViewModel(
+            familyId: MockData.ID.family,
+            familyName: "콩이네",
+            repository: MedicationRepository(api: api),
+            clock: clock,
+            sleep: { seconds in
+                let count = delays.withLock {
+                    $0.append(seconds)
+                    return $0.count
+                }
+                guard count == 1 else { throw CancellationError() }
+                // 일주일 뒤의 0시까지 잔 것으로 한다. 그사이 끝나는 처방이 있다
+                clock.set(midnight.addingTimeInterval(7 * 86400))
+            }
+        )
+        await list.load()
+        let before = list.items.flatMap(\.lines).count
+
+        await list.run()
+
+        #expect(delays.withLock { $0 } == [midnight.timeIntervalSince(MockData.designTime), 86400])
+        #expect(list.items.flatMap(\.lines).count < before)
+    }
+
+    @Test("화면을 켠 채 0시가 지나면 다시 불러오기가 실패해도 새 날짜로 그린다 [#141]")
+    func midnightReloadFails() async {
+        let clock = MedicationTestClock(MockData.designTime)
+        let midnight = LocalDate(MockData.designTime).adding(days: 1).startOfDay
+        let api = api
+        let delays = OSAllocatedUnfairLock(initialState: [TimeInterval]())
+        let list = MedicationListViewModel(
+            familyId: MockData.ID.family,
+            familyName: "콩이네",
+            repository: MedicationRepository(api: api),
+            clock: clock,
+            sleep: { seconds in
+                let count = delays.withLock {
+                    $0.append(seconds)
+                    return $0.count
+                }
+                guard count == 1 else { throw CancellationError() }
+                // 일주일 뒤의 0시까지 잔 것으로 한다. 그사이 끝나는 처방이 있다
+                clock.set(midnight.addingTimeInterval(7 * 86400))
+                api.failLoadMedications(with: ApiError.server)
+            }
+        )
+        await list.load()
+        let before = list.items.flatMap(\.lines).count
+
+        await list.run()
+
+        #expect(delays.withLock { $0 } == [midnight.timeIntervalSince(MockData.designTime), 86400])
+        #expect(list.items.flatMap(\.lines).count < before)
     }
 
     @Test("상세는 먹이는 처방과 끝난 처방을 나눈다 [#25 AC-10]")

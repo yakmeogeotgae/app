@@ -39,7 +39,7 @@ struct MedicationListScreen: View {
         .accessibilityIdentifier("MedicationListScreen")
         .task(id: scenePhase == .active) {
             guard scenePhase == .active else { return }
-            await viewModel.load()
+            await viewModel.run()
         }
     }
 }

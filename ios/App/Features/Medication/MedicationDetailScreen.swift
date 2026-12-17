@@ -41,7 +41,7 @@ struct MedicationDetailScreen: View {
         .accessibilityIdentifier("MedicationDetailScreen")
         .task(id: scenePhase == .active) {
             guard scenePhase == .active else { return }
-            await list.load()
+            await list.run()
         }
         .onChange(of: viewModel.dialog) { _, new in
             dialog = new.map(content)

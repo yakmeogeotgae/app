@@ -76,8 +76,8 @@ fun MedicationDetailScreen(
     val listState by list.state.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleStartEffect(list) {
-        list.onAction(MedicationListAction.Load)
-        onStopOrDispose {}
+        list.onAction(MedicationListAction.Started)
+        onStopOrDispose { list.onAction(MedicationListAction.Stopped) }
     }
     MedicationDetailContent(
         detail = listState.details[medicationId],
