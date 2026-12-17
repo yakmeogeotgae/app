@@ -1,6 +1,6 @@
 import YakCore
 
-/// 카카오는 SDK로, 그 밖의 수단은 `others`로 로그인한다(spec #41). Apple은 #42에서 붙인다.
+/// 카카오는 SDK로, 그 밖의 수단은 `others`로 로그인한다(spec #41).
 struct KakaoSocialLoginClient: SocialLoginClient {
     let kakao: any KakaoGateway
     let others: any SocialLoginClient

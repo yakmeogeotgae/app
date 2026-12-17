@@ -135,6 +135,7 @@ private struct ConfirmCheck: View {
             WithdrawViewModel(
                 draft: WithdrawDraft(plan: WithdrawalPlan(choices: [])),
                 account: .preview,
+                apple: MockAppleAuthorizer(),
                 onWithdrawn: { _ in },
                 onRestart: { _ in }
             )

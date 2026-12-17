@@ -63,11 +63,12 @@ public struct AccountRepository: Sendable {
     /// 지운 뒤에 늦게 온 요청이 마지막 가족을 다시 쓰지 않게 한다(spec #34 AC-15).
     public func withdraw(
         nextLeaders: [NextLeader],
+        apple: AppleCredential? = nil,
         onEnded: @MainActor @Sendable (WithdrawOutcome) -> Void = { _ in }
     ) async throws(AppError) -> WithdrawOutcome {
         let outcome: WithdrawOutcome
         do {
-            try await api.withdraw(nextLeaders: nextLeaders)
+            try await api.withdraw(nextLeaders: nextLeaders, apple: apple)
             outcome = .withdrawn
         } catch ApiError.nextLeaderRequired {
             return .needsNextLeader

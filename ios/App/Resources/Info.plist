@@ -54,6 +54,8 @@
 	</array>
 	<key>YakAppGroupID</key>
 	<string>$(YAK_APP_GROUP_ID)</string>
+	<key>YakAppleTeamID</key>
+	<string>$(DEVELOPMENT_TEAM)</string>
 	<key>YakKakaoAppKey</key>
 	<string>$(KAKAO_NATIVE_APP_KEY)</string>
 	<key>YakKeychainAccessGroup</key>

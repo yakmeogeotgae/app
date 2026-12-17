@@ -6,6 +6,8 @@ struct AppDependencies: Sendable {
     let api: any ApiClient
     let tokenStore: any TokenStore
     let socialLogin: any SocialLoginClient
+    /// 탈퇴할 때 Apple 로그인을 다시 한다(#42)
+    let apple: any AppleAuthorizer
     let launch: LaunchOptions
     let legalLinks: LegalLinks
     let lastFamilyStore: any LastFamilyStore
@@ -114,7 +116,8 @@ struct AppDependencies: Sendable {
 
     /// 앱이 쓰는 의존성. 백엔드가 준비되기 전에는 목 API다. 카카오 앱 키가 있으면 카카오만 실제 SDK를 쓴다(#41).
     /// 시작 인자(`-Yak…`)를 준 실행은 화면 테스트와 스크린샷이라 목만 쓴다.
-    /// 남은 연결은 #42, #44에서 여기서 바꾼다. 그 전까지 Release는 컴파일되지 않는다(목으로 내보내지 않는다).
+    /// Team ID가 있으면 Apple은 AuthenticationServices를 쓴다(#42).
+    /// 남은 연결은 #44에서 여기서 바꾼다. 그 전까지 Release는 컴파일되지 않는다(목으로 내보내지 않는다).
     static func live(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         infoDictionary: [String: Any] = Bundle.main.infoDictionary ?? [:]
@@ -125,6 +128,12 @@ struct AppDependencies: Sendable {
             && !arguments.contains { $0.hasPrefix("-Yak") }
         let kakao: (any KakaoGateway)? = usesKakao ? LiveKakaoGateway() : nil
         #if DEBUG
+            let usesApple = AppleTeamID.value(infoDictionary["YakAppleTeamID"]) != nil
+                && !arguments.contains { $0.hasPrefix("-Yak") }
+            let apple: any AppleAuthorizer = usesApple ? LiveAppleAuthorizer() : MockAppleAuthorizer()
+            let others: any SocialLoginClient = usesApple
+                ? AppleSocialLoginClient(apple: apple, others: MockSocialLoginClient())
+                : MockSocialLoginClient()
             // `-YakSituation`은 매번 같은 화면이 나오게 실제 네트워크, 권한, 저장 값을 쓰지 않는다.
             let isolated = launch.situation != nil
             let network = SimulatedNetworkMonitor(base: isolated ? nil : PathNetworkMonitor())
@@ -141,8 +150,8 @@ struct AppDependencies: Sendable {
             return AppDependencies(
                 api: api,
                 tokenStore: KeychainStore(accessGroup: container?.keychainAccessGroup),
-                socialLogin: kakao.map { KakaoSocialLoginClient(kakao: $0, others: MockSocialLoginClient()) }
-                    ?? MockSocialLoginClient(),
+                socialLogin: kakao.map { KakaoSocialLoginClient(kakao: $0, others: others) } ?? others,
+                apple: apple,
                 launch: launch,
                 legalLinks: LegalLinks(infoDictionary: infoDictionary),
                 lastFamilyStore: launch.lastFamilyStore(appGroup: container?.appGroupID),
@@ -157,7 +166,7 @@ struct AppDependencies: Sendable {
                 debugControls: DebugControls(api: api, network: network, permission: permission)
             )
         #else
-            #error("실제 ApiClient와 Apple 로그인(#42, #44)을 붙이기 전에는 Release를 만들 수 없다")
+            #error("실제 ApiClient(#44)를 붙이기 전에는 Release를 만들 수 없다")
         #endif
     }
 }

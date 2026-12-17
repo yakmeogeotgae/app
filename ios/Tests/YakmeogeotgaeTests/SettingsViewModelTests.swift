@@ -460,7 +460,13 @@ struct WithdrawViewModelTests {
         onWithdrawn: @escaping @MainActor (Bool) -> Void = { _ in },
         onRestart: @escaping @MainActor (WithdrawalPlan) -> Void = { _ in }
     ) -> WithdrawViewModel {
-        WithdrawViewModel(draft: draft, account: account.repository, onWithdrawn: onWithdrawn, onRestart: onRestart)
+        WithdrawViewModel(
+            draft: draft,
+            account: account.repository,
+            apple: MockAppleAuthorizer(),
+            onWithdrawn: onWithdrawn,
+            onRestart: onRestart
+        )
     }
 
     @Test("확인을 체크하기 전에는 탈퇴하기가 꺼져 있다 [#34 AC-23]")
