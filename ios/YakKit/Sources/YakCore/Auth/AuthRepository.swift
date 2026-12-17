@@ -46,7 +46,6 @@ public struct AuthRepository: Sendable {
         }
     }
 
-    /// 회원이면 토큰을 저장한다. 회원이 아니면 아무것도 저장하지 않는다(MEM-3).
     /// 최소 버전과 약관 변경
     public func appNotice() async throws(AppError) -> AppNotice {
         do {
@@ -61,6 +60,13 @@ public struct AuthRepository: Sendable {
         await api.sessionExpiry.events()
     }
 
+    /// 로그인한 기기의 FCM 토큰을 등록한다(NOTI-15). 화면이 알릴 것이 없어 실패는 넘기고, 다음에 앱을 열 때 다시 한다.
+    public func registerDevice(deviceToken: String) async {
+        guard let refreshToken = await (try? tokenStore.load())?.refreshToken else { return }
+        try? await api.registerDeviceToken(refreshToken: refreshToken, deviceToken: deviceToken)
+    }
+
+    /// 회원이면 토큰을 저장한다. 회원이 아니면 아무것도 저장하지 않는다(MEM-3).
     public func login(provider: SocialProvider, providerToken: String) async throws(AppError) -> LoginOutcome {
         let result: LoginResult
         do {

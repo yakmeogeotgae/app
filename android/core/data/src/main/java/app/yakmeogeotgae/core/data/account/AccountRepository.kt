@@ -5,6 +5,8 @@ import app.yakmeogeotgae.core.data.api.ApiError
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.data.auth.TokenStore
 import app.yakmeogeotgae.core.data.family.LastFamilyStore
+import app.yakmeogeotgae.core.data.push.NoPushTokens
+import app.yakmeogeotgae.core.data.push.PushTokens
 import app.yakmeogeotgae.core.domain.auth.SocialProvider
 import app.yakmeogeotgae.core.domain.member.NicknameRules
 import app.yakmeogeotgae.core.domain.model.Member
@@ -32,6 +34,7 @@ class AccountRepository(
     private val tokenStore: TokenStore,
     private val lastFamilyStore: LastFamilyStore,
     private val providerStore: LoginProviderStore,
+    private val push: PushTokens = NoPushTokens,
 ) {
     suspend fun me(): Member = mapping { api.me() }
 
@@ -57,6 +60,8 @@ class AccountRepository(
         val refreshToken = quietly { tokenStore.load() }?.refreshToken
         clearDevice()
         if (refreshToken != null) quietly { api.logout(refreshToken) }
+        // 로그아웃 요청이 서버에 닿지 않아도 이 기기로 푸시가 오지 않게 한다(NOTI-8)
+        quietly { push.deleteToken() }
     }
 
     /**
@@ -80,6 +85,7 @@ class AccountRepository(
             }
         onEnded(outcome)
         clearDevice()
+        quietly { push.deleteToken() }
         return outcome
     }
 

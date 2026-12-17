@@ -45,6 +45,8 @@ final class AppFlow {
     @ObservationIgnored private var launchFamilyTabRoute: [FamilyTabRoute] = []
     /// 반려동물 프로필의 `먹는 약` 줄이 약 탭에 열 것을 요청한 약(#64 AC-6). 탭 화면이 처리하고 비운다
     var requestedMedicationId: String?
+    /// 푸시가 오늘 탭을 열라고 한 횟수(#43). 바뀌면 탭 화면이 오늘 탭을 고른다
+    private(set) var todayRequests = 0
     /// 로그인 세션의 세대 값. 로그아웃과 탈퇴에서 올린다(#34 AC-15)
     @ObservationIgnored let session: SessionCounter
 
@@ -230,6 +232,13 @@ final class AppFlow {
     func popFamilyRoute() {
         guard !familyPath.isEmpty else { return }
         familyPath.removeLast()
+    }
+
+    /// 누른 푸시의 가족 오늘 화면을 연다(#43 AC-4). 덮어 연 화면과 가족 탭에 쌓은 화면은 닫는다.
+    func showPushTarget(_ family: Family) {
+        familyTabPath = []
+        enterFamily(family)
+        todayRequests += 1
     }
 
     // MARK: - 가족 탭 (#33)

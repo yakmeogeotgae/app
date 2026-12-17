@@ -16,6 +16,8 @@ struct RootView<FamilyTab: View>: View {
     let requestedMedicationId: String?
     let onMedicationOpened: () -> Void
     let isOffline: Bool
+    /// 푸시가 오늘 탭을 열라고 한 횟수. 바뀌면 오늘 탭을 고른다(#43 AC-4)
+    let todayRequests: Int
     /// 가족 탭에 반려동물 등록을 쌓는다
     let onRegisterPet: () -> Void
     @State private var selectedTab: AppTab
@@ -29,6 +31,7 @@ struct RootView<FamilyTab: View>: View {
         requestedMedicationId: String? = nil,
         onMedicationOpened: @escaping () -> Void = {},
         isOffline: Bool = false,
+        todayRequests: Int = 0,
         onRegisterPet: @escaping () -> Void = {},
         onFamilyTap: @escaping () -> Void,
         @ViewBuilder familyTab: () -> FamilyTab
@@ -42,6 +45,7 @@ struct RootView<FamilyTab: View>: View {
         self.requestedMedicationId = requestedMedicationId
         self.onMedicationOpened = onMedicationOpened
         self.isOffline = isOffline
+        self.todayRequests = todayRequests
         self.onRegisterPet = onRegisterPet
         _selectedTab = State(initialValue: initialTab)
     }
@@ -96,6 +100,10 @@ struct RootView<FamilyTab: View>: View {
             medication.path = [.detail(id)]
             selectedTab = .medication
             onMedicationOpened()
+        }
+        .onChange(of: todayRequests) {
+            medication.path = []
+            selectedTab = .today
         }
         #if DEBUG
         .fullScreenCover(item: $launchGalleryPage) { page in

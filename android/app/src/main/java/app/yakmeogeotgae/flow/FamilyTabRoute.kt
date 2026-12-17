@@ -54,6 +54,9 @@ sealed interface FamilyTabNavRequest {
     /** 반려동물 등록이 끝났다. 맨 위가 반려동물 등록일 때만 꺼낸다 */
     data object PetRegistered : FamilyTabNavRequest
 
+    /** 누른 푸시를 연다(#43 AC-4). 쌓은 화면을 닫고 오늘 탭을 켠다 */
+    data object ShowToday : FamilyTabNavRequest
+
     /** 이름을 바꿨거나 403을 받았다. 맨 위가 이름 바꾸기일 때만 꺼낸다 */
     data class RenameClosed(
         val familyId: String,

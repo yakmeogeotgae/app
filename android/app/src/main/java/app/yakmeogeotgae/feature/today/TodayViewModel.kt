@@ -19,7 +19,9 @@ import app.yakmeogeotgae.core.domain.model.DoseRecord
 import app.yakmeogeotgae.core.domain.model.DoseRecordKind
 import app.yakmeogeotgae.core.domain.model.DoseStatus
 import app.yakmeogeotgae.core.domain.model.Family
+import app.yakmeogeotgae.core.domain.push.PushPayload
 import app.yakmeogeotgae.core.domain.time.KoreanTime
+import app.yakmeogeotgae.recorder
 import app.yakmeogeotgae.runRefresh
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineStart
@@ -66,6 +68,11 @@ sealed interface TodayToast {
     /** 그사이 지워진 복용(404) */
     data object Deleted : TodayToast
 
+    /** 누른 푸시의 복용을 이미 처리했다(#43 AC-7) */
+    data class AlreadyRecorded(
+        val message: String,
+    ) : TodayToast
+
     /** `누나, 엄마에게 잔소리를 보냈어요` */
     data class Nudged(
         val message: String,
@@ -111,6 +118,8 @@ data class TodayUiState(
     val nudge: NudgeUiState? = null,
     /** 잔소리를 서버가 받을 때마다 커진다. 화면이 햅틱을 한 번 울린다(M6) */
     val nudgeSent: Int? = null,
+    /** 누른 푸시가 열라고 한 시각 묶음. 화면이 스크롤하면 비운다(#43 AC-5) */
+    val scrollTarget: Instant? = null,
     /** 당겨서 새로고침(M10) */
     val refresh: MascotRefreshState = MascotRefreshState.IDLE,
 ) {
@@ -128,6 +137,13 @@ data class Celebration(
 )
 
 sealed interface TodayAction {
+    /** 누른 푸시의 복용 메뉴나 시각 묶음을 연다(#43 AC-5~AC-8) */
+    data class OpenPush(
+        val push: PushPayload,
+    ) : TodayAction
+
+    data object Scrolled : TodayAction
+
     /** 지금 가족. 가족이 바뀌면 처음부터, 같은 가족이면 값만 바꾼다(AC-28) */
     data class Open(
         val family: Family,
@@ -248,6 +264,9 @@ class TodayViewModel
 
             /** 취소 확인을 받는 복용. 확인하는 사이에 날짜가 바뀌어 목록에서 빠질 수 있다 */
             var cancelTarget: Dose? = null
+
+            /** 새로 불러온 값으로 열 푸시 */
+            var pendingPush: PushPayload? = null
             var nudge: NudgeViewModel? = null
             var countDownJob: Job? = null
 
@@ -287,6 +306,8 @@ class TodayViewModel
             }
             val current = session ?: return
             when (action) {
+                is TodayAction.OpenPush -> openPush(current, action.push)
+                TodayAction.Scrolled -> _state.update { it.copy(scrollTarget = null) }
                 TodayAction.Start -> start(current)
                 TodayAction.RetryLoad -> viewModelScope.launch { load(current) }
                 TodayAction.Refresh -> pull(current)
@@ -396,6 +417,8 @@ class TodayViewModel
                 current.phase = TodayPhase.LOADED
             } catch (error: AppError) {
                 if (token != current.loadToken) return false
+                // 만료가 아닌 실패면 누른 푸시를 버린다. 남기면 나중의 새로고침에서 메뉴가 갑자기 뜬다.
+                if (error != AppError.Unauthorized) current.pendingPush = null
                 // 다시 불러오기가 실패하면 보던 목록을 다시 그리지 않고 그대로 둔다(AC-27).
                 if (current.snapshot != null) return false
                 current.phase = TodayPhase.FAILED
@@ -403,7 +426,39 @@ class TodayViewModel
                 return false
             }
             render(current)
+            openPendingPush(current)
             return true
+        }
+
+        /** 서버에서 다시 읽은 값으로 연다. 화면의 불러오기와 겹치면 늦게 시작한 쪽만 반영되므로, 어느 쪽이든 읽은 뒤에 연다. */
+        private fun openPush(
+            current: Session,
+            push: PushPayload,
+        ) {
+            closeSheet(current)
+            _state.update { it.copy(dialog = null) }
+            current.pendingPush = push
+            viewModelScope.launch { load(current) }
+        }
+
+        private fun openPendingPush(current: Session) {
+            val push = current.pendingPush ?: return
+            val snapshot = current.snapshot ?: return
+            if (current !== session) return
+            current.pendingPush = null
+            if (push.kind == PushPayload.Kind.DOSE_GIVEN || push.kind == PushPayload.Kind.OTHER) return
+            val doseId = push.doseId.takeIf { push.kind != PushPayload.Kind.DOSE_MISSED }
+            if (doseId == null) {
+                _state.update { it.copy(scrollTarget = push.scheduledAt) }
+                return
+            }
+            val dose = current.dose(doseId) ?: return
+            val record = dose.activeRecord
+            if (record != null) {
+                show(current, TodayToast.AlreadyRecorded(text.alreadyGivenTitle(snapshot.recorder(record, text).nickname)))
+            } else {
+                open(current, DoseSheetContent.Kind.ACTIONS, doseId)
+            }
         }
 
         /** 확인 없이 바로 기록한다(AC-11). 요청이 진행 중이거나 기록이 있거나 기록할 수 없는 때면 무시한다(AC-13). */

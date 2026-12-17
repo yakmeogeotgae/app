@@ -32,3 +32,7 @@ require_url YAK_TERMS_URL "${YAK_TERMS_URL:-}"
 require_url YAK_PRIVACY_URL "${YAK_PRIVACY_URL:-}"
 require_url API_BASE_URL "${API_BASE_URL:-}"
 require KAKAO_NATIVE_APP_KEY "${KAKAO_NATIVE_APP_KEY:-}" ios/Config/Secrets.xcconfig
+if [ ! -f "${SRCROOT:-.}/App/Resources/GoogleService-Info.plist" ]; then
+  echo "error: Release 빌드에 GoogleService-Info.plist가 없습니다. ios/App/Resources에 넣으세요(docs/credentials.md)."
+  exit 1
+fi

@@ -556,3 +556,186 @@ struct ScreenReloadTests {
         #expect(harness.api.loadCount > loads)
     }
 }
+
+// MARK: - 누른 푸시 (#43)
+
+@MainActor
+struct TodayViewModelPushTests {
+    private func push(_ kind: PushPayload.Kind, doseId: String? = nil, at time: Date? = nil) -> PushPayload {
+        PushPayload(kind: kind, familyId: ID.family, scheduledAt: time, doseId: doseId)
+    }
+
+    @Test("잔소리를 누르면 그 복용의 메뉴를 연다 [#43 AC-6, NOTI-18]")
+    func nudgeOpensMenu() async throws {
+        let harness = try await Harness()
+
+        harness.viewModel.openPush(push(.nudge, doseId: MockData.ID.doseHeartPM))
+        await settle()
+
+        #expect(harness.viewModel.sheet?.doseId == MockData.ID.doseHeartPM)
+    }
+
+    @Test("이미 처리한 복용이면 메뉴 대신 기록한 사람을 알린다 [#43 AC-7]")
+    func recordedDose() async throws {
+        let harness = try await Harness()
+
+        harness.viewModel.openPush(push(.doseDue, doseId: MockData.ID.doseHeartAM))
+        await settle()
+
+        #expect(harness.viewModel.sheet == nil)
+        guard case let .alreadyRecorded(nickname) = harness.viewModel.toast?.toast else {
+            Issue.record("토스트가 없다")
+            return
+        }
+        #expect(!nickname.isEmpty)
+    }
+
+    @Test("복용이 여러 개이거나 놓침이면 그 시각으로 스크롤한다 [#43 AC-5]")
+    func scrolls() async throws {
+        let harness = try await Harness()
+
+        harness.viewModel.openPush(push(.doseMissed, at: at(13, 0)))
+        await settle()
+
+        #expect(harness.viewModel.scrollTarget == at(13, 0))
+        harness.viewModel.scrolled()
+        #expect(harness.viewModel.scrollTarget == nil)
+    }
+
+    @Test("로그인이 만료돼 못 읽으면 누른 푸시를 남겨 다시 읽은 뒤에 연다 [#43 AC-10]")
+    func keepsPushWhenExpired() async throws {
+        let harness = try await Harness()
+        harness.api.failLoad(with: ApiError.unauthorized)
+
+        harness.viewModel.openPush(push(.nudge, doseId: MockData.ID.doseHeartPM))
+        await settle()
+        #expect(harness.viewModel.sheet == nil)
+
+        harness.api.failLoad(with: nil)
+        await harness.viewModel.load()
+
+        #expect(harness.viewModel.sheet?.doseId == MockData.ID.doseHeartPM)
+    }
+
+    @Test("먹임 알림과 모르는 알림은 오늘 화면만 연다 [#43 AC-8]")
+    func onlyToday() async throws {
+        let harness = try await Harness()
+
+        harness.viewModel.openPush(push(.doseGiven, at: at(20, 0)))
+        await settle()
+
+        #expect(harness.viewModel.sheet == nil)
+        #expect(harness.viewModel.scrollTarget == nil)
+    }
+}
+
+// MARK: - 누른 푸시의 가족 (#43)
+
+@MainActor
+struct PushOpenerTests {
+    private let api = MockApiClient(clock: FixedClock(at(20, 10)))
+
+    private func repository(_ store: InMemoryLastFamilyStore) -> FamilyRepository {
+        FamilyRepository(api: api, lastFamilyStore: store)
+    }
+
+    @Test("다른 가족의 푸시는 그 가족으로 바꾸고 마지막 가족도 바꾼다 [#43 AC-4, NOTI-7]")
+    func switchesFamily() async throws {
+        let families = try await api.families()
+        let flow = AppFlow()
+        try flow.enterFamily(#require(families.first { $0.id == ID.family }))
+        let payload = PushPayload(kind: .doseGiven, familyId: ID.studio)
+        let inbox = PushInbox(pending: payload)
+        let store = InMemoryLastFamilyStore(familyId: ID.family)
+
+        await PushOpener.open(payload, inbox: inbox, flow: flow, family: repository(store), today: nil)
+
+        #expect(flow.currentFamily?.id == ID.studio)
+        #expect(flow.todayRequests == 1)
+        #expect(await store.load() == ID.studio)
+        // 그 가족의 오늘 화면이 생기면 마저 연다
+        #expect(inbox.pending == payload)
+    }
+
+    @Test("지금 가족의 푸시는 오늘 탭을 요청하고 오늘 화면에 넘긴다 [#43 AC-4]")
+    func sameFamily() async throws {
+        let harness = try await Harness()
+        let flow = AppFlow()
+        try flow.enterFamily(#require(try await api.families().first { $0.id == ID.family }))
+        let payload = PushPayload(kind: .nudge, familyId: ID.family, doseId: MockData.ID.doseHeartPM)
+        let inbox = PushInbox(pending: payload)
+
+        await PushOpener.open(
+            payload, inbox: inbox, flow: flow,
+            family: repository(InMemoryLastFamilyStore(familyId: nil)), today: harness.viewModel
+        )
+        await settle()
+
+        #expect(flow.todayRequests == 1)
+        #expect(inbox.pending == nil)
+        #expect(harness.viewModel.sheet?.doseId == MockData.ID.doseHeartPM)
+    }
+
+    @Test("로그인이 만료됐으면 다른 가족의 푸시를 남긴다 [#43 AC-10]")
+    func expired() async throws {
+        let flow = AppFlow()
+        try flow.enterFamily(#require(try await api.families().first { $0.id == ID.family }))
+        let payload = PushPayload(kind: .nudge, familyId: ID.studio)
+        let inbox = PushInbox(pending: payload)
+        await api.simulateFailure(ApiError.unauthorized)
+
+        await PushOpener.open(
+            payload, inbox: inbox, flow: flow,
+            family: repository(InMemoryLastFamilyStore(familyId: nil)), today: nil
+        )
+
+        #expect(inbox.pending == payload)
+    }
+
+    @Test("속하지 않은 가족의 푸시는 화면을 바꾸지 않는다 [#43 AC-9]")
+    func unknownFamily() async throws {
+        let flow = AppFlow()
+        try flow.enterFamily(#require(try await api.families().first { $0.id == ID.family }))
+        let payload = PushPayload(kind: .nudge, familyId: "family-unknown")
+        let inbox = PushInbox(pending: payload)
+
+        await PushOpener.open(
+            payload, inbox: inbox, flow: flow,
+            family: repository(InMemoryLastFamilyStore(familyId: nil)), today: nil
+        )
+
+        #expect(flow.currentFamily?.id == ID.family)
+        #expect(flow.todayRequests == 0)
+        #expect(inbox.pending == nil)
+    }
+
+    @Test("가족을 읽지 못하면 화면을 바꾸지 않는다 [#43 AC-9]")
+    func familiesFail() async throws {
+        let flow = AppFlow()
+        try flow.enterFamily(#require(try await api.families().first { $0.id == ID.family }))
+        let payload = PushPayload(kind: .nudge, familyId: ID.studio)
+        let inbox = PushInbox(pending: payload)
+        await api.simulateFailure(ApiError.server)
+
+        await PushOpener.open(
+            payload, inbox: inbox, flow: flow,
+            family: repository(InMemoryLastFamilyStore(familyId: nil)), today: nil
+        )
+
+        #expect(flow.currentFamily?.id == ID.family)
+        #expect(inbox.pending == nil)
+    }
+
+    @Test("탭 화면에 들어가기 전에는 푸시를 남긴다 [#43 AC-10]")
+    func waitsForMain() async {
+        let payload = PushPayload(kind: .nudge, familyId: ID.family)
+        let inbox = PushInbox(pending: payload)
+
+        await PushOpener.open(
+            payload, inbox: inbox, flow: AppFlow(),
+            family: repository(InMemoryLastFamilyStore(familyId: nil)), today: nil
+        )
+
+        #expect(inbox.pending == payload)
+    }
+}

@@ -27,6 +27,9 @@ packages:
   KakaoSDK:
     url: https://github.com/kakao/kakao-ios-sdk
     exactVersion: 2.30.0
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    exactVersion: 12.16.0
 
 targets:
   Yakmeogeotgae:
@@ -51,6 +54,10 @@ targets:
         product: KakaoSDKShare
       - package: KakaoSDK
         product: KakaoSDKTemplate
+      - package: Firebase
+        product: FirebaseMessaging
+      - package: Firebase
+        product: FirebaseCore
     info:
       path: App/Resources/Info.plist
       properties:
@@ -84,6 +91,8 @@ targets:
     entitlements:
       path: App/Yakmeogeotgae.entitlements
       properties:
+        # FCM이 APNs로 보낸다(#43). 배포용으로 내보낼 때 Xcode가 production으로 바꾼다.
+        aps-environment: development
         com.apple.developer.applesignin:
           - Default
         com.apple.security.application-groups:

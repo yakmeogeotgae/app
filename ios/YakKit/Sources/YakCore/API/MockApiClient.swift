@@ -1,5 +1,16 @@
 import Foundation
 
+/// 목이 받은 기기 토큰 등록
+public struct RegisteredDevice: Sendable, Equatable {
+    public let refreshToken: String
+    public let deviceToken: String
+
+    public init(refreshToken: String, deviceToken: String) {
+        self.refreshToken = refreshToken
+        self.deviceToken = deviceToken
+    }
+}
+
 /// 백엔드가 준비되기 전의 ApiClient. 서버의 판정을 `TimeRules`로 흉내 낸다.
 /// 시드는 `MockData`(콩이네, 자취방, 본가)이고, 409·429·403·404·400을 실제와 같은 조건에서 낸다.
 public actor MockApiClient: ApiClient {
@@ -33,6 +44,7 @@ public actor MockApiClient: ApiClient {
     /// 테스트가 요청 횟수를 확인한다(spec #34 AC-11·AC-14)
     public private(set) var updateProfileCount = 0
     public private(set) var logoutTokens: [String] = []
+    public private(set) var registeredDevices: [RegisteredDevice] = []
     /// 테스트가 탈퇴 요청에 담긴 Apple 값을 확인한다(spec #42 AC-7)
     public private(set) var withdrawnApple: AppleCredential?
 
@@ -785,6 +797,11 @@ public actor MockApiClient: ApiClient {
     public func logout(refreshToken: String) throws {
         logoutTokens.append(refreshToken)
         try failIfSimulated()
+    }
+
+    public func registerDeviceToken(refreshToken: String, deviceToken: String) throws {
+        try failIfSimulated()
+        registeredDevices.append(RegisteredDevice(refreshToken: refreshToken, deviceToken: deviceToken))
     }
 
     /// 다음 가족장이 필요한 가족을 모두 담지 않았거나, 담은 회원이 그 가족의 다른 구성원이 아니면 409다.

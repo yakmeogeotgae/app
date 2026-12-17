@@ -59,6 +59,7 @@ fun MainHost(
     alerts: AlertsViewModel,
     todayViewModel: TodayViewModel = hiltViewModel(),
     historyViewModel: HistoryViewModel = hiltViewModel(),
+    pushViewModel: PushViewModel = hiltViewModel(),
 ) {
     val today by todayViewModel.state.collectAsStateWithLifecycle()
     val history by historyViewModel.state.collectAsStateWithLifecycle()
@@ -88,6 +89,12 @@ fun MainHost(
             historyViewModel.onAction(HistoryAction.Open(it))
             if (flow.consumeOpensHistoryPet()) historyViewModel.onAction(HistoryAction.ShowPetSample)
         }
+    }
+    // 누른 푸시를 연다. 지금 가족이나 그 가족의 오늘 화면이 생기면 다시 본다(#43 AC-4, AC-10). 위의 `Open` 뒤에 돈다.
+    val push by pushViewModel.pending.collectAsStateWithLifecycle()
+    val alertsState by alerts.state.collectAsStateWithLifecycle()
+    LaunchedEffect(push, family?.id, today.familyId, alertsState.reloadCount) {
+        pushViewModel.open(today.familyId) { todayViewModel.onAction(TodayAction.OpenPush(it)) }
     }
     val activity = LocalActivity.current
     DisposableEffect(todayViewModel, historyViewModel) {

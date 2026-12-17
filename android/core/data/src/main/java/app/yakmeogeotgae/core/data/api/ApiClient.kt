@@ -57,6 +57,12 @@ interface ApiClient {
     /** 이 기기의 로그아웃(MEM-5, 백엔드 spec 17) */
     suspend fun logout(refreshToken: String)
 
+    /** 이 로그인의 FCM 토큰을 등록한다. 로그아웃과 탈퇴에서는 서버가 지운다(백엔드 spec 193) */
+    suspend fun registerDeviceToken(
+        refreshToken: String,
+        deviceToken: String,
+    )
+
     /** 탈퇴. 가족장인 가족은 [nextLeaders]에 다음 가족장을 담는다(MEM-14, FAM-22, 백엔드 spec 20·65) */
     suspend fun withdraw(nextLeaders: List<NextLeader>)
 

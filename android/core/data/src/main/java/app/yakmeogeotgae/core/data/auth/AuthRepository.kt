@@ -59,6 +59,12 @@ class AuthRepository(
         }
     }
 
+    /** 로그인한 기기의 FCM 토큰을 등록한다(NOTI-15). 화면이 알릴 것이 없어 실패는 넘기고, 다음에 앱을 열 때 다시 한다. */
+    suspend fun registerDevice(deviceToken: String) {
+        val refreshToken = quietly { tokenStore.load() }?.refreshToken ?: return
+        quietly { api.registerDeviceToken(refreshToken, deviceToken) }
+    }
+
     /** 회원이면 토큰을 저장한다. 회원이 아니면 아무것도 저장하지 않는다(MEM-3). */
     suspend fun login(
         provider: SocialProvider,

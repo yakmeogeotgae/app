@@ -427,6 +427,10 @@ final class ControlledApi: ApiClient {
         try await mock.logout(refreshToken: refreshToken)
     }
 
+    func registerDeviceToken(refreshToken: String, deviceToken: String) async throws {
+        try await mock.registerDeviceToken(refreshToken: refreshToken, deviceToken: deviceToken)
+    }
+
     func withdraw(nextLeaders: [NextLeader], apple: AppleCredential?) async throws {
         try await mock.withdraw(nextLeaders: nextLeaders, apple: apple)
     }

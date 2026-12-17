@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -218,7 +219,17 @@ private fun TodayList(
             group.rows.forEachIndexed { index, item -> key(item.id) { row(item, index == group.rows.lastIndex) } }
         }
     }
+    // 누른 푸시의 시각 묶음으로 간다(#43 AC-5). 접힌 묶음과 없는 시각은 그대로다
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.scrollTarget) {
+        val target = state.scrollTarget ?: return@LaunchedEffect
+        val index = content.groups.indexOfFirst { it.id == target }
+        // 앞의 항목은 배너와, 있으면 접힌 줄이다
+        if (index >= 0) listState.scrollToItem(index + 1 + if (content.fold != null) 1 else 0)
+        onAction(TodayAction.Scrolled)
+    }
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize().testTag("TodayList"),
         contentPadding = PaddingValues(start = Space.screen, end = Space.screen, bottom = Space.s24),
     ) {

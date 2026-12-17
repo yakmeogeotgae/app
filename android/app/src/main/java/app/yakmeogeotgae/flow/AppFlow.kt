@@ -358,6 +358,12 @@ class AppFlow
             _phase.value = AppPhase.MAIN
         }
 
+        /** 누른 푸시의 가족 오늘 화면을 연다(#43 AC-4). 덮어 연 화면과 가족 탭에 쌓은 화면은 닫는다. */
+        fun showPushTarget(family: Family) {
+            enterFamily(family)
+            familyTabChannel.trySend(FamilyTabNavRequest.ShowToday)
+        }
+
         /** 초대 코드로 참여했다. 그 가족으로 들어가고 `{가족}에 참여했어요`를 보여 준다(AC-28). */
         fun joined(family: Family) {
             enterFamily(family, FamilyToast.Joined(family.name))

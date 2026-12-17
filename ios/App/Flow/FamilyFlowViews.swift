@@ -142,6 +142,10 @@ struct MainView: View {
     @Bindable var flow: AppFlow
     let dependencies: AppDependencies
     let alerts: AlertsViewModel
+    private var pushInbox: PushInbox {
+        dependencies.pushInbox
+    }
+
     @State private var toast = ToastCenter()
     @Environment(\.scenePhase) private var scenePhase
     /// 지금 가족의 가족 탭. 시트와 다이얼로그가 탭 바 위를 덮게 여기서 든다(#33)
@@ -174,6 +178,7 @@ struct MainView: View {
                         requestedMedicationId: flow.requestedMedicationId,
                         onMedicationOpened: { flow.requestedMedicationId = nil },
                         isOffline: alerts.isOffline,
+                        todayRequests: flow.todayRequests,
                         onRegisterPet: flow.showPetRegister,
                         onFamilyTap: { flow.showsFamilySwitch = true }
                     ) {
@@ -206,6 +211,18 @@ struct MainView: View {
             #endif
         }
         .onDisappear { alerts.leftMain() }
+        // 누른 푸시를 연다. 지금 가족이나 그 가족의 오늘 화면이 생기면 다시 본다(#43 AC-4, AC-10).
+        .task(id: PushKey(
+            push: pushInbox.pending,
+            familyId: flow.currentFamily?.id,
+            todayId: today?.family.id,
+            reloadCount: alerts.reloadCount
+        )) {
+            guard let push = pushInbox.pending else { return }
+            await PushOpener.open(
+                push, inbox: pushInbox, flow: flow, family: dependencies.family, today: today
+            )
+        }
         .task(id: alerts.reloadCount) {
             guard alerts.reloadCount > 0 else { return }
             await ScreenReload.run(
@@ -296,6 +313,13 @@ struct MainView: View {
                 toast.show(AppToastItem(icon: .check, message: message))
             }
         }
+    }
+
+    private struct PushKey: Equatable {
+        let push: PushPayload?
+        let familyId: String?
+        let todayId: String?
+        let reloadCount: Int
     }
 
     private func runSituation(_ id: String) {

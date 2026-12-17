@@ -26,6 +26,7 @@ fun showTodayToast(
                 ),
             )
         is TodayToast.Nudged -> state.show(AppToastItem(AppIcons.send, toast.message))
+        is TodayToast.AlreadyRecorded -> state.show(AppToastItem(AppIcons.check, toast.message))
         TodayToast.Deleted -> state.show(AppToastItem(AppIcons.warn, resources.getString(R.string.rx_deleted_toast)))
         TodayToast.Canceled -> state.show(AppToastItem(AppIcons.undo, resources.getString(R.string.today_canceled_toast)))
         TodayToast.Skipped -> state.show(AppToastItem(AppIcons.skip, resources.getString(R.string.today_skipped_toast)))
