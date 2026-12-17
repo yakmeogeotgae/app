@@ -23,7 +23,10 @@ sealed interface ApiConflict {
 data class NudgeWait(
     val memberId: String,
     val remainingSeconds: Int,
-)
+) {
+    /** 회원 ID를 로그에 남기지 않는다 */
+    override fun toString(): String = "NudgeWait(remainingSeconds=$remainingSeconds)"
+}
 
 /**
  * ApiClient가 던지는 오류. Repository가 화면용 `AppError`로 바꾼다(architecture.md).

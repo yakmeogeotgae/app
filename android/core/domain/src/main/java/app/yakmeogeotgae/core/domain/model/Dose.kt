@@ -22,7 +22,10 @@ data class DoseRecord(
     val givenAt: Instant?,
     val skipReason: String?,
     val canceledAt: Instant?,
-)
+) {
+    /** 회원 ID와 건너뛴 사유를 로그에 남기지 않는다(architecture.md 보안의 기본). iOS `description`과 같다. */
+    override fun toString(): String = "DoseRecord($kind)"
+}
 
 /** 처방에 따라 예정 시각에 먹이는 한 번. 반려동물마다 따로다(DOSE-9). */
 @Serializable
@@ -46,4 +49,6 @@ data class Dose(
     /** 취소하지 않은 기록. 많아야 하나다(DOSE-3, R-MED-11). */
     val activeRecord: DoseRecord?
         get() = history.lastOrNull { it.canceledAt == null }
+
+    override fun toString(): String = "Dose($status)"
 }

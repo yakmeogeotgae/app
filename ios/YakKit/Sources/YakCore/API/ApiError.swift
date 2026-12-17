@@ -53,6 +53,20 @@ public enum ApiError: Error, Sendable, Equatable {
     case server
 }
 
+extension NudgeWait: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    public var description: String {
+        "NudgeWait(remainingSeconds: \(remainingSeconds))"
+    }
+
+    public var debugDescription: String {
+        description
+    }
+
+    public var customMirror: Mirror {
+        Mirror(self, children: [:])
+    }
+}
+
 /// 투약 기록, 건너뛴 사유, 회원 ID를 로그에 남기지 않는다(architecture.md 보안의 기본). Android `toString`과 같다.
 extension ApiConflict: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     public var description: String {

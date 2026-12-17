@@ -29,6 +29,13 @@ class ApiErrorTest {
     }
 
     @Test
+    fun `잔소리 대기의 글에는 회원 ID가 없다 (#141)`() {
+        val text = NudgeWait("member-dad", 300).toString()
+
+        assertEquals("NudgeWait(remainingSeconds=300)", text)
+    }
+
+    @Test
     fun `값이 없는 오류는 여러 번 던져도 suppressed 목록이 쌓이지 않는다`() {
         ApiError.NotFound.addSuppressed(IllegalStateException())
 

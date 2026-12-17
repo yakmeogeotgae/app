@@ -83,3 +83,32 @@ public struct Dose: Sendable, Codable, Equatable, Hashable, Identifiable {
         history.last { $0.canceledAt == nil }
     }
 }
+
+/// 회원 ID와 건너뛴 사유를 로그에 남기지 않는다(architecture.md 보안의 기본). Android `toString`과 같다.
+extension DoseRecord: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    public var description: String {
+        "DoseRecord(\(kind))"
+    }
+
+    public var debugDescription: String {
+        description
+    }
+
+    public var customMirror: Mirror {
+        Mirror(self, children: [:])
+    }
+}
+
+extension Dose: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    public var description: String {
+        "Dose(\(status))"
+    }
+
+    public var debugDescription: String {
+        description
+    }
+
+    public var customMirror: Mirror {
+        Mirror(self, children: [:])
+    }
+}
