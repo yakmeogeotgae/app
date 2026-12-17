@@ -72,7 +72,7 @@ final class HistoryViewModel {
             )
             guard token == loadToken else { return false }
             // 고른 반려동물이 별이 됐으면 `전체`로 돌아간다(PET-10).
-            if let petId = target.petId, !snapshot.day.pets.contains(where: { $0.id == petId && $0.starredAt == nil }) {
+            if let petId = target.petId, !snapshot.day.pets.contains(where: { $0.id == petId && !$0.isStarred }) {
                 return await selectAllAfterLoss()
             }
             loaded = (target, snapshot)

@@ -18,7 +18,7 @@ data class DoseTime(
     val amount: Double,
 )
 
-/** 반려동물에게 건 약. 종료한 처방은 `endedAt`이 있다. */
+/** 반려동물에게 건 약. 종료한 처방은 `isEnded`다. */
 @Serializable
 data class Prescription(
     val id: String,
@@ -33,10 +33,14 @@ data class Prescription(
     val hasRecords: Boolean? = null,
     /** 며칠마다를 세는 기준일(RX-14). 없으면 시작일이다. */
     val intervalStartDate: LocalDate? = null,
+    /** 서버는 끝낸 시각을 주지 않아 시각과 따로 둔다(#44) */
+    val ended: Boolean? = null,
 ) {
     /** 며칠마다를 세는 기준일 */
+    val isEnded: Boolean get() = ended ?: (endedAt != null)
+
     val anchorDate: LocalDate get() = intervalStartDate ?: startDate
 }
 
 /** 종료하지 않았고, 끝나는 날이 없거나 [today](가족 시간대)나 그 뒤다(RX-6, RX-13). */
-fun Prescription.isOngoing(today: LocalDate): Boolean = endedAt == null && (endDate?.let { it >= today } ?: true)
+fun Prescription.isOngoing(today: LocalDate): Boolean = !isEnded && (endDate?.let { it >= today } ?: true)

@@ -81,7 +81,7 @@ data class HistoryContent(
             now: Instant,
             text: HistoryText,
         ): HistoryContent {
-            val active = pets.filter { it.starredAt == null }
+            val active = pets.filter { !it.isStarred }
             val today = FamilyCalendar.date(now)
             val markByDate = marks.orEmpty().associate { it.date to it.mark }
             val month = selection.month
@@ -127,7 +127,7 @@ data class HistoryContent(
             now: Instant,
             text: HistoryText,
         ): List<DoseRowItem> {
-            val pets = snapshot.pets.filter { it.starredAt == null }.associateBy { it.id }
+            val pets = snapshot.pets.filter { !it.isStarred }.associateBy { it.id }
             return snapshot.doses
                 .filter { it.petId in pets && (petId == null || it.petId == petId) }
                 .sortedBy { it.scheduledAt }

@@ -58,7 +58,7 @@ struct HistoryContent: Equatable {
     ///   - marks: 고른 달과 반려동물의 표시. 아직 읽지 못했으면 nil
     ///   - snapshot: 고른 날의 값. 아직 읽지 못했으면 nil
     init(selection: Selection, pets: [Pet], marks: [DoseDayMark]?, snapshot: TodaySnapshot?, now: Date) {
-        let active = pets.filter { $0.starredAt == nil }
+        let active = pets.filter { !$0.isStarred }
         let today = LocalDate(now)
         chips = [Chip(petId: nil, name: HistoryText.all, icon: nil, isSelected: selection.petId == nil)]
             + active.map {
@@ -103,7 +103,7 @@ struct HistoryContent: Equatable {
 
     private static func rows(_ snapshot: TodaySnapshot, petId: String?, now: Date) -> [DoseRowItem] {
         let pets = Dictionary(
-            snapshot.pets.filter { $0.starredAt == nil }.map { ($0.id, $0) },
+            snapshot.pets.filter { !$0.isStarred }.map { ($0.id, $0) },
             uniquingKeysWith: { first, _ in first }
         )
         return snapshot.doses

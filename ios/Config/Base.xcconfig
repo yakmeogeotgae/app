@@ -13,7 +13,7 @@ YAK_TERMS_URL = PLACEHOLDER_TERMS_URL
 YAK_PRIVACY_URL = PLACEHOLDER_PRIVACY_URL
 YAK_STORE_URL = PLACEHOLDER_STORE_URL
 
-// 백엔드 주소. 실제 API(#44) 전에는 목 API를 쓰므로 임시 값이다. Release 빌드는 임시 값이면 실패한다.
+// 백엔드 주소(경로 `/v1`은 빼고 적는다). 임시 값이면 Debug는 목 API를 쓰고 Release 빌드는 실패한다(#44).
 API_BASE_URL = PLACEHOLDER_API_BASE_URL
 
 // 카카오 네이티브 앱 키(#41). 실제 값은 Secrets.xcconfig에 둔다. 임시 값이면 Debug는 목 로그인을 쓰고 Release는 실패한다.

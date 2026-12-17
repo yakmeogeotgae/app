@@ -13,7 +13,7 @@ import java.time.Instant
 @Serializable
 enum class PetSpecies { DOG, CAT }
 
-/** 반려동물. 별로 보낸 반려동물은 `starredAt`이 있다(PET-6). */
+/** 반려동물. 별로 보낸 반려동물은 `isStarred`다(PET-6). */
 @Serializable
 data class Pet(
     val id: String,
@@ -23,4 +23,8 @@ data class Pet(
     /** 준비된 아이콘의 이름(`dog1` …). 화면이 `PetIcon`으로 바꾼다. */
     val icon: String,
     val starredAt: Instant?,
-)
+    /** 서버는 보낸 시각을 주지 않아 시각과 따로 둔다(#44) */
+    val starred: Boolean? = null,
+) {
+    val isStarred: Boolean get() = starred ?: (starredAt != null)
+}

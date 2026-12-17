@@ -65,11 +65,13 @@ enum MedicationText {
     }
 
     /// 먹이는 중이면 `11월 2일부터 · 끝나는 날 없음`, 끝났으면 `10월 1일 ~ 10월 14일`(D2)
-    static func period(_ prescription: Prescription, isActive: Bool) -> String {
+    static func period(_ prescription: Prescription, isActive: Bool, today: LocalDate) -> String {
         let start = monthDay(prescription.startDate)
         guard isActive else {
             // 자동 종료의 `endedAt`은 끝나는 날의 다음 날 0시라(RX-13) 더 이른 날짜를 보인다.
-            let end = [prescription.endedAt.map(LocalDate.init), prescription.endDate].compactMap(\.self).min()
+            // 서버는 끝낸 시각을 주지 않는다. 그때 앞날의 끝나는 날은 끝난 날이 아니라 보이지 않는다(#44)
+            let planned = prescription.endDate.flatMap { prescription.endedAt == nil && $0 >= today ? nil : $0 }
+            let end = [prescription.endedAt.map(LocalDate.init), planned].compactMap(\.self).min()
             return end.map { "\(start) ~ \(monthDay($0))" } ?? start
         }
         let end = prescription.endDate.map { String(localized: "med_until \(monthDay($0))") }

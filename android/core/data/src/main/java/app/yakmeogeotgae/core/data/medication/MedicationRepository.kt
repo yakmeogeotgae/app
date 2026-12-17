@@ -60,7 +60,7 @@ data class MedicationSnapshot(
         today: LocalDate,
     ): Boolean {
         val pet = pet(prescription.petId)
-        return pet != null && pet.starredAt == null && prescription.isOngoing(today)
+        return pet != null && !pet.isStarred && prescription.isOngoing(today)
     }
 
     /** 저장한 약을 넣거나 바꾼 값. 다시 불러오기가 실패해도 화면에 남는다. */

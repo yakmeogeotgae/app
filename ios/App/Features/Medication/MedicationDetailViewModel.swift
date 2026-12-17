@@ -27,14 +27,14 @@ extension MedicationDetail {
         func items(isActive: Bool) -> [MedicationPrescriptionItem] {
             prescriptions.compactMap { prescription in
                 guard snapshot.isActive(prescription, today: today) == isActive,
-                      let pet = snapshot.pet(prescription.petId), pet.starredAt == nil
+                      let pet = snapshot.pet(prescription.petId), !pet.isStarred
                 else { return nil }
                 return MedicationPrescriptionItem(
                     id: prescription.id,
                     petName: pet.name,
                     petIcon: pet.icon,
                     schedule: MedicationText.schedule(prescription, unit: medication.unit),
-                    period: MedicationText.period(prescription, isActive: isActive)
+                    period: MedicationText.period(prescription, isActive: isActive, today: today)
                 )
             }
         }

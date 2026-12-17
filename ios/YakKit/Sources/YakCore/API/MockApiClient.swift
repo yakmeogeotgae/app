@@ -185,7 +185,7 @@ public actor MockApiClient: ApiClient {
         }
         guard try hasSeed(familyId) else { return [] }
         let now = clock.now
-        let starred = Set(seed.pets.filter { $0.starredAt != nil }.map(\.id))
+        let starred = Set(seed.pets.filter(\.isStarred).map(\.id))
         let doses = seed.doses.filter { dose in
             YearMonth(LocalDate(dose.scheduledAt)) == month
                 && (petId.map { dose.petId == $0 } ?? !starred.contains(dose.petId))
@@ -501,7 +501,7 @@ public actor MockApiClient: ApiClient {
     }
 
     private func ownPet(_ petId: String) throws -> Pet {
-        guard let pet = seed.pets.first(where: { $0.id == petId }), pet.starredAt == nil else {
+        guard let pet = seed.pets.first(where: { $0.id == petId }), !pet.isStarred else {
             throw ApiError.notFound
         }
         try requireMember(of: pet.familyId)
@@ -675,7 +675,7 @@ public actor MockApiClient: ApiClient {
 
     private func familyPet(_ familyId: String, _ petId: String, starred: Bool) throws -> (Int, Pet) {
         guard let index = seed.pets.firstIndex(where: { $0.id == petId && $0.familyId == familyId }),
-              (seed.pets[index].starredAt != nil) == starred
+              seed.pets[index].isStarred == starred
         else { throw ApiError.notFound }
         return (index, seed.pets[index])
     }

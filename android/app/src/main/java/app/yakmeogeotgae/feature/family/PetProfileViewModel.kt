@@ -288,7 +288,7 @@ class PetProfileViewModel
                         selectedIcon = if (keeps) it.selectedIcon else loaded.pet.icon,
                         starredNames = loaded.starredNames,
                         medications = rows(),
-                        isReadOnly = it.isReadOnly || loaded.pet.starredAt != null,
+                        isReadOnly = it.isReadOnly || loaded.pet.isStarred,
                         isLeader = loaded.isLeader,
                         canDelete = loaded.canDelete,
                     )

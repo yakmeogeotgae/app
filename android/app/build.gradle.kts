@@ -54,6 +54,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
 
+        // 백엔드 주소(#44, 경로 `/v1`은 빼고 적는다). 임시 값이면 디버그는 목 API를 쓴다.
+        buildConfigField("String", "API_BASE_URL", "\"${yakProperty("yak.apiBaseUrl")}\"")
         // 약관 `보기`의 주소(A1-Terms). 값은 gradle.properties의 yak.* 이고, 임시 값이면 화면이 열지 않는다(spec #19).
         buildConfigField("String", "TERMS_URL", "\"${yakProperty("yak.termsUrl")}\"")
         buildConfigField("String", "PRIVACY_URL", "\"${yakProperty("yak.privacyUrl")}\"")
@@ -100,7 +102,7 @@ fun yakProperty(name: String): String = providers.gradleProperty(name).getOrElse
 
 /**
  * 릴리스 꾸러미를 만들기 전에 임시 값(`PLACEHOLDER_`)이 남았는지 본다(docs/credentials.md).
- * 목 API를 쓰는 동안 `yak.apiBaseUrl`이 임시 값이라 릴리스 꾸러미는 만들어지지 않는다(#44에서 실제 값을 넣는다).
+ * `yak.apiBaseUrl`은 https 주소여야 한다. 앱은 HTTPS만 쓴다(ADR-0010).
  * `:app:compileReleaseKotlin`(scripts/check.sh)은 이 작업에 기대지 않는다.
  */
 val verifyReleaseConfig by tasks.registering {
@@ -113,10 +115,14 @@ val verifyReleaseConfig by tasks.registering {
             ("apple.serviceId" to providers.provider { appleServiceId }) +
             ("apple.redirectUrl" to providers.provider { appleRedirectUrl }) +
             ("app/google-services.json" to providers.provider { if (hasGoogleServices) "있음" else "" })
+    val apiBaseUrl = providers.gradleProperty("yak.apiBaseUrl").orElse("")
     doLast {
         val placeholders = values.filter { (_, value) -> value.get().isBlank() || value.get().startsWith("PLACEHOLDER_") }.keys
         if (placeholders.isNotEmpty()) {
             throw GradleException("릴리스 설정에 임시 값이 남아 있어요: ${placeholders.joinToString()}. docs/credentials.md를 보세요.")
+        }
+        if (!apiBaseUrl.get().startsWith("https://")) {
+            throw GradleException("yak.apiBaseUrl은 https 주소여야 해요.")
         }
     }
 }

@@ -111,7 +111,7 @@ class PetRepository(
                             medicationById[prescription.medicationId]?.let { PetMedication(it, prescription) }
                         },
                     canDelete = own.none { it.hasRecords == true },
-                    starredNames = petList.filter { it.starredAt != null && it.id != petId }.map { it.name },
+                    starredNames = petList.filter { it.isStarred && it.id != petId }.map { it.name },
                 )
             }
         }
@@ -125,7 +125,7 @@ class PetRepository(
                 val pets = async { api.pets(familyId) }
                 val myId = me.await().id
                 StarredPets(
-                    pets = pets.await().filter { it.starredAt != null },
+                    pets = pets.await().filter { it.isStarred },
                     isLeader = members.await().any { it.id == myId && it.leader },
                 )
             }

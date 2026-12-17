@@ -26,7 +26,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /**
- * 서버의 API. 구현은 [MockApiClient]이고, 실제 연결 단계에서 `LiveApiClient`를 더한다.
+ * 서버의 API. 구현은 `LiveApiClient`와 [MockApiClient]다.
  * 실패하면 [ApiError]를 던진다.
  */
 interface ApiClient {

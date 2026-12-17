@@ -463,18 +463,20 @@ private struct EditActions: View {
     }
 }
 
-#Preview("화이트") {
-    PrescriptionScreen(viewModel: PrescriptionFormViewModel(
-        mode: .add(medicationId: MockData.ID.joint),
-        list: .preview
-    ))
-    .preferredColorScheme(.light)
-}
+#if DEBUG
+    #Preview("화이트") {
+        PrescriptionScreen(viewModel: PrescriptionFormViewModel(
+            mode: .add(medicationId: MockData.ID.joint),
+            list: .preview
+        ))
+        .preferredColorScheme(.light)
+    }
 
-#Preview("다크") {
-    PrescriptionScreen(viewModel: PrescriptionFormViewModel(
-        mode: .add(medicationId: MockData.ID.joint),
-        list: .preview
-    ))
-    .preferredColorScheme(.dark)
-}
+    #Preview("다크") {
+        PrescriptionScreen(viewModel: PrescriptionFormViewModel(
+            mode: .add(medicationId: MockData.ID.joint),
+            list: .preview
+        ))
+        .preferredColorScheme(.dark)
+    }
+#endif

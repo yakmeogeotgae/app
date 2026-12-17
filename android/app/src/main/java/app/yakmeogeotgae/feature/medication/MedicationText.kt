@@ -82,11 +82,14 @@ class MedicationText
         fun period(
             prescription: Prescription,
             isActive: Boolean,
+            today: LocalDate,
         ): String {
             val start = monthDay(prescription.startDate)
             if (!isActive) {
                 // 자동 종료의 `endedAt`은 끝나는 날의 다음 날 0시라(RX-13) 더 이른 날짜를 보인다.
-                val end = listOfNotNull(prescription.endedAt?.let(FamilyCalendar::date), prescription.endDate).minOrNull()
+                // 서버는 끝낸 시각을 주지 않는다. 그때 앞날의 끝나는 날은 끝난 날이 아니라 보이지 않는다(#44)
+                val planned = prescription.endDate?.takeUnless { prescription.endedAt == null && it >= today }
+                val end = listOfNotNull(prescription.endedAt?.let(FamilyCalendar::date), planned).minOrNull()
                 return if (end == null) start else "$start ~ ${monthDay(end)}"
             }
             val end = prescription.endDate?.let { string(R.string.med_until, monthDay(it)) } ?: string(R.string.med_no_end)

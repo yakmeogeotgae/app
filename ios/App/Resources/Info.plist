@@ -52,6 +52,8 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>YakAPIBaseURL</key>
+	<string>$(API_BASE_URL)</string>
 	<key>YakAppGroupID</key>
 	<string>$(YAK_APP_GROUP_ID)</string>
 	<key>YakAppleTeamID</key>
