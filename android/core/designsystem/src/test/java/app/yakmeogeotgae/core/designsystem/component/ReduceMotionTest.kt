@@ -28,6 +28,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.rememberReduceMotion
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -102,29 +103,38 @@ class ReduceMotionTest {
         assertEquals(1, boundsWhileAppearing(AppEntrance::dialog).size)
     }
 
+    @Test
+    fun `AppEntrance의 다이얼로그는 커지며 나타난다 (#135)`() {
+        setReduceMotion(false)
+
+        assertTrue(boundsWhileAppearing(AppEntrance::dialog).size > 1)
+    }
+
     /** 시트를 닫히지 않을 만큼 끌었다 놓은 뒤의 자리들 */
-    private fun sheetBoundsAfterShortDrag(): Set<DpRect> {
+    private fun sheetBoundsAfterShortDrag(): Pair<DpRect, Set<DpRect>> {
         compose.setContent {
             YakTheme(darkTheme = false) {
                 AppSheet(isPresented = true, onDismiss = {}) { Box(Modifier.fillMaxWidth().height(400.dp)) }
             }
         }
         compose.waitForIdle()
+        val rest = compose.onNodeWithTag("AppSheet").getBoundsInRoot()
         compose.onNodeWithTag("AppSheet").performTouchInput {
             down(center)
             repeat(5) { moveBy(Offset(0f, 12f), delayMillis = 100) }
         }
         compose.waitForIdle()
+        assertNotEquals(rest, compose.onNodeWithTag("AppSheet").getBoundsInRoot())
         compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("AppSheet").performTouchInput { up() }
-        return boundsOverFrames("AppSheet")
+        return rest to boundsOverFrames("AppSheet")
     }
 
     @Test
     fun `AppSheet를 조금 끌었다 놓으면 스프링으로 돌아간다 (#135)`() {
         setReduceMotion(false)
 
-        val bounds = sheetBoundsAfterShortDrag()
+        val (_, bounds) = sheetBoundsAfterShortDrag()
 
         assertTrue("bounds=$bounds", bounds.size > 2)
     }
@@ -133,9 +143,9 @@ class ReduceMotionTest {
     fun `동작 줄이기면 AppSheet는 끌었다 놓은 자리에서 바로 돌아간다 (#135)`() {
         setReduceMotion(true)
 
-        val bounds = sheetBoundsAfterShortDrag()
+        val (rest, bounds) = sheetBoundsAfterShortDrag()
 
-        assertEquals("bounds=$bounds", 1, bounds.size)
+        assertEquals(setOf(rest), bounds)
     }
 
     private fun mascotsAfterTrigger(): Int {
