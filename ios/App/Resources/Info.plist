@@ -18,10 +18,24 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>1.0</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>kakao$(KAKAO_NATIVE_APP_KEY)</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>kakaokompassauth</string>
+		<string>kakaolink</string>
+	</array>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Pretendard-Medium.otf</string>
@@ -40,6 +54,8 @@
 	</array>
 	<key>YakAppGroupID</key>
 	<string>$(YAK_APP_GROUP_ID)</string>
+	<key>YakKakaoAppKey</key>
+	<string>$(KAKAO_NATIVE_APP_KEY)</string>
 	<key>YakKeychainAccessGroup</key>
 	<string>$(YAK_KEYCHAIN_ACCESS_GROUP)</string>
 	<key>YakPrivacyURL</key>

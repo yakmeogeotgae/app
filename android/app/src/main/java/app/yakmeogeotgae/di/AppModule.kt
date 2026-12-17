@@ -1,6 +1,7 @@
 package app.yakmeogeotgae.di
 
 import android.content.Context
+import android.os.Build
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -23,13 +24,18 @@ import app.yakmeogeotgae.core.data.pet.PetRepository
 import app.yakmeogeotgae.core.data.today.TodayRepository
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import app.yakmeogeotgae.platform.AesGcmTokenCipher
+import app.yakmeogeotgae.platform.CurrentActivity
 import app.yakmeogeotgae.platform.DataStoreLastFamilyStore
 import app.yakmeogeotgae.platform.DataStoreLoginProviderStore
 import app.yakmeogeotgae.platform.InviteSender
+import app.yakmeogeotgae.platform.KakaoAppKey
 import app.yakmeogeotgae.platform.KeystoreKeys
 import app.yakmeogeotgae.platform.KeystoreTokenStore
 import app.yakmeogeotgae.platform.LegalLinks
+import app.yakmeogeotgae.platform.LiveKakaoGateway
 import app.yakmeogeotgae.platform.SystemInviteSender
+import app.yakmeogeotgae.platform.inviteSenderFor
+import app.yakmeogeotgae.platform.usesKakaoSdk
 import dagger.Lazy
 import dagger.Module
 import dagger.Provides
@@ -61,7 +67,7 @@ annotation class AppVersion
 
 /**
  * 앱이 쓰는 의존성(ADR-0009 Hilt). API와 소셜 로그인은 빌드마다 다르다. 디버그는 `src/debug`의 `MockApiModule`이 목을 준다.
- * 실제 연결은 #41, #42, #44의 Android 짝에서 `src/release`(또는 여기)에 더한다. 그 전까지 릴리스 꾸러미는 만들어지지 않는다.
+ * 남은 연결(Apple #42, API #44)은 `src/release`(또는 여기)에 더한다. 그 전까지 릴리스 꾸러미는 만들어지지 않는다.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -160,7 +166,15 @@ object AppModule {
     @Provides
     fun inviteSender(
         @ApplicationContext context: Context,
-    ): InviteSender = SystemInviteSender(context)
+        activities: CurrentActivity,
+        launch: LaunchOptionsStore,
+    ): InviteSender =
+        inviteSenderFor(
+            usesKakaoSdk(KakaoAppKey.current, launch.options, Build.FINGERPRINT),
+            context,
+            LiveKakaoGateway(context, activities),
+            SystemInviteSender(context),
+        )
 
     @Provides
     @AppVersion

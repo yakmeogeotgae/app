@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -5,6 +7,19 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
+
+/**
+ * 카카오 네이티브 앱 키. Git 밖의 secrets.properties의 `kakao.nativeAppKey`, 없으면 환경 변수 `KAKAO_NATIVE_APP_KEY`(CI)다
+ * (docs/credentials.md). 둘 다 없으면 임시 값이다.
+ */
+val kakaoAppKey: String =
+    Properties()
+        .apply {
+            val file = rootProject.file("secrets.properties")
+            if (file.exists()) file.inputStream().use { load(it) }
+        }.getProperty("kakao.nativeAppKey")
+        ?: providers.environmentVariable("KAKAO_NATIVE_APP_KEY").orNull?.takeIf { it.isNotBlank() }
+        ?: "PLACEHOLDER_KAKAO_NATIVE_APP_KEY"
 
 android {
     namespace = "app.yakmeogeotgae"
@@ -24,6 +39,9 @@ android {
         buildConfigField("String", "PRIVACY_URL", "\"${yakProperty("yak.privacyUrl")}\"")
         // 강제 업데이트의 `업데이트하기`가 여는 주소(Z6d). 임시 값이면 열지 않는다(spec #39).
         buildConfigField("String", "STORE_URL", "\"${yakProperty("yak.storeUrl")}\"")
+        // 카카오 로그인과 카카오톡 공유(#41). 임시 값이면 디버그는 목 로그인을 쓴다.
+        buildConfigField("String", "KAKAO_NATIVE_APP_KEY", "\"$kakaoAppKey\"")
+        manifestPlaceholders["kakaoAppKey"] = kakaoAppKey
     }
 
     buildTypes {
@@ -66,7 +84,9 @@ val verifyReleaseConfig by tasks.registering {
     group = "verification"
     description = "릴리스 설정에 임시 값(PLACEHOLDER_)이 없는지 확인한다"
     val names = listOf("yak.apiBaseUrl", "yak.termsUrl", "yak.privacyUrl", "yak.storeUrl")
-    val values = names.associateWith { providers.gradleProperty(it).orElse("") }
+    val values =
+        names.associateWith { providers.gradleProperty(it).orElse("") } +
+            ("kakao.nativeAppKey" to providers.provider { kakaoAppKey })
     doLast {
         val placeholders = values.filter { (_, value) -> value.get().isBlank() || value.get().startsWith("PLACEHOLDER_") }.keys
         if (placeholders.isNotEmpty()) {
@@ -92,6 +112,8 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.hilt.android)
+    implementation(libs.kakao.user)
+    implementation(libs.kakao.share)
     ksp(libs.hilt.compiler)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)

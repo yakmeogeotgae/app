@@ -13,7 +13,7 @@ sealed class SocialLoginError : Exception(null, null, false, false) {
 
 /**
  * 카카오·Apple SDK의 로그인. 성공하면 서버에 넘길 소셜 토큰을 준다. 실패하면 [SocialLoginError]를 던진다.
- * 실제 구현은 #41(카카오), #42(Apple)의 Android 짝에서 이 인터페이스 뒤에 더한다.
+ * 카카오는 [KakaoSocialLoginClient]다. Apple은 #42에서 이 인터페이스 뒤에 더한다.
  */
 interface SocialLoginClient {
     suspend fun signIn(provider: SocialProvider): String

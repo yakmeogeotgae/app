@@ -131,6 +131,7 @@ extension FamilyTabSession {
         flow: AppFlow
     ) -> FamilyViewModel {
         let clock = dependencies.clock
+        let invite = InviteShare(kakao: dependencies.kakao, systemSheet: Self.share)
         let viewModel = FamilyViewModel(
             familyId: family.id,
             familyName: family.name,
@@ -141,7 +142,10 @@ extension FamilyTabSession {
                 try await Task.sleep(for: .seconds(seconds))
             },
             copy: { UIPasteboard.general.string = $0 },
-            share: Self.share,
+            share: { text in
+                // lint: task-ok 공유 창을 여는 일은 화면이 바뀌어도 끝나야 한다
+                Task { await invite.send(text) }
+            },
             onDeleted: flow.scoped { [weak flow] in flow?.leaveFamily(family.id) }
         )
         switch (dependencies.launch.screen, dependencies.launch.dialog) {
@@ -164,7 +168,7 @@ extension FamilyTabSession {
         return viewModel
     }
 
-    /// 시스템 공유 시트를 연다. 카카오 SDK(#41) 전의 `카카오톡으로 보내기`다(spec #33 "AI가 정한 것").
+    /// 시스템 공유 시트를 연다. `카카오톡으로 보내기`가 카카오톡을 쓰지 못할 때다(`InviteShare`).
     private static func share(_ text: String) {
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         guard var top = scene?.keyWindow?.rootViewController else { return }

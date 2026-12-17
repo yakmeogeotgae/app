@@ -1,1 +1,6 @@
-# 아직 규칙 없음. 리플렉션을 쓰는 라이브러리를 더할 때 규칙을 적는다.
+# Kakao SDK(#41)가 리플렉션으로 읽는 모델. 카카오 SDK의 안내를 따른다.
+-keep class com.kakao.sdk.**.model.* { <fields>; }
+-keep class * extends com.google.gson.TypeAdapter
+-dontwarn org.bouncycastle.jsse.**
+-dontwarn org.conscrypt.*
+-dontwarn org.openjsse.**

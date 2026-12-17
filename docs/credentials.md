@@ -9,7 +9,7 @@
 
 | 이름 | 쓰는 곳 | 발급하는 곳 | 넣는 곳 | 비용 | 상태 |
 |---|---|---|---|---|---|
-| 카카오 네이티브 앱 키 | 두 앱의 카카오 로그인 | Kakao Developers 앱 설정 | iOS `ios/Config/Secrets.xcconfig`, Android `android/secrets.properties` (둘 다 Git 밖), CI는 Secrets `KAKAO_NATIVE_APP_KEY` | 무료 | 아직 없음 |
+| 카카오 네이티브 앱 키 | 두 앱의 카카오 로그인 | Kakao Developers 앱 설정 | iOS `ios/Config/Secrets.xcconfig` `KAKAO_NATIVE_APP_KEY`, Android `android/secrets.properties` `kakao.nativeAppKey` (둘 다 Git 밖), CI는 Secrets `KAKAO_NATIVE_APP_KEY`. Kakao Developers에 iOS 번들 ID와 Android 패키지 이름·키 해시를 등록하고 카카오 로그인을 켠다. 임시 값이면 Debug는 목 로그인을 쓰고 Release는 실패한다 | 무료 | 아직 없음 |
 | Apple Developer Team ID | iOS 서명, Sign in with Apple, App Group, Keychain 접근 그룹 | Apple Developer Program (연 99달러) | `ios/Config/Secrets.xcconfig` `DEVELOPMENT_TEAM` | 유료 | 아직 없음 |
 | Sign in with Apple Services ID | Android의 Apple 웹 로그인 | Apple Developer | 백엔드 설정, Android `secrets.properties` | Apple Developer에 포함 | 아직 없음 |
 | Firebase iOS 설정 (`GoogleService-Info.plist`) | iOS 푸시 | Firebase 콘솔 | `ios/App/Resources/` (Git 밖) | 무료 | 아직 없음 |

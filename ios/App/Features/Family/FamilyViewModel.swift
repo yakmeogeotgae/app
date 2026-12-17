@@ -142,7 +142,7 @@ final class FamilyViewModel {
 
     /// - Parameters:
     ///   - waitUntil: 초대 코드의 남은 시간 글자가 바뀌는 시각까지 기다린다. 테스트는 시계를 옮긴다.
-    ///   - copy: 클립보드에 넣는다. `share`: 시스템 공유 시트를 연다(spec #33 "AI가 정한 것").
+    ///   - copy: 클립보드에 넣는다. `share`: 카카오톡 공유나 시스템 공유 시트를 연다(`InviteShare`).
     init(
         familyId: String,
         familyName: String,
@@ -261,7 +261,7 @@ final class FamilyViewModel {
         toast = FamilyToast(message: String(localized: "family_tab_invite_copied"), retry: false)
     }
 
-    /// 카카오 SDK가 붙기 전에는 시스템 공유 시트로 보낸다(AC-8).
+    /// 카카오톡 공유나 시스템 공유 시트로 보낸다(#41 AC-8, AC-9).
     func shareCode() {
         guard case let .code(code, _, _) = invite,
               let me = overview?.members.first(where: { $0.id == overview?.meId })?.nickname
