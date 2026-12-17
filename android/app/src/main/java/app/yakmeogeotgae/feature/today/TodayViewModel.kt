@@ -3,6 +3,7 @@ package app.yakmeogeotgae.feature.today
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.yakmeogeotgae.LatestLoad
 import app.yakmeogeotgae.core.data.api.ApiConflict
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.data.today.TodayRepository
@@ -259,7 +260,7 @@ class TodayViewModel
             val gives = mutableMapOf<String, Job>()
             val undoing = mutableSetOf<String>()
             var recentJob: Job? = null
-            var loadToken = 0
+            val loads = LatestLoad()
             var openSheet: Pair<DoseSheetContent.Kind, String>? = null
 
             /** 취소 확인을 받는 복용. 확인하는 사이에 날짜가 바뀌어 목록에서 빠질 수 있다 */
@@ -402,12 +403,16 @@ class TodayViewModel
 
         /** 서버 값으로 다시 그린다. 실패하면 처음이면 오류 화면, 아니면 보던 목록을 둔다(AC-27). */
         @Suppress("SwallowedException")
-        private suspend fun load(current: Session): Boolean {
-            val token = ++current.loadToken
+        private suspend fun load(current: Session): Boolean = current.loads.run { load(current, it) }
+
+        private suspend fun load(
+            current: Session,
+            isLatest: () -> Boolean,
+        ): Boolean {
             val startOrder = current.saveOrder
             try {
                 var loaded = repository.load(current.family, clock.instant())
-                if (token != current.loadToken) return false
+                if (!isLatest()) return false
                 // 불러오는 사이에 받은 기록 결과는 읽은 값보다 새것이다. 그 전의 결과는 읽은 값에 들어 있다(리뷰 #21).
                 current.saved.values
                     .filter { it.second > startOrder }
@@ -416,7 +421,7 @@ class TodayViewModel
                 current.snapshot = loaded
                 current.phase = TodayPhase.LOADED
             } catch (error: AppError) {
-                if (token != current.loadToken) return false
+                if (!isLatest()) return false
                 // 만료가 아닌 실패면 누른 푸시를 버린다. 남기면 나중의 새로고침에서 메뉴가 갑자기 뜬다.
                 if (error != AppError.Unauthorized) current.pendingPush = null
                 // 다시 불러오기가 실패하면 보던 목록을 다시 그리지 않고 그대로 둔다(AC-27).

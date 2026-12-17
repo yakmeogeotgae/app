@@ -2,14 +2,6 @@ import Foundation
 import Observation
 import YakCore
 
-/// 화면을 불러오는 상태.
-enum LoadState: Equatable {
-    case loading
-    case loaded
-    /// 전체 화면 오류(spec #33 AC-23)
-    case failed
-}
-
 /// 가족 탭 위의 초대 칸(App-5-Family, App-5-FamilyNew, App-5-FamilyMember).
 enum InviteCardState: Equatable {
     /// 가족장이 아님. 배너 `초대 코드는 가족장 {닉네임}이 만들고 보내 줘요.`(FAM-9)
@@ -127,8 +119,8 @@ final class FamilyViewModel {
     /// 디버그 시작 화면(`-YakScreen memberMenu`, `-YakDialog`)이 첫 불러오기 뒤에 열 것
     @ObservationIgnored var launchAction: FamilyLaunchAction?
     @ObservationIgnored private var lastAction: Action?
-    /// 마지막으로 시작한 불러오기의 번호. 늦게 온 옛 응답을 버린다
-    @ObservationIgnored private var loadSequence = 0
+    /// 늦게 온 옛 응답을 버린다
+    @ObservationIgnored private let loads = LatestLoad()
     @ObservationIgnored private(set) var actionTask: Task<Void, Never>?
     @ObservationIgnored private(set) var countdownTask: Task<Void, Never>?
     /// 화면이 사라져도 멈추지 않는다. 서버에서 지워진 가족을 앱이 계속 보여 주지 않게 한다
@@ -208,23 +200,25 @@ final class FamilyViewModel {
     /// 가족 탭을 불러온다. 이미 보이는 내용이 있으면 불러오는 동안 그대로 둔다(AC-24).
     @discardableResult
     func load() async -> Bool {
+        await loads.run { await self.load(isLatest: $0) }
+    }
+
+    private func load(isLatest: @MainActor () -> Bool) async -> Bool {
         if overview == nil {
             loadState = .loading
         }
-        loadSequence += 1
-        let sequence = loadSequence
         do {
             let loaded = try await family.overview(familyId: familyId, today: LocalDate(clock.now))
             // 화면이 사라진 뒤 끝난 불러오기는 버린다. 카운트다운을 다시 켜지 않는다.
             // 뒤에 시작한 불러오기가 있으면 그 결과를 쓴다.
-            guard !Task.isCancelled, sequence == loadSequence else { return false }
+            guard !Task.isCancelled, isLatest() else { return false }
             overview = loaded
             loadState = .loaded
             showInvite(loaded.invite)
             performLaunchAction()
             return true
         } catch {
-            guard !Task.isCancelled, sequence == loadSequence else { return false }
+            guard !Task.isCancelled, isLatest() else { return false }
             if overview == nil {
                 loadState = .failed
             }

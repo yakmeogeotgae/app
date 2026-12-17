@@ -34,6 +34,7 @@ final class SettingsUITests: XCTestCase {
         card.tap()
 
         XCTAssertTrue(screen("MyProfileScreen").waitForExistence(timeout: 5), "[AC-7]")
+        XCTAssertFalse(app.buttons["저장"].isEnabled, "바꾼 값이 없으면 꺼져 있다 [AC-10]")
         app.buttons["ProfileIcon-star"].tap()
         let field = app.textFields["MyProfileNickname"]
         field.tap()

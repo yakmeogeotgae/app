@@ -89,7 +89,7 @@ public struct AppTopBar: View {
                     Button(action: onAction) {
                         Text(actionTitle)
                             .appFont(AppFont.buttonInline)
-                            .foregroundStyle(isActionEnabled ? actionStyle.color : AppColor.hint)
+                            .foregroundStyle(isActionEnabled || actionStyle == .sub ? actionStyle.color : AppColor.hint)
                             // 글자 끝을 화면 여백 20에 맞춘다(바의 안쪽 8 + 12). 시안 B3
                             .padding(.horizontal, Space.s12)
                             .frame(minWidth: Size.touch, minHeight: Size.touch)

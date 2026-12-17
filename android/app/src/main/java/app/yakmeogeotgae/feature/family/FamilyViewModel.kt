@@ -3,6 +3,7 @@ package app.yakmeogeotgae.feature.family
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.yakmeogeotgae.LatestLoad
 import app.yakmeogeotgae.LoadState
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.data.family.FamilyOverview
@@ -279,8 +280,8 @@ class FamilyViewModel
         private var overview: FamilyOverview? = null
         private var loadJob: Job? = null
 
-        /** 마지막으로 시작한 불러오기의 번호. 늦게 온 옛 응답을 버린다 */
-        private var loadSequence = 0
+        /** 늦게 온 옛 응답을 버린다 */
+        private val loads = LatestLoad()
         private var pullJob: Job? = null
         private var countdownJob: Job? = null
         private var lastAction: LastAction? = null
@@ -348,20 +349,20 @@ class FamilyViewModel
                 }
         }
 
-        private suspend fun reload(): Boolean {
-            loadSequence += 1
-            val sequence = loadSequence
+        private suspend fun reload(): Boolean = loads.run { reload(it) }
+
+        private suspend fun reload(isLatest: () -> Boolean): Boolean {
             try {
                 val loaded = repository.overview(family.id, FamilyCalendar.date(clock.instant()))
                 // 뒤에 시작한 불러오기가 있으면 그 결과를 쓴다.
-                if (sequence != loadSequence) return false
+                if (!isLatest()) return false
                 show(loaded)
                 _state.update { it.copy(loadState = LoadState.LOADED) }
                 showInvite(loaded.invite)
                 performLaunchAction()
                 return true
             } catch (e: AppError) {
-                if (sequence != loadSequence) return false
+                if (!isLatest()) return false
                 if (overview == null) _state.update { it.copy(loadState = LoadState.FAILED) }
                 return false
             }

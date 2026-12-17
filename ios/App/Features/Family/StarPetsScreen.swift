@@ -125,9 +125,9 @@ private struct StarPetCard: View {
                 )
                 HStack(spacing: Space.s10) {
                     // 지난 기록 화면은 #97에서 만든다. 그 전에는 누를 것이 없다.
-                    AppButton(String(localized: "star_pets_history"), kind: .secondary) {}
+                    AppButton(String(localized: "star_pets_history"), kind: .secondary, size: .small) {}
                     if isLeader {
-                        AppButton(String(localized: "star_pets_restore"), kind: .ghost, action: onRestore)
+                        AppButton(String(localized: "star_pets_restore"), kind: .ghost, size: .small, action: onRestore)
                             .disabled(isBusy)
                     }
                 }

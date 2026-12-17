@@ -25,7 +25,7 @@ final class HistoryViewModel {
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
     @ObservationIgnored private var selection: HistoryContent.Selection
     @ObservationIgnored private var loaded: (selection: HistoryContent.Selection, snapshot: HistorySnapshot)?
-    @ObservationIgnored private var loadToken = 0
+    @ObservationIgnored private let loads = LatestLoad()
     /// 다른 날이나 달을 고르기 전에는 선택이 오늘을 따라간다. 뷰모델은 탭을 열기 전에 만들어진다(AC-1)
     @ObservationIgnored private var followsToday = true
     /// 고른 것을 바꿔 시작한 불러오기. 다시 바꾸면 앞의 것을 취소한다
@@ -61,16 +61,18 @@ final class HistoryViewModel {
 
     @discardableResult
     func load() async -> Bool {
+        await loads.run { await self.load(isLatest: $0) }
+    }
+
+    private func load(isLatest: @MainActor () -> Bool) async -> Bool {
         followToday()
-        loadToken += 1
-        let token = loadToken
         let target = selection
         let today = LocalDate(clock.now)
         do {
             let snapshot = try await repository.load(
                 family: family, month: target.month, date: target.date, petId: target.petId, today: today
             )
-            guard token == loadToken else { return false }
+            guard isLatest() else { return false }
             // 고른 반려동물이 별이 됐으면 `전체`로 돌아간다(PET-10).
             if let petId = target.petId, !snapshot.day.pets.contains(where: { $0.id == petId && !$0.isStarred }) {
                 return await selectAllAfterLoss()
@@ -83,7 +85,7 @@ final class HistoryViewModel {
             rebuild()
             return true
         } catch {
-            guard token == loadToken, !Task.isCancelled else { return false }
+            guard isLatest(), !Task.isCancelled else { return false }
             // 고른 반려동물이 지워졌다(백엔드 spec 168 AC-14)
             if error == .notFound, target.petId != nil {
                 return await selectAllAfterLoss()
