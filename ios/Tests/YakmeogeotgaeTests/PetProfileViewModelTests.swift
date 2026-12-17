@@ -334,6 +334,42 @@ struct PetProfileViewModelTests {
         #expect(viewModel.medicationRows.compactMap(\.medicationId) == before.filter { $0 != ID.earDrop })
     }
 
+    @Test("연 채로 자정이 여러 번 지나면 뒤에 끝난 처방도 뺀다 [#137]")
+    func reloadsAtEveryMidnight() async throws {
+        let lastDay = MockData.designTime.addingTimeInterval(6 * 86400)
+        let clock = MovingClock(lastDay)
+        let mock = api()
+        let medication = try await mock.createMedication(familyId: family.id, name: "감기약", unit: .tablet, memo: nil)
+        _ = try await mock.createPrescription(
+            petId: ID.bori,
+            medicationId: medication.id,
+            draft: PrescriptionDraft(
+                repeat: .daily,
+                times: [DoseTime(time: LocalTime(hour: 23, minute: 0), amount: 1)],
+                startDate: LocalDate(MockData.designTime),
+                endDate: LocalDate(lastDay).adding(days: 1)
+            )
+        )
+        let viewModel = PetProfileViewModel(
+            family: family,
+            petId: ID.bori,
+            readOnly: false,
+            pets: PetRepository(api: mock),
+            clock: clock,
+            errorDelay: {},
+            sleep: { clock.set(clock.now.addingTimeInterval($0)) },
+            onExit: { _ in }
+        )
+
+        await viewModel.load()
+        viewModel.expandMedications()
+        await viewModel.midnightTask?.value
+        #expect(viewModel.medicationRows.compactMap(\.medicationId).contains(medication.id))
+        await viewModel.midnightTask?.value
+
+        #expect(!viewModel.medicationRows.compactMap(\.medicationId).contains(medication.id))
+    }
+
     @Test("화면을 떠나면 자정 기다림을 멈춘다 [#68]")
     func cancelsMidnightWatch() async {
         let viewModel = PetProfileViewModel(
@@ -352,7 +388,7 @@ struct PetProfileViewModelTests {
         #expect(viewModel.midnightTask?.isCancelled == true)
     }
 
-    @Test("오늘 끝나는 처방이 없으면 자정을 기다리지 않는다 [#68]")
+    @Test("종료일이 남은 처방이 없으면 자정을 기다리지 않는다 [#68, #137]")
     func noMidnightWatch() async {
         let viewModel = viewModel(api: api())
 

@@ -204,12 +204,13 @@ final class PetProfileViewModel {
         midnightTask?.cancel()
     }
 
-    /// 오늘 끝나는 처방이 있으면 다음 0시(가족 시간대)에 다시 읽는다. 그래야 `먹는 약`에서 빠진다.
+    /// 종료일이 남은 처방이 있으면 다음 0시(가족 시간대)에 다시 읽는다. 그래야 끝난 처방이 `먹는 약`에서 빠진다.
     private func watchMidnight(_ loaded: PetProfile) {
         midnightTask?.cancel()
         let now = clock.now
         let today = LocalDate(now)
-        guard loaded.medications.contains(where: { $0.prescription.endDate == today }) else { return }
+        guard loaded.medications.contains(where: { $0.prescription.endDate.map { $0 >= today } ?? false })
+        else { return }
         let seconds = today.adding(days: 1).startOfDay.timeIntervalSince(now)
         midnightTask = Task { [weak self, sleep] in
             do {
@@ -218,8 +219,13 @@ final class PetProfileViewModel {
                 return // 화면을 떠났거나 다시 불러와 취소됨
             }
             guard !Task.isCancelled else { return }
-            await self?.reload(watchesMidnight: false)
+            await self?.reloadAfterMidnight(watched: today)
         }
+    }
+
+    private func reloadAfterMidnight(watched: LocalDate) async {
+        // 날짜가 넘어갔을 때만 다음 0시를 다시 기다린다. 일찍 깨면 되풀이하지 않는다
+        await reload(watchesMidnight: LocalDate(clock.now) > watched)
     }
 
     // MARK: - 저장

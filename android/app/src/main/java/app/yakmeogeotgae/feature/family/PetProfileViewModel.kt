@@ -298,17 +298,18 @@ class PetProfileViewModel
             }
         }
 
-        /** 오늘 끝나는 처방이 있으면 다음 0시(가족 시간대)에 다시 읽는다. 그래야 `먹는 약`에서 빠진다. */
+        /** 종료일이 남은 처방이 있으면 다음 0시(가족 시간대)에 다시 읽는다. 그래야 끝난 처방이 `먹는 약`에서 빠진다. */
         private fun watchMidnight(loaded: PetProfile) {
             midnightJob?.cancel()
             val now = clock.instant()
             val today = FamilyCalendar.date(now)
-            if (loaded.medications.none { it.prescription.endDate == today }) return
+            if (loaded.medications.none { medication -> medication.prescription.endDate?.let { it >= today } == true }) return
             val midnight = FamilyCalendar.instant(today.plusDays(1), LocalTime.MIDNIGHT)
             midnightJob =
                 viewModelScope.launch {
                     delay(Duration.between(now, midnight).toMillis())
-                    reload(watchesMidnight = false)
+                    // 날짜가 넘어갔을 때만 다음 0시를 다시 기다린다. 일찍 깨면 되풀이하지 않는다
+                    reload(watchesMidnight = FamilyCalendar.date(clock.instant()) > today)
                 }
         }
 
