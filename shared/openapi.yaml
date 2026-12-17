@@ -1,0 +1,268 @@
+openapi: 3.0.3
+info:
+  title: 약먹었개 API
+  description: |
+    백엔드 `yakmeogeotgae/backend` develop(b220352)의 컨트롤러를 옮긴 계약이다(docs/spec/44-real-api.md).
+    모든 응답은 `{ "result": "SUCCESS" | "ERROR", "data": ..., "error": { "status", "code", "message", "data" } }`다.
+    아래의 `responses`는 `data`의 모양이다. null인 속성은 응답에서 빠진다.
+    시각은 한국 시간의 `yyyy-MM-dd'T'HH:mm:ss`이고 시간대 표시가 없다. 날짜는 `yyyy-MM-dd`, 복용 시각은 `HH:mm`이다.
+    `ErrorCode`는 이름으로 분기한다.
+  version: "1"
+servers:
+  - url: /v1
+security:
+  - bearer: []
+paths:
+  /auth/login:
+    post:
+      security: []
+      requestBody: { content: { application/json: { schema: { type: object, required: [provider, providerToken], properties: { provider: { $ref: "#/components/schemas/SocialProvider" }, providerToken: { type: string } } } } } }
+      responses: { "200": { $ref: "#/components/responses/Tokens" }, "404": { description: MEMBER_NOT_SIGNED_UP }, "503": { description: AUTH_PROVIDER_UNAVAILABLE } }
+  /auth/reissue:
+    post:
+      security: []
+      requestBody: { $ref: "#/components/requestBodies/RefreshToken" }
+      responses: { "200": { $ref: "#/components/responses/Tokens" }, "401": { description: DEFAULT_UNAUTHENTICATED } }
+  /auth/logout:
+    post:
+      security: []
+      requestBody: { $ref: "#/components/requestBodies/RefreshToken" }
+      responses: { "200": { description: data 없음 } }
+  /device-token:
+    put:
+      security: []
+      requestBody: { content: { application/json: { schema: { type: object, required: [refreshToken, deviceToken], properties: { refreshToken: { type: string }, deviceToken: { type: string } } } } } }
+      responses: { "200": { description: data 없음 } }
+  /members:
+    post:
+      security: []
+      requestBody: { content: { application/json: { schema: { type: object, required: [provider, providerToken, nickname, profileIcon, termsAgreed, privacyAgreed, ageConfirmed], properties: { provider: { $ref: "#/components/schemas/SocialProvider" }, providerToken: { type: string }, nickname: { type: string }, profileIcon: { $ref: "#/components/schemas/Icon" }, termsAgreed: { type: boolean }, privacyAgreed: { type: boolean }, ageConfirmed: { type: boolean } } } } } }
+      responses: { "201": { description: SignUp, content: { application/json: { schema: { type: object, properties: { accessToken: { type: string }, refreshToken: { type: string }, member: { $ref: "#/components/schemas/Member" } } } } } }, "409": { description: MEMBER_ALREADY_SIGNED_UP } }
+  /members/me:
+    get:
+      responses: { "200": { $ref: "#/components/responses/Member" } }
+    patch:
+      requestBody: { content: { application/json: { schema: { type: object, required: [nickname, profileIcon], properties: { nickname: { type: string }, profileIcon: { $ref: "#/components/schemas/Icon" } } } } } }
+      responses: { "200": { $ref: "#/components/responses/Member" } }
+    delete:
+      requestBody: { required: false, content: { application/json: { schema: { type: object, properties: { authorizationCode: { type: string }, identityToken: { type: string }, nextLeaders: { type: array, items: { type: object, required: [familyId, memberId], properties: { familyId: { type: integer }, memberId: { type: integer } } } } } } } } }
+      responses: { "200": { description: data 없음 }, "409": { description: FAMILY_NEXT_LEADER_REQUIRED } }
+  /families:
+    get:
+      responses: { "200": { description: Family 배열, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Family" } } } } } }
+    post:
+      requestBody: { $ref: "#/components/requestBodies/Name" }
+      responses: { "201": { $ref: "#/components/responses/Family" } }
+  /families/{familyId}:
+    parameters: [{ $ref: "#/components/parameters/familyId" }]
+    patch:
+      requestBody: { $ref: "#/components/requestBodies/Name" }
+      responses: { "200": { $ref: "#/components/responses/Family" } }
+    delete:
+      responses: { "200": { description: data 없음 }, "409": { description: FAMILY_HAS_OTHER_MEMBERS } }
+  /families/{familyId}/members:
+    parameters: [{ $ref: "#/components/parameters/familyId" }]
+    get:
+      responses: { "200": { description: FamilyMember 배열, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/FamilyMember" } } } } } }
+    post:
+      requestBody: { $ref: "#/components/requestBodies/Code" }
+      responses: { "201": { $ref: "#/components/responses/Family" }, "403": { description: FAMILY_BANNED }, "404": { description: DEFAULT_NOT_FOUND }, "429": { description: "FAMILY_INVITE_ATTEMPT_LIMITED, error.data.blockedUntil" } }
+  /families/{familyId}/members/{memberId}:
+    parameters: [{ $ref: "#/components/parameters/familyId" }, { $ref: "#/components/parameters/memberId" }]
+    delete:
+      responses: { "200": { description: data 없음 }, "403": { description: DEFAULT_FORBIDDEN } }
+  /families/{familyId}/bans:
+    parameters: [{ $ref: "#/components/parameters/familyId" }]
+    get:
+      responses: { "200": { description: Member 배열, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Member" } } } } } }
+  /families/{familyId}/bans/{memberId}:
+    parameters: [{ $ref: "#/components/parameters/familyId" }, { $ref: "#/components/parameters/memberId" }]
+    delete:
+      responses: { "200": { description: data 없음 } }
+  /removal-notices:
+    get:
+      responses: { "200": { description: RemovalNotice 배열, content: { application/json: { schema: { type: array, items: { type: object, properties: { familyId: { type: integer }, familyName: { type: string } } } } } } } }
+  /removal-notices/{familyId}:
+    parameters: [{ $ref: "#/components/parameters/familyId" }]
+    delete:
+      responses: { "200": { description: data 없음 } }
+  /families/{familyId}/invite-code:
+    parameters: [{ $ref: "#/components/parameters/familyId" }]
+    post:
+      responses: { "201": { $ref: "#/components/responses/InviteCode" } }
+    get:
+      responses: { "200": { $ref: "#/components/responses/InviteCode" } }
+  /invite-code-checks:
+    post:
+      requestBody: { $ref: "#/components/requestBodies/Code" }
+      responses: { "200": { description: InvitedFamily, content: { application/json: { schema: { type: object, properties: { id: { type: integer }, name: { type: string }, joined: { type: boolean } } } } } }, "403": { description: FAMILY_BANNED }, "404": { description: DEFAULT_NOT_FOUND }, "429": { description: "FAMILY_INVITE_ATTEMPT_LIMITED, error.data.blockedUntil" } }
+  /families/{familyId}/pets:
+    parameters: [{ $ref: "#/components/parameters/familyId" }]
+    get:
+      responses: { "200": { $ref: "#/components/responses/Pets" } }
+    post:
+      requestBody: { $ref: "#/components/requestBodies/Pet" }
+      responses: { "201": { $ref: "#/components/responses/Pet" }, "409": { description: PET_NAME_DUPLICATED } }
+  /families/{familyId}/pets/{petId}:
+    parameters: [{ $ref: "#/components/parameters/familyId" }, { $ref: "#/components/parameters/petId" }]
+    patch:
+      requestBody: { $ref: "#/components/requestBodies/Pet" }
+      responses: { "200": { $ref: "#/components/responses/Pet" }, "409": { description: PET_NAME_DUPLICATED } }
+    delete:
+      responses: { "200": { description: data 없음 }, "409": { description: PET_HAS_RECORDS } }
+  /families/{familyId}/star-pets:
+    parameters: [{ $ref: "#/components/parameters/familyId" }]
+    get:
+      responses: { "200": { $ref: "#/components/responses/Pets" } }
+    post:
+      requestBody: { content: { application/json: { schema: { type: object, required: [petId], properties: { petId: { type: integer } } } } } }
+      responses: { "201": { $ref: "#/components/responses/Pet" } }
+  /families/{familyId}/star-pets/{petId}:
+    parameters: [{ $ref: "#/components/parameters/familyId" }, { $ref: "#/components/parameters/petId" }]
+    delete:
+      responses: { "200": { description: data 없음 } }
+  /families/{familyId}/medicines:
+    parameters: [{ $ref: "#/components/parameters/familyId" }]
+    get:
+      responses: { "200": { description: Medicine 배열, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Medicine" } } } } } }
+    post:
+      requestBody: { $ref: "#/components/requestBodies/Medicine" }
+      responses: { "201": { $ref: "#/components/responses/Medicine" }, "409": { description: MEDICINE_NAME_DUPLICATED } }
+  /families/{familyId}/medicines/{medicineId}:
+    parameters: [{ $ref: "#/components/parameters/familyId" }, { $ref: "#/components/parameters/medicineId" }]
+    put:
+      requestBody: { $ref: "#/components/requestBodies/Medicine" }
+      responses: { "200": { $ref: "#/components/responses/Medicine" }, "409": { description: "MEDICINE_NAME_DUPLICATED, MEDICINE_ALREADY_PRESCRIBED" } }
+    delete:
+      responses: { "200": { description: data 없음 }, "409": { description: MEDICINE_ALREADY_PRESCRIBED } }
+  /families/{familyId}/pets/{petId}/prescriptions:
+    parameters: [{ $ref: "#/components/parameters/familyId" }, { $ref: "#/components/parameters/petId" }]
+    get:
+      responses: { "200": { description: Prescription 배열, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Prescription" } } } } } }
+    post:
+      requestBody: { content: { application/json: { schema: { type: object, required: [medicineId, repeatType, doseTimes, startDate], properties: { medicineId: { type: integer }, repeatType: { $ref: "#/components/schemas/RepeatType" }, weekdays: { type: array, items: { $ref: "#/components/schemas/DayOfWeek" } }, intervalDays: { type: integer }, dayOfMonth: { type: integer }, doseTimes: { type: array, items: { $ref: "#/components/schemas/DoseTime" } }, startDate: { type: string, format: date }, endDate: { type: string, format: date } } } } } }
+      responses: { "201": { $ref: "#/components/responses/Prescription" }, "409": { description: PRESCRIPTION_ALREADY_ACTIVE } }
+  /families/{familyId}/pets/{petId}/prescriptions/{prescriptionId}:
+    parameters: [{ $ref: "#/components/parameters/familyId" }, { $ref: "#/components/parameters/petId" }, { $ref: "#/components/parameters/prescriptionId" }]
+    put:
+      requestBody: { content: { application/json: { schema: { type: object, required: [repeatType, doseTimes], properties: { repeatType: { $ref: "#/components/schemas/RepeatType" }, weekdays: { type: array, items: { $ref: "#/components/schemas/DayOfWeek" } }, intervalDays: { type: integer }, dayOfMonth: { type: integer }, nextDoseDate: { type: string, format: date }, doseTimes: { type: array, items: { $ref: "#/components/schemas/DoseTime" } }, endDate: { type: string, format: date } } } } } }
+      responses: { "200": { $ref: "#/components/responses/Prescription" } }
+    delete:
+      responses: { "200": { description: data 없음 }, "409": { description: PRESCRIPTION_HAS_RECORDS } }
+  /families/{familyId}/pets/{petId}/ended-prescriptions:
+    parameters: [{ $ref: "#/components/parameters/familyId" }, { $ref: "#/components/parameters/petId" }]
+    post:
+      requestBody: { content: { application/json: { schema: { type: object, required: [prescriptionId], properties: { prescriptionId: { type: integer } } } } } }
+      responses: { "200": { description: data 없음 } }
+  /families/{familyId}/pets/{petId}/ended-prescriptions/{prescriptionId}:
+    parameters: [{ $ref: "#/components/parameters/familyId" }, { $ref: "#/components/parameters/petId" }, { $ref: "#/components/parameters/prescriptionId" }]
+    delete:
+      responses: { "200": { description: data 없음 }, "409": { description: PRESCRIPTION_ALREADY_ACTIVE } }
+  /families/{familyId}/doses:
+    parameters: [{ $ref: "#/components/parameters/familyId" }]
+    get:
+      parameters: [{ name: petId, in: query, schema: { type: integer } }, { name: date, in: query, schema: { type: string, format: date } }]
+      responses: { "200": { description: Dose 배열, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Dose" } } } } } }
+  /families/{familyId}/dose-marks:
+    parameters: [{ $ref: "#/components/parameters/familyId" }]
+    get:
+      parameters: [{ name: petId, in: query, schema: { type: integer } }, { name: month, in: query, schema: { type: string, example: "2026-12" } }]
+      responses: { "200": { description: DoseMark 배열, content: { application/json: { schema: { type: array, items: { type: object, properties: { date: { type: string, format: date }, mark: { type: string, enum: [MISSED, COMPLETED] } } } } } } } }
+  /families/{familyId}/doses/{doseId}/record:
+    parameters: [{ $ref: "#/components/parameters/familyId" }, { $ref: "#/components/parameters/doseId" }]
+    post:
+      requestBody: { content: { application/json: { schema: { type: object, required: [type], properties: { type: { type: string, enum: [GIVEN] } } } } } }
+      responses: { "201": { $ref: "#/components/responses/DoseRecord" }, "409": { description: "DOSE_ALREADY_RECORDED, DOSE_RECORD_NOT_OPEN, DOSE_RECORD_CLOSED" } }
+    delete:
+      responses: { "200": { description: data 없음 }, "403": { description: DEFAULT_FORBIDDEN } }
+  /families/{familyId}/doses/{doseId}/skip:
+    parameters: [{ $ref: "#/components/parameters/familyId" }, { $ref: "#/components/parameters/doseId" }]
+    post:
+      requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string } } } } } }
+      responses: { "201": { $ref: "#/components/responses/DoseRecord" }, "409": { description: "DOSE_ALREADY_RECORDED, DOSE_RECORD_NOT_OPEN, DOSE_RECORD_CLOSED" } }
+  /families/{familyId}/doses/{doseId}/nudges:
+    parameters: [{ $ref: "#/components/parameters/familyId" }, { $ref: "#/components/parameters/doseId" }]
+    post:
+      requestBody: { content: { application/json: { schema: { type: object, required: [receiverIds, phrase], properties: { receiverIds: { type: array, items: { type: integer } }, phrase: { type: string, enum: [TIME_TO_GIVE, TAKE_CARE, RECORD_IF_GIVEN] } } } } } }
+      responses: { "201": { description: data 없음 }, "409": { description: "NUDGE_PRESCRIPTION_ENDED, NUDGE_NOT_OPEN, NUDGE_CLOSED" }, "429": { description: NUDGE_RECEIVER_WAITING } }
+  /families/{familyId}/nudge-receivers:
+    parameters: [{ $ref: "#/components/parameters/familyId" }]
+    get:
+      responses: { "200": { description: 받는 사람 배열, content: { application/json: { schema: { type: array, items: { type: object, properties: { memberId: { type: integer }, nickname: { type: string }, profileIcon: { $ref: "#/components/schemas/Icon" }, availableAt: { type: string, format: date-time } } } } } } } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  parameters:
+    familyId: { name: familyId, in: path, required: true, schema: { type: integer } }
+    memberId: { name: memberId, in: path, required: true, schema: { type: integer } }
+    petId: { name: petId, in: path, required: true, schema: { type: integer } }
+    medicineId: { name: medicineId, in: path, required: true, schema: { type: integer } }
+    prescriptionId: { name: prescriptionId, in: path, required: true, schema: { type: integer } }
+    doseId: { name: doseId, in: path, required: true, schema: { type: integer } }
+  requestBodies:
+    RefreshToken: { content: { application/json: { schema: { type: object, required: [refreshToken], properties: { refreshToken: { type: string } } } } } }
+    Name: { content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } } } }
+    Code: { content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string } } } } } }
+    Pet: { content: { application/json: { schema: { type: object, required: [type, name, icon], properties: { type: { $ref: "#/components/schemas/PetType" }, name: { type: string }, icon: { $ref: "#/components/schemas/Icon" } } } } } }
+    Medicine: { content: { application/json: { schema: { type: object, required: [name, unit], properties: { name: { type: string }, unit: { $ref: "#/components/schemas/DoseUnit" }, memo: { type: string } } } } } }
+  responses:
+    Tokens: { description: 토큰, content: { application/json: { schema: { type: object, properties: { accessToken: { type: string }, refreshToken: { type: string } } } } } }
+    Member: { description: 회원, content: { application/json: { schema: { $ref: "#/components/schemas/Member" } } } }
+    Family: { description: 가족, content: { application/json: { schema: { $ref: "#/components/schemas/Family" } } } }
+    InviteCode: { description: 초대 코드. 없으면 data가 없다, content: { application/json: { schema: { type: object, properties: { code: { type: string }, expiresAt: { type: string, format: date-time } } } } } }
+    Pet: { description: 반려동물, content: { application/json: { schema: { $ref: "#/components/schemas/Pet" } } } }
+    Pets: { description: 반려동물 배열, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Pet" } } } } }
+    Medicine: { description: 약, content: { application/json: { schema: { $ref: "#/components/schemas/Medicine" } } } }
+    Prescription: { description: 처방, content: { application/json: { schema: { $ref: "#/components/schemas/Prescription" } } } }
+    DoseRecord: { description: 기록, content: { application/json: { schema: { $ref: "#/components/schemas/DoseRecord" } } } }
+  schemas:
+    SocialProvider: { type: string, enum: [KAKAO, APPLE] }
+    Icon: { type: string, enum: [ICON_1, ICON_2, ICON_3], description: 앱은 8개, 종류별 4개를 쓴다. 백엔드가 늘려야 한다 }
+    PetType: { type: string, enum: [DOG, CAT] }
+    DoseUnit: { type: string, enum: [TABLET, ML, MG, PACKET, CAPSULE, DROP, PIECE, SPOON, TIMES] }
+    RepeatType: { type: string, enum: [DAILY, WEEKDAYS, EVERY_N_DAYS, MONTHLY] }
+    DayOfWeek: { type: string, enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY] }
+    Member: { type: object, properties: { id: { type: integer }, nickname: { type: string }, profileIcon: { $ref: "#/components/schemas/Icon" } } }
+    FamilyMember: { type: object, properties: { id: { type: integer }, nickname: { type: string }, profileIcon: { $ref: "#/components/schemas/Icon" }, leader: { type: boolean } } }
+    Family: { type: object, properties: { id: { type: integer }, name: { type: string }, leader: { type: boolean, description: 요청한 회원이 가족장인지 } } }
+    Pet: { type: object, properties: { id: { type: integer }, type: { $ref: "#/components/schemas/PetType" }, name: { type: string }, icon: { $ref: "#/components/schemas/Icon" } } }
+    Medicine: { type: object, properties: { id: { type: integer }, name: { type: string }, unit: { $ref: "#/components/schemas/DoseUnit" }, memo: { type: string } } }
+    DoseTime: { type: object, required: [time, amount], properties: { time: { type: string, example: "08:00" }, amount: { type: number } } }
+    Prescription:
+      type: object
+      properties:
+        id: { type: integer }
+        petId: { type: integer }
+        medicineId: { type: integer }
+        medicineName: { type: string }
+        unit: { $ref: "#/components/schemas/DoseUnit" }
+        progressStatus: { type: string, enum: [ACTIVE, ENDED] }
+        repeatType: { $ref: "#/components/schemas/RepeatType" }
+        weekdays: { type: array, items: { $ref: "#/components/schemas/DayOfWeek" } }
+        intervalDays: { type: integer }
+        intervalStartDate: { type: string, format: date }
+        dayOfMonth: { type: integer }
+        doseTimes: { type: array, items: { $ref: "#/components/schemas/DoseTime" } }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+    DoseRecord:
+      type: object
+      properties:
+        type: { type: string, enum: [GIVEN, SKIPPED] }
+        recorder: { type: object, properties: { memberId: { type: integer, description: 탈퇴한 회원은 없다 }, nickname: { type: string }, profileIcon: { $ref: "#/components/schemas/Icon" } } }
+        recordedAt: { type: string, format: date-time }
+        reason: { type: string }
+    Dose:
+      type: object
+      properties:
+        id: { type: integer }
+        petId: { type: integer }
+        petName: { type: string }
+        petIcon: { $ref: "#/components/schemas/Icon" }
+        medicineId: { type: integer }
+        medicineName: { type: string }
+        unit: { $ref: "#/components/schemas/DoseUnit" }
+        amount: { type: number }
+        scheduledAt: { type: string, format: date-time }
+        progressStatus: { type: string, enum: [PENDING, GIVEN, SKIPPED, MISSED] }
+        record: { $ref: "#/components/schemas/DoseRecord" }
