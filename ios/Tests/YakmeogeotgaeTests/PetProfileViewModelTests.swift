@@ -336,8 +336,8 @@ struct PetProfileViewModelTests {
 
     @Test("연 채로 자정이 여러 번 지나면 뒤에 끝난 처방도 뺀다 [#137]")
     func reloadsAtEveryMidnight() async throws {
-        let lastDay = MockData.designTime.addingTimeInterval(6 * 86400)
-        let clock = MovingClock(lastDay)
+        // 연 날에는 끝나는 처방이 없고, 감기약만 내일 끝난다
+        let clock = MovingClock(MockData.designTime)
         let mock = api()
         let medication = try await mock.createMedication(familyId: family.id, name: "감기약", unit: .tablet, memo: nil)
         _ = try await mock.createPrescription(
@@ -347,7 +347,7 @@ struct PetProfileViewModelTests {
                 repeat: .daily,
                 times: [DoseTime(time: LocalTime(hour: 23, minute: 0), amount: 1)],
                 startDate: LocalDate(MockData.designTime),
-                endDate: LocalDate(lastDay).adding(days: 1)
+                endDate: LocalDate(MockData.designTime).adding(days: 1)
             )
         )
         let viewModel = PetProfileViewModel(
@@ -368,6 +368,27 @@ struct PetProfileViewModelTests {
         await viewModel.midnightTask?.value
 
         #expect(!viewModel.medicationRows.compactMap(\.medicationId).contains(medication.id))
+    }
+
+    @Test("자정 전에 일찍 깨면 다시 기다리지 않는다 [#137]")
+    func doesNotRewatchWhenWokenEarly() async {
+        let waits = OSAllocatedUnfairLock(initialState: 0)
+        let viewModel = PetProfileViewModel(
+            family: family,
+            petId: ID.bori,
+            readOnly: false,
+            pets: PetRepository(api: api()),
+            clock: FixedClock(MockData.designTime),
+            errorDelay: {},
+            sleep: { _ in waits.withLock { $0 += 1 } },
+            onExit: { _ in }
+        )
+
+        await viewModel.load()
+        await viewModel.midnightTask?.value
+        await viewModel.midnightTask?.value
+
+        #expect(waits.withLock { $0 } == 1)
     }
 
     @Test("화면을 떠나면 자정 기다림을 멈춘다 [#68]")
