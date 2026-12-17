@@ -1,5 +1,7 @@
 import Foundation
+import SwiftUI
 import Testing
+import UIKit
 import YakCore
 @testable import Yakmeogeotgae
 
@@ -24,11 +26,10 @@ struct FamilyTabStackTests {
             share: { _ in }
         )
         let gate = Gate()
-        api.holdMembers(gate)
+        let read = Gate()
+        api.holdMembers(gate, read: read)
         let old = Task { await viewModel.load() }
-        for _ in 0 ..< 30 {
-            await Task.yield()
-        }
+        try await read.wait()
         try await mock.removeMember(familyId: ID.family, memberId: ID.mom)
         await viewModel.load()
         #expect(viewModel.memberItems.count == 3)
@@ -40,19 +41,40 @@ struct FamilyTabStackTests {
     }
 
     @Test("화면을 다시 그려도 뷰모델은 한 번만 만든다 [#140]")
-    func onceMakesOnce() {
-        let once = Once<NSObject>()
-        var count = 0
-        let make = {
-            count += 1
-            return NSObject()
+    func onceViewMakesOnce() async throws {
+        let made = Counter()
+        let drawn = Counter()
+        func view(_ version: Int) -> some View {
+            OnceView(
+                make: {
+                    made.value += 1
+                    return NSObject()
+                },
+                content: { _ in
+                    drawn.value = version
+                    return Color.clear
+                }
+            )
+        }
+        let host = UIHostingController(rootView: view(1))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        host.view.layoutIfNeeded()
+
+        host.rootView = view(2)
+        for _ in 0 ..< 100 where drawn.value != 2 {
+            host.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(10))
         }
 
-        let first = once(make)
-        let second = once(make)
+        #expect(drawn.value == 2)
+        #expect(made.value == 1)
+    }
 
-        #expect(first === second)
-        #expect(count == 1)
+    private final class Counter {
+        var value = 0
     }
 
     private func dependencies(member: String = ID.taepung) -> AppDependencies {
@@ -96,6 +118,27 @@ struct FamilyTabStackTests {
         await viewModel.submitTask?.value
 
         #expect(flow.familyTabPath.isEmpty)
+    }
+
+    @Test("뒤로 갔다가 다시 연 등록 화면은 앞 등록이 닫지 않는다 [#116, #140]")
+    func lateRegisterKeepsReopenedScreen() async {
+        let dependencies = dependencies()
+        let flow = enteredFlow()
+        flow.showPetRegister()
+        let viewModel = FamilyTabSession.makePetRegisterViewModel(
+            family: family,
+            dependencies: dependencies,
+            flow: flow
+        )
+        viewModel.name.text = "두부"
+        viewModel.selectedIcon = "dog2"
+        flow.popFamilyTab()
+        flow.showPetRegister()
+
+        viewModel.submit()
+        await viewModel.submitTask?.value
+
+        #expect(flow.familyTabPath == [.petRegister])
     }
 
     @Test("내보낸 사람의 차단 풀기가 403이면 가족 탭으로 돌아온다 [#140]")

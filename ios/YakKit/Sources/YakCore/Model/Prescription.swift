@@ -21,7 +21,7 @@ public struct Prescription: Sendable, Codable, Equatable, Hashable, Identifiable
     public let startDate: LocalDate
     public let endDate: LocalDate?
     public let endedAt: Date?
-    /// 먹임이나 건너뛰기 기록이 한 번이라도 있는지(RX-20). 서버가 주지 않으면 nil이다.
+    /// 취소하지 않은 먹임이나 건너뛰기 기록이 있는지(RX-20). 서버가 주지 않으면 nil이다.
     public let hasRecords: Bool?
     /// 며칠마다를 세는 기준일(RX-14). 없으면 시작일이다.
     public let intervalStartDate: LocalDate?

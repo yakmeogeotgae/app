@@ -29,7 +29,7 @@ data class Prescription(
     val startDate: LocalDate,
     val endDate: LocalDate?,
     val endedAt: Instant?,
-    /** 먹임이나 건너뛰기 기록이 한 번이라도 있는지(RX-20). 서버가 주지 않으면 null이다. */
+    /** 취소하지 않은 먹임이나 건너뛰기 기록이 있는지(RX-20). 서버가 주지 않으면 null이다. */
     val hasRecords: Boolean? = null,
     /** 며칠마다를 세는 기준일(RX-14). 없으면 시작일이다. */
     val intervalStartDate: LocalDate? = null,
