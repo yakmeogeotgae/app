@@ -34,7 +34,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun `탈퇴를 준비하는 동안 탈퇴하기 줄은 비활성이다 (#152, #36 AC-18)`() {
+    fun `탈퇴를 준비하는 동안 탈퇴하기 줄은 비활성이다 (#152, #34 AC-18)`() {
         show(isPreparingWithdraw = true)
 
         compose.onNodeWithTag("SettingsWithdrawRow").assertIsNotEnabled()
