@@ -33,6 +33,11 @@ struct LiveAppleAuthorizer: AppleAuthorizer {
         try await AppleAuthorizationSession().start().get()
     }
 
+    /// 이름과 이메일(`requestedScopes`)은 요청하지 않는다(MEM-12).
+    nonisolated static func request() -> ASAuthorizationAppleIDRequest {
+        ASAuthorizationAppleIDProvider().createRequest()
+    }
+
     nonisolated static func credential(
         identityToken: Data?,
         authorizationCode: Data?
@@ -44,8 +49,12 @@ struct LiveAppleAuthorizer: AppleAuthorizer {
         return .success(AppleCredential(authorizationCode: code, identityToken: token))
     }
 
+    /// 창을 닫아도 `.unknown`이 오는 기기가 있다(Apple ID에 로그인하지 않음). 탈퇴는 되돌리지 못해 취소로 본다.
     nonisolated static func socialError(_ error: any Error) -> SocialLoginError {
-        (error as? ASAuthorizationError)?.code == .canceled ? .canceled : .failed
+        switch (error as? ASAuthorizationError)?.code {
+        case .canceled, .unknown: .canceled
+        default: .failed
+        }
     }
 }
 
@@ -58,9 +67,7 @@ private final class AppleAuthorizationSession: NSObject {
     func start() async -> Result<AppleCredential, SocialLoginError> {
         await withCheckedContinuation { continuation in
             self.continuation = continuation
-            let controller = ASAuthorizationController(authorizationRequests: [
-                ASAuthorizationAppleIDProvider().createRequest(),
-            ])
+            let controller = ASAuthorizationController(authorizationRequests: [LiveAppleAuthorizer.request()])
             controller.delegate = self
             controller.presentationContextProvider = self
             self.controller = controller

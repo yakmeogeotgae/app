@@ -45,6 +45,11 @@ struct AppleSocialLoginClientTests {
         await #expect(throws: error) { try await client.signIn(with: .apple) }
     }
 
+    @Test("이름과 이메일은 요청하지 않는다 [#42 AC-1, MEM-12]")
+    func noScopes() {
+        #expect((LiveAppleAuthorizer.request().requestedScopes ?? []).isEmpty)
+    }
+
     @Test("ID 토큰이나 인가 코드가 없으면 실패다 [#42 AC-3]")
     func missingValues() {
         let data = Data("x".utf8)
@@ -56,9 +61,10 @@ struct AppleSocialLoginClientTests {
         }
     }
 
-    @Test("취소 오류만 취소다 [#42 AC-2, AC-3]")
+    @Test("취소와 원인을 모르는 오류는 취소이고 나머지는 실패다 [#42 AC-2, AC-3]")
     func errorMapping() {
         #expect(LiveAppleAuthorizer.socialError(ASAuthorizationError(.canceled)) == .canceled)
+        #expect(LiveAppleAuthorizer.socialError(ASAuthorizationError(.unknown)) == .canceled)
         #expect(LiveAppleAuthorizer.socialError(ASAuthorizationError(.failed)) == .failed)
     }
 }

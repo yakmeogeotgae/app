@@ -54,7 +54,7 @@ paths:
 - 토큰은 Keystore 키로 암호화한 DataStore(`TokenStore`)에만 **반드시** 둬야 한다. `SharedPreferences`, 로그에 **절대** 남겨서는 안 된다.
 - 작업하는 사람은 `Log.d`로 사용자 값을 **절대** 남겨서는 안 된다. 릴리스 빌드는 로그를 지운다.
 - `AndroidManifest.xml`에서 `android:usesCleartextTraffic`을 **절대** 켜서는 안 된다. 토큰 파일은 백업 규칙(`dataExtractionRules`)에서 **반드시** 빼야 한다.
-- `exported="true"`인 컴포넌트는 런처 액티비티, FCM 서비스, 카카오 SDK의 `AuthCodeHandlerActivity`(`kakao{앱 키}://oauth`, #41)뿐이어야 한다. 딥링크의 값은 서버 확인 전에 믿지 않는다.
+- `exported="true"`인 컴포넌트는 런처 액티비티, FCM 서비스, 카카오 SDK의 `AuthCodeHandlerActivity`(`kakao{앱 키}://oauth`, #41), `AppleRedirectActivity`(`yakmeogeotgae://apple-callback`, `state`를 확인, #42)뿐이어야 한다. 딥링크의 값은 서버 확인 전에 믿지 않는다.
 - 릴리스 빌드는 R8 축소를 **반드시** 켜야 한다.
 
 ## 이름과 파일

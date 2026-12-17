@@ -67,7 +67,7 @@ annotation class AppVersion
 
 /**
  * 앱이 쓰는 의존성(ADR-0009 Hilt). API와 소셜 로그인은 빌드마다 다르다. 디버그는 `src/debug`의 `MockApiModule`이 목을 준다.
- * 남은 연결(API #44)은 `src/release`(또는 여기)에 더한다. 그 전까지 릴리스 꾸러미는 만들어지지 않는다.
+ * 남은 연결(API와 릴리스의 소셜 로그인 바인딩, #44)은 `src/release`(또는 여기)에 더한다. 그 전까지 릴리스 꾸러미는 만들어지지 않는다.
  */
 @Module
 @InstallIn(SingletonComponent::class)
