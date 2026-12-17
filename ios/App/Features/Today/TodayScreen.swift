@@ -147,7 +147,6 @@ private struct TodayLoaded: View {
     let onRefresh: @MainActor () async -> Bool
     let scrollTarget: Date?
     let onScrolled: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -174,8 +173,6 @@ private struct TodayLoaded: View {
                     )
                     .padding(.horizontal, Space.screen)
                     .padding(.bottom, Space.s24)
-                    // 놓침 배너가 높이를 펼치며 나오고(M8), 다 챙긴 묶음이 접힌 줄로 모인다(M7).
-                    .animation(Motion.resolve(Motion.enter(Motion.normal), reduceMotion: reduceMotion), value: content)
                 }
                 .mascotRefreshable(onRefresh)
                 // 누른 푸시의 시각 묶음으로 간다(#43 AC-5). 접힌 묶음과 없는 시각은 그대로다
@@ -191,7 +188,7 @@ private struct TodayLoaded: View {
 }
 
 /// 배너, 접힌 줄, 시각 묶음, 내일 새벽, 끝 안내나 빈 상태
-private struct TodayList: View {
+struct TodayList: View {
     let content: TodayContent
     let celebration: TodayViewModel.Celebration?
     let onGive: (String) -> Void
@@ -212,13 +209,16 @@ private struct TodayList: View {
                 }
                 .padding(.bottom, Space.s8)
                 .accessibilityIdentifier("TodayDoneFold")
+                .transition(fade)
             }
             groups(content.groups)
             if let dawn = content.dawn {
                 TodayDawnSection(dawn: dawn, rows: { rows($0) })
+                    .transition(fade)
             }
             if let finished = content.finished {
                 TodayFinished(finished: finished)
+                    .transition(fade)
             }
             if let empty = content.empty {
                 EmptyState(
@@ -229,8 +229,16 @@ private struct TodayList: View {
                     action: empty == .noPet ? onRegisterPet : onAddMedication
                 )
                 .padding(.top, Space.s28)
+                .transition(fade)
             }
         }
+        // 놓침 배너가 높이를 펼치며 나오고(M8), 다 챙긴 묶음이 접힌 줄로 모인다(M7).
+        // 동작 줄이기면 곡선을 두지 않아 남은 줄이 바로 옮겨 간다. 페이드는 배너와 각 구역의 전환이 가진다(#154).
+        .animation(reduceMotion ? nil : Motion.enter(Motion.normal), value: content)
+    }
+
+    private var fade: AnyTransition {
+        .opacity.animation(Motion.resolve(Motion.enter(Motion.normal), reduceMotion: reduceMotion))
     }
 
     private func groups(_ groups: [TodayContent.Group]) -> some View {
@@ -239,7 +247,7 @@ private struct TodayList: View {
                 TimeHeader(group.title, note: group.missedNote, isMissed: group.missedNote != nil)
                 rows(group.rows)
             }
-            .transition(.opacity)
+            .transition(fade)
         }
     }
 
@@ -278,7 +286,10 @@ struct MissedBanner: View {
         InfoBanner(text, kind: .miss, icon: .warn)
             .padding(.bottom, Space.s8)
             .transition(.asymmetric(
-                insertion: BannerEntrance.of(reduceMotion: reduceMotion).transition,
+                // 동작 줄이기면 목록에 곡선이 없어 전환이 페이드를 가진다(#154)
+                insertion: reduceMotion
+                    ? BannerEntrance.fade.transition.animation(Motion.resolve(Motion.enter(), reduceMotion: true))
+                    : BannerEntrance.slide.transition,
                 // 접힐 때는 0.2초(12-motion "배너")
                 removal: BannerEntrance.of(reduceMotion: reduceMotion).transition
                     .animation(Motion.resolve(Motion.exit(Motion.fast), reduceMotion: reduceMotion))
