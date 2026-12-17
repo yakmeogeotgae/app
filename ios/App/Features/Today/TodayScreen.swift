@@ -204,16 +204,7 @@ private struct TodayList: View {
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             if let banner = content.missedBanner {
-                InfoBanner(banner, kind: .miss, icon: .warn)
-                    .padding(.bottom, Space.s8)
-                    // M8: 위에서 높이를 펼치며 나온다. 동작 줄이기면 페이드만 한다(AC-21, AC-22).
-                    .transition(.asymmetric(
-                        insertion: BannerEntrance.of(reduceMotion: reduceMotion).transition,
-                        // 접힐 때는 0.2초(12-motion "배너")
-                        removal: BannerEntrance.of(reduceMotion: reduceMotion).transition
-                            .animation(Motion.resolve(Motion.exit(Motion.fast), reduceMotion: reduceMotion))
-                    ))
-                    .accessibilityIdentifier("TodayMissedBanner")
+                MissedBanner(text: banner)
             }
             if let fold = content.fold {
                 DoneFold(title: fold.title, detail: fold.detail) {
@@ -275,6 +266,24 @@ private struct TodayList: View {
     private func effect(for doseId: String) -> DoseRowEffect? {
         guard let celebration, celebration.doseId == doseId else { return nil }
         return DoseRowEffect(id: celebration.id, kind: celebration.kind == .mascot ? .mascot : .paw)
+    }
+}
+
+/// M8: 놓침 배너는 위에서 높이를 펼치며 나온다. 동작 줄이기면 페이드만 한다(AC-21, AC-22).
+struct MissedBanner: View {
+    let text: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        InfoBanner(text, kind: .miss, icon: .warn)
+            .padding(.bottom, Space.s8)
+            .transition(.asymmetric(
+                insertion: BannerEntrance.of(reduceMotion: reduceMotion).transition,
+                // 접힐 때는 0.2초(12-motion "배너")
+                removal: BannerEntrance.of(reduceMotion: reduceMotion).transition
+                    .animation(Motion.resolve(Motion.exit(Motion.fast), reduceMotion: reduceMotion))
+            ))
+            .accessibilityIdentifier("TodayMissedBanner")
     }
 }
 

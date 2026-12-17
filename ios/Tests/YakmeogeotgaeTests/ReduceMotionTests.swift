@@ -7,7 +7,7 @@ import UIKit
 /// 동작 줄이기를 켠 부품에 움직임이 없는지 창에 띄워 프레임마다 그려 본다(.claude/rules/testing.md "동작 줄이기", #135).
 /// 꺼진 쪽을 같이 봐서 이 방법이 움직임을 잡는다는 것을 확인한다.
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .timeLimit(.minutes(1)))
 struct ReduceMotionTests {
     // MARK: - 완료 효과
 
@@ -56,7 +56,9 @@ struct ReduceMotionTests {
             DoseRow(
                 dose: DoseRowItem(
                     id: "1", petIcon: .dog1, petName: "콩이", medicineName: "심장약 0.5정",
-                    timeText: "오후 8:00", state: .ready
+                    timeText: "오후 8:00",
+                    // 먹임 줄이어야 체크를 긋는 분기까지 본다
+                    state: .done(memberIcon: .sun, memberName: "누나", timeText: "오후 8:09")
                 ),
                 effect: count == 0 ? nil : DoseRowEffect(id: count, kind: .paw)
             )
@@ -144,7 +146,9 @@ struct ReduceMotionTests {
     }
 
     private func sheetEntranceMoves(reduceMotion: Bool) async throws -> Bool {
-        try await movesWhileAppearing(reduceMotion: reduceMotion) { AppEntrance.sheet(reduceMotion: $0).transition }
+        try await movesWhileAppearing(reduceMotion: reduceMotion) {
+            box.transition(AppEntrance.sheet(reduceMotion: $0).transition)
+        }
     }
 
     @Test("동작 줄이기면 AppEntrance의 토스트는 제자리에서 나타난다 [#135]")
@@ -158,7 +162,9 @@ struct ReduceMotionTests {
     }
 
     private func toastEntranceMoves(reduceMotion: Bool) async throws -> Bool {
-        try await movesWhileAppearing(reduceMotion: reduceMotion) { AppEntrance.toast(reduceMotion: $0).transition }
+        try await movesWhileAppearing(reduceMotion: reduceMotion) {
+            box.transition(AppEntrance.toast(reduceMotion: $0).transition)
+        }
     }
 
     @Test("동작 줄이기면 TodayScreen의 놓침 배너는 제자리에서 나타난다 [#135]")
@@ -172,21 +178,51 @@ struct ReduceMotionTests {
     }
 
     private func bannerEntranceMoves(reduceMotion: Bool) async throws -> Bool {
-        try await movesWhileAppearing(reduceMotion: reduceMotion) { BannerEntrance.of(reduceMotion: $0).transition }
+        try await movesWhileAppearing(reduceMotion: reduceMotion) { _ in
+            MissedBanner(text: "놓친 약이 있어요")
+        }
     }
 
-    /// 검은 칸이 그 방식으로 나타나는 동안 위쪽 자리가 옮겨 갔는지
+    @Test("동작 줄이기면 AppEntrance의 다이얼로그는 크기 변화 없이 나타난다 [#135]")
+    func dialogEntranceStill() async throws {
+        #expect(try await dialogEntranceMoves(reduceMotion: true) == false)
+    }
+
+    @Test("AppEntrance의 다이얼로그는 커지며 나타난다 [#135]")
+    func dialogEntranceAnimates() async throws {
+        #expect(try await dialogEntranceMoves(reduceMotion: false))
+    }
+
+    private func dialogEntranceMoves(reduceMotion: Bool) async throws -> Bool {
+        try await movesWhileAppearing(reduceMotion: reduceMotion) {
+            box.transition(AppEntrance.dialog(reduceMotion: $0).transition)
+        }
+    }
+
+    @Test("동작 줄이기면 시트를 끌었다 놓아도 SheetDrag가 움직임 없이 되돌린다 [#135]")
+    func sheetReturnStill() {
+        #expect(SheetDrag.returnAnimation(reduceMotion: true) == nil)
+        #expect(SheetDrag.returnAnimation(reduceMotion: false) == Motion.spring)
+    }
+
+    /// 크기 변화까지 보이게 큰 검은 칸
+    private var box: some View {
+        Color.black.frame(width: 120, height: 200)
+    }
+
+    /// 그 칸이 나타나는 동안 위쪽 자리가 옮겨 갔는지
     private func movesWhileAppearing(
         reduceMotion: Bool,
-        transition: @escaping (Bool) -> AnyTransition
+        @ViewBuilder content: @escaping (Bool) -> some View
     ) async throws -> Bool {
         let model = Model()
-        let stage = try Stage(Appearing(model: model, transition: transition), reduceMotion: reduceMotion)
+        let stage = try Stage(Appearing(model: model, content: content), reduceMotion: reduceMotion)
         _ = try await stage.settled()
 
         model.count += 1
 
-        let tops = try await stage.frames(30).compactMap(\.firstInkRow)
+        // 1초 애니메이션을 끝까지 본다
+        let tops = try await stage.frames(70).compactMap(\.firstInkRow)
         let first = try #require(tops.min())
         let last = try #require(tops.max())
         // 가장자리가 섞이며 1px 흔들리는 것은 움직임으로 보지 않는다
@@ -209,21 +245,20 @@ private struct Effect<Content: View>: View {
     }
 }
 
-private struct Appearing: View {
+private struct Appearing<Content: View>: View {
     let model: Model
-    let transition: (Bool) -> AnyTransition
+    @ViewBuilder let content: (Bool) -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
             if model.count > 0 {
-                Color.black
-                    .frame(width: 120, height: 80)
-                    .transition(transition(reduceMotion))
+                content(reduceMotion)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(.linear(duration: Motion.normal), value: model.count)
+        // 느린 CI에서도 중간 장을 잡게 길게 둔다
+        .animation(.linear(duration: 1), value: model.count)
     }
 }
 
@@ -234,7 +269,7 @@ private struct Frame: Hashable {
 
     /// 흰 바탕이 아닌 첫 줄
     var firstInkRow: Int? {
-        pixels.firstIndex { $0 < 250 }.map { ($0 - pixels.startIndex) / (width * 4) }
+        pixels.firstIndex { $0 < 255 }.map { ($0 - pixels.startIndex) / (width * 4) }
     }
 }
 

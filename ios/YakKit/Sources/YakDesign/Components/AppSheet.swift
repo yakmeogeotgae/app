@@ -26,6 +26,11 @@ enum SheetDrag {
         guard height > 0 else { return false }
         return translation > height * dismissRatio || velocity > dismissVelocity
     }
+
+    /// 닫지 않고 되돌아가는 움직임. 동작 줄이기면 없이 바로 제자리다(12-motion 0절).
+    static func returnAnimation(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : Motion.spring
+    }
 }
 
 private struct AppSheetModifier<SheetContent: View>: ViewModifier {
@@ -127,7 +132,7 @@ private struct AppSheetPanel<Content: View>: View {
                 if SheetDrag.shouldDismiss(translation: dragOffset, velocity: velocity, height: height) {
                     isPresented = false
                 } else {
-                    withAnimation(Motion.resolve(Motion.spring, reduceMotion: reduceMotion)) { dragOffset = 0 }
+                    withAnimation(SheetDrag.returnAnimation(reduceMotion: reduceMotion)) { dragOffset = 0 }
                 }
             }
     }
