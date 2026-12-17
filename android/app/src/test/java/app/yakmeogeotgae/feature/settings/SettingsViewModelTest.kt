@@ -20,7 +20,6 @@ import app.yakmeogeotgae.core.domain.model.WithdrawDraft
 import app.yakmeogeotgae.core.domain.model.WithdrawalPlan
 import app.yakmeogeotgae.feature.family.FamilyNameAction
 import app.yakmeogeotgae.feature.family.FamilyNameViewModel
-import app.yakmeogeotgae.feature.family.LoadState
 import app.yakmeogeotgae.feature.start.MainDispatcherRule
 import app.yakmeogeotgae.flow.AppFlow
 import app.yakmeogeotgae.flow.AppPhase
@@ -70,7 +69,7 @@ class SettingsViewModelTest {
                 SettingsViewModel(AccountRepository(FailingMe(api), tokens, lastFamily, InMemoryLoginProviderStore()), flow, gate)
             viewModel.onAction(SettingsAction.Load)
             advanceUntilIdle()
-            assertEquals(LoadState.FAILED, viewModel.state.value.loadState)
+            assertEquals(SettingsLoadState.FAILED, viewModel.state.value.loadState)
 
             api.simulateFailure(null)
             val loaded = settings()
