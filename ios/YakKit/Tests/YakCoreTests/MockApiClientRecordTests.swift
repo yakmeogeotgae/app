@@ -220,4 +220,39 @@ struct MockApiClientRecordTests {
 
         await #expect(throws: ApiError.conflict(.stale)) { try await api.cancelRecord(doseId: ID.doseHeartPM) }
     }
+
+    @Test("기록을 취소한 복용은 처방을 끝내면 앞으로의 복용에서 빠진다 [#152, D-158, RX-21]")
+    func endRemovesCanceledDose() async throws {
+        let api = MockApiClient(clock: FixedClock(DesignTime.at(21, 0)))
+        // 오후 10시 신장 영양제를 1시간 전에 기록했다가 취소한다.
+        let kidney = try await api.give(doseId: ID.doseKidney, givenAt: nil)
+        _ = try await api.cancelRecord(doseId: ID.doseKidney)
+
+        try await api.endPrescription(prescriptionId: kidney.prescriptionId)
+
+        let doses = try await api.doses(familyId: ID.family, date: DesignTime.day)
+        #expect(!doses.contains { $0.id == ID.doseKidney })
+    }
+
+    @Test("기록을 취소한 복용은 처방을 고치면 새 시각의 복용으로 바뀐다 [#152, D-158, RX-14]")
+    func updateRemovesCanceledDose() async throws {
+        let clock = MutableClock(DesignTime.at(21, 0))
+        let api = MockApiClient(clock: clock)
+        let kidney = try await api.give(doseId: ID.doseKidney, givenAt: nil)
+        _ = try await api.cancelRecord(doseId: ID.doseKidney)
+        // 전날로 옮겨, 취소한 기록이 있는 복용을 내일의 복용으로 만든다.
+        clock.set(DesignTime.at(21, 0).addingTimeInterval(-86400))
+
+        _ = try await api.updatePrescription(
+            prescriptionId: kidney.prescriptionId,
+            draft: PrescriptionDraft(
+                repeat: .daily, times: [DoseTime(time: LocalTime(hour: 21, minute: 3), amount: 1)],
+                startDate: DesignTime.day, endDate: nil
+            ),
+            nextDoseDate: nil
+        )
+
+        let doses = try await api.doses(familyId: ID.family, date: DesignTime.day)
+        #expect(!doses.contains { $0.id == ID.doseKidney })
+    }
 }

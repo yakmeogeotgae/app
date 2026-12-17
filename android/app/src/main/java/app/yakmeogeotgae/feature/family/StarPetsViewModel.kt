@@ -3,6 +3,7 @@ package app.yakmeogeotgae.feature.family
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.yakmeogeotgae.LoadState
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.data.pet.PetRepository
 import app.yakmeogeotgae.core.domain.Josa

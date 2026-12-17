@@ -11,6 +11,7 @@ import app.yakmeogeotgae.core.domain.model.DoseStatus
 import app.yakmeogeotgae.core.domain.time.FamilyCalendar
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -253,5 +254,18 @@ class MockApiClientRecordTest {
             val api = MockApiClient(clock = DesignTime.fixed())
 
             expectError(ApiError.Conflict(ApiConflict.Stale)) { api.cancelRecord(ID.DOSE_HEART_PM) }
+        }
+
+    @Test
+    fun `기록을 취소한 복용은 처방을 끝내면 앞으로의 복용에서 빠진다 (#152, D-158, RX-21)`() =
+        runTest {
+            val api = MockApiClient(clock = DesignTime.fixed(DesignTime.at(21, 0)))
+            // 오후 10시 신장 영양제를 1시간 전에 기록했다가 취소한다.
+            val kidney = api.give(ID.DOSE_KIDNEY, givenAt = null)
+            api.cancelRecord(ID.DOSE_KIDNEY)
+
+            api.endPrescription(kidney.prescriptionId)
+
+            assertFalse(api.doses(ID.FAMILY, DesignTime.day).any { it.id == ID.DOSE_KIDNEY })
         }
 }

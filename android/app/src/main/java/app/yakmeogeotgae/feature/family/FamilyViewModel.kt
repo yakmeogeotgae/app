@@ -3,6 +3,7 @@ package app.yakmeogeotgae.feature.family
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.yakmeogeotgae.LoadState
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.data.family.FamilyOverview
 import app.yakmeogeotgae.core.data.family.FamilyRepository
@@ -36,15 +37,6 @@ import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
-
-/** 화면을 불러오는 상태. */
-enum class LoadState {
-    LOADING,
-    LOADED,
-
-    /** 전체 화면 오류(#35 AC-23) */
-    FAILED,
-}
 
 /** 가족 탭 위의 초대 칸(App-5-Family, App-5-FamilyNew, App-5-FamilyMember). iOS `InviteCardState`와 같다. */
 sealed interface InviteCardState {

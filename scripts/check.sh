@@ -94,8 +94,19 @@ for f in json.load(sys.stdin).get("testFailures", []):
     print("%s: %s" % (f.get("testIdentifierString"), f.get("failureText")))'
 }
 
+android_gradlew() {
+  (cd android && ./gradlew --console=plain "$@" ktlintCheck testDebugUnitTest assembleDebug :app:compileReleaseKotlin)
+}
+
 android_gradle() {
-  (cd android && ./gradlew --console=plain ktlintCheck testDebugUnitTest assembleDebug :app:compileReleaseKotlin)
+  # 지워진 작업 폴더의 Gradle을 가리키는 낡은 데몬에 붙으면 NoSuchFileException으로 실패한다. 데몬 없이 한 번 더 돌린다.
+  local out="$logs/android-gradle.out"
+  android_gradlew >"$out" 2>&1
+  local status=$?
+  cat "$out"
+  [ "$status" -ne 0 ] && grep -q 'NoSuchFileException.*gradle' "$out" || return "$status"
+  echo "낡은 Gradle 데몬으로 보여 --no-daemon으로 다시 돌립니다"
+  android_gradlew --no-daemon
 }
 
 if [ "$target" = all ] || [ "$target" = lint ]; then

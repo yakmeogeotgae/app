@@ -444,7 +444,7 @@ public actor MockApiClient: ApiClient {
         // 오늘의 복용은 그대로 두고 내일부터 바꾼다. 기록한 복용은 남긴다(RX-14, D-160).
         let tomorrow = today.adding(days: 1)
         seed.doses.removeAll {
-            $0.prescriptionId == old.id && LocalDate($0.scheduledAt) >= tomorrow && $0.history.isEmpty
+            $0.prescriptionId == old.id && LocalDate($0.scheduledAt) >= tomorrow && $0.activeRecord == nil
         }
         addDoses(of: prescription, on: [tomorrow], after: clock.now)
         return prescription.with(hasRecords: hasRecords(old.id))
@@ -457,7 +457,7 @@ public actor MockApiClient: ApiClient {
         guard old.isOngoing(on: LocalDate(now)) else { throw ApiError.notFound }
         seed.prescriptions[index] = old.with(endDate: old.endDate, endedAt: now)
         // 지난 시각의 복용과 기록은 남는다(RX-21).
-        seed.doses.removeAll { $0.prescriptionId == old.id && $0.scheduledAt > now && $0.history.isEmpty }
+        seed.doses.removeAll { $0.prescriptionId == old.id && $0.scheduledAt > now && $0.activeRecord == nil }
     }
 
     public func reactivatePrescription(prescriptionId: String, endDate: LocalDate?) throws {

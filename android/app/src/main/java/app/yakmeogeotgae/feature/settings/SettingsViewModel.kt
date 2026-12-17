@@ -2,6 +2,7 @@ package app.yakmeogeotgae.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.yakmeogeotgae.LoadState
 import app.yakmeogeotgae.core.data.account.AccountRepository
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.domain.auth.SocialProvider
@@ -19,10 +20,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class SettingsLoadState { LOADING, LOADED, FAILED }
-
 data class SettingsUiState(
-    val loadState: SettingsLoadState = SettingsLoadState.LOADING,
+    val loadState: LoadState = LoadState.LOADING,
     val member: Member? = null,
     /** 이 기기에서 로그인한 수단. 모르면 null이다(AC-3) */
     val provider: SocialProvider? = null,
@@ -87,16 +86,16 @@ class SettingsViewModel
         /** 이미 보인 값이 있으면 실패해도 그대로 둔다(AC-6). */
         private fun load() {
             loadJob?.cancel()
-            if (_state.value.member == null) _state.update { it.copy(loadState = SettingsLoadState.LOADING) }
+            if (_state.value.member == null) _state.update { it.copy(loadState = LoadState.LOADING) }
             loadJob =
                 viewModelScope.launch {
                     try {
                         val member = account.me()
                         val provider = account.loginProvider()
-                        _state.update { it.copy(loadState = SettingsLoadState.LOADED, member = member, provider = provider) }
+                        _state.update { it.copy(loadState = LoadState.LOADED, member = member, provider = provider) }
                         runLaunchAction()
                     } catch (e: AppError) {
-                        if (_state.value.member == null) _state.update { it.copy(loadState = SettingsLoadState.FAILED) }
+                        if (_state.value.member == null) _state.update { it.copy(loadState = LoadState.FAILED) }
                     }
                 }
         }
