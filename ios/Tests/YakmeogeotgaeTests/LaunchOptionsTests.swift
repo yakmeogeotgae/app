@@ -11,6 +11,12 @@ struct LaunchOptionsTests {
         #expect(options == LaunchOptions(session: nil, socialAccountSignedUp: false, screen: nil))
     }
 
+    @Test("-YakHoldToast YES를 주면 토스트를 붙들고, 없으면 붙들지 않는다 [#146]")
+    func holdToast() {
+        #expect(LaunchOptions(arguments: ["app", "-YakHoldToast", "YES"]).holdsToast)
+        #expect(!LaunchOptions(arguments: ["app"]).holdsToast)
+    }
+
     @Test("디버그 인자로 세션, 소셜 계정, 바로 열 화면을 정한다 [#17]")
     func parse() {
         let options = LaunchOptions(arguments: [

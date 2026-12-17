@@ -1,5 +1,6 @@
 import Foundation
 import YakCore
+import YakDesign
 
 /// 화면이 쓰는 의존성을 한곳에서 만든다(ADR-0009 생성자 주입).
 struct AppDependencies: Sendable {
@@ -331,6 +332,8 @@ struct LaunchOptions: Equatable, Sendable {
     var failsRequests = false
     /// 화면을 연 뒤 띄울 다이얼로그
     var dialog: Dialog?
+    /// 오늘 화면의 토스트가 시간이 지나도 남는다. 화면 테스트가 5초 안에 되돌리기를 누르지 못하는 느린 실행기가 있다(#146)
+    var holdsToast = false
     /// 앱이 뒤로 가면 목의 콩이네 초대 코드를 `N3WC0D`로 바꾼다. 앞으로 올 때 다시 불러오는지 UI 테스트가 본다(#33 AC-24)
     var changesCodeOnBackground = false
     /// 목의 오늘 복용의 시작 상태(#21). 정하면 그 시나리오의 시각에서 흘러가는 시계로 연다
@@ -365,6 +368,7 @@ struct LaunchOptions: Equatable, Sendable {
             failsRequests = Self.value(after: "-YakFail", in: arguments) == "YES"
             dialog = Self.value(after: "-YakDialog", in: arguments).flatMap(Dialog.init(rawValue:))
             changesCodeOnBackground = Self.value(after: "-YakCodeOnBackground", in: arguments) == "YES"
+            holdsToast = Self.value(after: "-YakHoldToast", in: arguments) == "YES"
             scenario = Self.value(after: "-YakScenario", in: arguments).flatMap(MockScenario.init(rawValue:))
             startTime = Self.value(after: "-YakNow", in: arguments).flatMap(Self.time)
             situation = Self.value(after: "-YakSituation", in: arguments).flatMap(DebugSituation.init(rawValue:))
@@ -372,6 +376,13 @@ struct LaunchOptions: Equatable, Sendable {
         #else
             self.init()
         #endif
+    }
+
+    /// 토스트 하나를 드는 곳. `holdsToast`면 닫기 전까지 남는다.
+    @MainActor
+    func toastCenter() -> ToastCenter {
+        guard holdsToast else { return ToastCenter() }
+        return ToastCenter(sleep: { _ in try await Task.sleep(for: .seconds(3600)) })
     }
 
     /// 앱의 시계. 시나리오나 시작 시각이 있으면 오늘(서울) 그 시각에서 흘러가는 시계다.

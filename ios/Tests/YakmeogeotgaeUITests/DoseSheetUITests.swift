@@ -13,32 +13,30 @@ final class DoseSheetUITests: XCTestCase {
 
         row.tap()
         tapWhenSettled(app.buttons["DoseSheetSkip"])
-        XCTAssertTrue(app.buttons["병원에서 쉬래요"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["병원에서 쉬래요"].waitForExistence(timeout: 10))
         app.buttons["병원에서 쉬래요"].tap()
         app.buttons["SkipConfirm"].tap()
 
-        XCTAssertTrue(app.staticTexts["건너뛰었어요"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["건너뛰었어요"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["오늘 4/6"].exists)
         // 토스트가 누를 줄을 가리지 않게 사라진 뒤에 누른다.
-        XCTAssertTrue(app.staticTexts["건너뛰었어요"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["건너뛰었어요"].waitForNonExistence(timeout: 10))
         // 다 챙긴 묶음이라 접힌 줄을 펼쳐서 누른다.
-        app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "모두 챙겼어요")).firstMatch.tap()
+        tapWhenSettled(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "모두 챙겼어요")).firstMatch)
         let skipped = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "건너뜀")).firstMatch
-        XCTAssertTrue(skipped.waitForExistence(timeout: 3))
-        skipped.tap()
-        XCTAssertTrue(app.buttons["RecordSheetCancel"].waitForExistence(timeout: 3))
-        app.buttons["RecordSheetCancel"].tap()
-        XCTAssertTrue(app.staticTexts["건너뛰기를 취소할까요?"].waitForExistence(timeout: 3))
-        app.buttons["건너뛰기 취소"].tap()
+        tapWhenSettled(skipped)
+        tapWhenSettled(app.buttons["RecordSheetCancel"])
+        XCTAssertTrue(app.staticTexts["건너뛰기를 취소할까요?"].waitForExistence(timeout: 10))
+        tapWhenSettled(app.buttons["건너뛰기 취소"])
 
-        XCTAssertTrue(app.staticTexts["기록을 취소했어요"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["오늘 3/6"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["기록을 취소했어요"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["오늘 3/6"].waitForExistence(timeout: 10))
     }
 
-    /// 시트가 올라오는 동안 누르면 빗나가서, 위치가 더 바뀌지 않을 때 누른다.
+    /// 시트가 올라오거나 줄이 펼쳐지는 동안 누르면 빗나가서, 위치가 더 바뀌지 않을 때 누른다.
     @MainActor
     private func tapWhenSettled(_ element: XCUIElement) {
-        XCTAssertTrue(element.waitForExistence(timeout: 3))
+        XCTAssertTrue(element.waitForExistence(timeout: 10))
         var last = CGRect.null
         for _ in 0 ..< 20 where element.frame != last || !element.isHittable {
             last = element.frame

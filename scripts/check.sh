@@ -77,8 +77,21 @@ ios_test() {
   # 화면 테스트는 main의 CI만 돌린다(ADR-0011).
   local skip="-skip-testing:YakmeogeotgaeUITests"
   [ "${GITHUB_EVENT_NAME:-}" = push ] && skip=""
+  # -quiet은 실패한 테스트의 이름만 남긴다. 실패한 줄과 이유는 결과 묶음에서 꺼낸다.
+  local bundle="$root/.review/ios.xcresult" # logs/ 밖에 둬 CI 산출물로 올리지 않는다
+  rm -rf "$bundle"
   xcodebuild -project ios/Yakmeogeotgae.xcodeproj -scheme Yakmeogeotgae \
-    -destination "id=$udid" $skip -quiet test
+    -destination "id=$udid" -resultBundlePath "$bundle" $skip -quiet test && return 0
+  ios_failures "$bundle"
+  return 1
+}
+
+ios_failures() {
+  [ -d "$1" ] || return 0
+  xcrun xcresulttool get test-results summary --path "$1" --compact | python3 -c '
+import json, sys
+for f in json.load(sys.stdin).get("testFailures", []):
+    print("%s: %s" % (f.get("testIdentifierString"), f.get("failureText")))'
 }
 
 android_gradle() {

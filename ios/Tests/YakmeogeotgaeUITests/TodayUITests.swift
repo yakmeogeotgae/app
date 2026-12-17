@@ -2,26 +2,27 @@ import XCTest
 
 /// 오늘 화면의 먹였어요와 되돌리기 [#21 AC-11, AC-12, AC-14]
 final class TodayUITests: XCTestCase {
+    /// 되돌리기 토스트는 5초다. 느린 CI에서는 그 안에 누르지 못해 `-YakHoldToast`로 붙든다(#146).
     @MainActor
     func testGiveThenUndo() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-YakSession", "member", "-YakScenario", "design"]
+        app.launchArguments = ["-YakSession", "member", "-YakScenario", "design", "-YakHoldToast", "YES"]
         app.launch()
 
         XCTAssertTrue(app.staticTexts["오늘 3/6"].waitForExistence(timeout: 10))
         // 오후 7:00(놓침)과 오후 8:00(지금)에 먹였어요가 있다. 첫 번째는 놓친 약이다.
         let give = app.buttons.matching(NSPredicate(format: "label == %@", "먹였어요")).firstMatch
-        XCTAssertTrue(give.waitForExistence(timeout: 5))
+        XCTAssertTrue(give.waitForExistence(timeout: 10))
         give.tap()
 
-        XCTAssertTrue(app.staticTexts["오후 7:00 약을 늦게 기록했어요"].waitForExistence(timeout: 3), "늦은 기록 토스트")
+        XCTAssertTrue(app.staticTexts["오후 7:00 약을 늦게 기록했어요"].waitForExistence(timeout: 10), "늦은 기록 토스트")
         XCTAssertTrue(app.staticTexts["오늘 4/6"].exists, "누른 즉시 수가 바뀐다")
 
         app.buttons["되돌리기"].tap()
 
-        XCTAssertTrue(app.staticTexts["기록을 취소했어요"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["오늘 3/6"].waitForExistence(timeout: 3), "수가 되돌아간다")
+        XCTAssertTrue(app.staticTexts["기록을 취소했어요"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["오늘 3/6"].waitForExistence(timeout: 10), "수가 되돌아간다")
     }
 
     @MainActor
@@ -29,16 +30,16 @@ final class TodayUITests: XCTestCase {
         // [#21 AC-28] 먹였어요 뒤 다른 가족으로 바꾸면 앞 가족의 되돌리기 토스트가 남지 않는다.
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-YakSession", "member", "-YakScenario", "design"]
+        app.launchArguments = ["-YakSession", "member", "-YakScenario", "design", "-YakHoldToast", "YES"]
         app.launch()
         XCTAssertTrue(app.staticTexts["오늘 3/6"].waitForExistence(timeout: 10))
         app.buttons.matching(NSPredicate(format: "label == %@", "먹였어요")).element(boundBy: 1).tap()
-        XCTAssertTrue(app.buttons["되돌리기"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["되돌리기"].waitForExistence(timeout: 10))
 
         app.buttons["TodayFamilyName"].tap()
         app.buttons["FamilySwitchRow-family-studio"].tap()
 
-        XCTAssertTrue(app.staticTexts["오늘은 먹일 약이 없어요"].waitForExistence(timeout: 5), "새 가족의 화면")
+        XCTAssertTrue(app.staticTexts["오늘은 먹일 약이 없어요"].waitForExistence(timeout: 10), "새 가족의 화면")
         XCTAssertFalse(app.buttons["되돌리기"].exists, "앞 가족의 토스트가 없다")
     }
 
@@ -47,16 +48,16 @@ final class TodayUITests: XCTestCase {
         // [#21 AC-14] 먹였어요 뒤 다른 탭에서 되돌리기를 눌러도 취소 토스트가 나온다.
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-YakSession", "member", "-YakScenario", "design"]
+        app.launchArguments = ["-YakSession", "member", "-YakScenario", "design", "-YakHoldToast", "YES"]
         app.launch()
         XCTAssertTrue(app.staticTexts["오늘 3/6"].waitForExistence(timeout: 10))
         app.buttons.matching(NSPredicate(format: "label == %@", "먹였어요")).element(boundBy: 1).tap()
-        XCTAssertTrue(app.buttons["되돌리기"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["되돌리기"].waitForExistence(timeout: 10))
 
         app.buttons["가족"].tap()
         app.buttons["되돌리기"].tap()
 
-        XCTAssertTrue(app.staticTexts["기록을 취소했어요"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["기록을 취소했어요"].waitForExistence(timeout: 10))
     }
 }
 
