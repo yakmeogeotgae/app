@@ -137,7 +137,7 @@ struct LiveApiClientTests {
         #expect(await fixture.transport.sent.count { $0.path == "/v1/auth/reissue" } == 1)
     }
 
-    @Test("재발급이 401이면 토큰을 지우고 만료를 알린다 [AC-3]")
+    @Test("재발급이 401이면 토큰을 지우고 만료를 알린다 [AC-3]", .timeLimit(.minutes(1)))
     func expired() async {
         let fixture = Fixture()
         await fixture.transport.fail("GET /v1/members/me", 401, "DEFAULT_UNAUTHENTICATED")
