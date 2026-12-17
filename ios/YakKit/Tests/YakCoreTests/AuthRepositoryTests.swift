@@ -14,6 +14,19 @@ struct AuthRepositoryTests {
 
     // MARK: - restore
 
+    @Test("토큰만 남고 로그인 수단이 없으면(재설치) 토큰을 지우고 로그인이다 [#42 AC-11]")
+    func restoreAfterReinstall() async throws {
+        let store = InMemoryTokenStore(tokens: AuthTokens(accessToken: "a", refreshToken: "r"))
+        let repository = AuthRepository(
+            api: MockApiClient(),
+            tokenStore: store,
+            providerStore: InMemoryLoginProviderStore()
+        )
+
+        #expect(try await repository.restore() == .login)
+        #expect(await store.load() == nil)
+    }
+
     @Test("저장된 토큰이 없으면 로그인으로 간다 [#17 AC-1]")
     func restoreWithoutToken() async throws {
         let repository = AuthRepository(api: MockApiClient(), tokenStore: InMemoryTokenStore())

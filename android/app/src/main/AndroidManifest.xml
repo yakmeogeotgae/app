@@ -25,6 +25,21 @@
             </intent-filter>
         </activity>
 
+        <!-- Apple 웹 로그인이 끝나고 백엔드 콜백이 돌려보내는 곳(#42). 브라우저가 열어야 해서 내보낸다. 값은 state로 확인한다. -->
+        <activity
+            android:name=".platform.AppleRedirectActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="apple-callback"
+                    android:scheme="yakmeogeotgae" />
+            </intent-filter>
+        </activity>
+
         <!-- 카카오계정 로그인이 끝나고 돌아오는 곳(#41). SDK가 요구하는 모양이라 내보낸 액티비티다. -->
         <activity
             android:name="com.kakao.sdk.auth.AuthCodeHandlerActivity"

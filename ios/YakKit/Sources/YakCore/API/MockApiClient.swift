@@ -33,6 +33,8 @@ public actor MockApiClient: ApiClient {
     /// 테스트가 요청 횟수를 확인한다(spec #34 AC-11·AC-14)
     public private(set) var updateProfileCount = 0
     public private(set) var logoutTokens: [String] = []
+    /// 테스트가 탈퇴 요청에 담긴 Apple 값을 확인한다(spec #42 AC-7)
+    public private(set) var withdrawnApple: AppleCredential?
 
     /// - Parameters:
     ///   - clock: 기본은 기기 시계. 시안을 재현하려면 `FixedClock(MockData.designTime)`
@@ -787,8 +789,9 @@ public actor MockApiClient: ApiClient {
 
     /// 다음 가족장이 필요한 가족을 모두 담지 않았거나, 담은 회원이 그 가족의 다른 구성원이 아니면 409다.
     /// 혼자인 가족은 지우고, 다른 가족은 나를 빼고 담은 회원을 가족장으로 한다(FAM-22, 백엔드 spec 65).
-    public func withdraw(nextLeaders: [NextLeader]) throws {
+    public func withdraw(nextLeaders: [NextLeader], apple: AppleCredential? = nil) throws {
         try failIfSimulated()
+        withdrawnApple = apple
         guard !withdrawn.contains(currentMemberId) else { throw ApiError.notFound }
         let me = currentMemberId
         var next: [String: String] = [:]

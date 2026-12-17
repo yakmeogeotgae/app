@@ -82,6 +82,7 @@ struct FamilyTabStackTests {
             api: MockApiClient(clock: FixedClock(MockData.designTime), currentMemberId: member),
             tokenStore: InMemoryTokenStore(),
             socialLogin: MockSocialLoginClient(),
+            apple: MockAppleAuthorizer(),
             launch: LaunchOptions(arguments: []),
             legalLinks: LegalLinks(infoDictionary: [:]),
             lastFamilyStore: InMemoryLastFamilyStore(),

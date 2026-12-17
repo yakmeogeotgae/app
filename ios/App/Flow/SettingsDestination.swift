@@ -60,6 +60,7 @@ struct SettingsDestination: View {
         let viewModel = WithdrawViewModel(
             draft: draft,
             account: dependencies.account,
+            apple: dependencies.apple,
             onWithdrawn: { [flow] showsToast in
                 flow.signOut(toast: showsToast ? String(localized: "withdraw_done_toast") : nil)
             },

@@ -30,8 +30,14 @@ public struct AuthRepository: Sendable {
 
     /// 저장된 토큰으로 갈 곳을 정한다. 401이면 토큰을 지우고 로그인으로 간다(04 9절).
     /// Keychain을 읽지 못하면 토큰이 없는 것으로 본다.
+    /// 앱을 다시 설치하면 Keychain의 토큰만 남고 로그인 수단(UserDefaults)은 지워진다. 그때는 토큰을 지우고
+    /// 다시 로그인하게 한다. 수단을 모르면 Apple 회원의 탈퇴가 Apple 로그인을 건너뛴다(spec #42 AC-11).
     public func restore() async throws(AppError) -> LaunchDestination {
         guard await (try? tokenStore.load()) != nil else { return .login }
+        if let providerStore, await providerStore.load() == nil {
+            try? await tokenStore.clear()
+            return .login
+        }
         do {
             return try await destinationAfterSignIn()
         } catch .unauthorized {

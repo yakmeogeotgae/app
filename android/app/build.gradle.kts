@@ -9,17 +9,26 @@ plugins {
 }
 
 /**
- * 카카오 네이티브 앱 키. Git 밖의 secrets.properties의 `kakao.nativeAppKey`, 없으면 환경 변수 `KAKAO_NATIVE_APP_KEY`(CI)다
- * (docs/credentials.md). 둘 다 없으면 임시 값이다.
+ * Git 밖의 secrets.properties의 [name], 없으면 환경 변수 [variable](CI)다(docs/credentials.md). 둘 다 없으면 임시 값이다.
  */
-val kakaoAppKey: String =
+fun secretValue(
+    name: String,
+    variable: String,
+): String =
     Properties()
         .apply {
             val file = rootProject.file("secrets.properties")
             if (file.exists()) file.inputStream().use { load(it) }
-        }.getProperty("kakao.nativeAppKey")
-        ?: providers.environmentVariable("KAKAO_NATIVE_APP_KEY").orNull?.takeIf { it.isNotBlank() }
-        ?: "PLACEHOLDER_KAKAO_NATIVE_APP_KEY"
+        }.getProperty(name)
+        ?: providers.environmentVariable(variable).orNull?.takeIf { it.isNotBlank() }
+        ?: "PLACEHOLDER_$variable"
+
+/** Apple 웹 로그인(#42) */
+val appleServiceId: String = secretValue("apple.serviceId", "APPLE_SERVICE_ID")
+val appleRedirectUrl: String = secretValue("apple.redirectUrl", "APPLE_REDIRECT_URL")
+
+/** 카카오 네이티브 앱 키(#41) */
+val kakaoAppKey: String = secretValue("kakao.nativeAppKey", "KAKAO_NATIVE_APP_KEY")
 
 android {
     namespace = "app.yakmeogeotgae"
@@ -42,6 +51,9 @@ android {
         // 카카오 로그인과 카카오톡 공유(#41). 임시 값이면 디버그는 목 로그인을 쓴다.
         buildConfigField("String", "KAKAO_NATIVE_APP_KEY", "\"$kakaoAppKey\"")
         manifestPlaceholders["kakaoAppKey"] = kakaoAppKey
+        // Apple 웹 로그인(#42). 임시 값이면 디버그는 목 로그인을 쓴다.
+        buildConfigField("String", "APPLE_SERVICE_ID", "\"$appleServiceId\"")
+        buildConfigField("String", "APPLE_REDIRECT_URL", "\"$appleRedirectUrl\"")
     }
 
     buildTypes {
@@ -86,7 +98,9 @@ val verifyReleaseConfig by tasks.registering {
     val names = listOf("yak.apiBaseUrl", "yak.termsUrl", "yak.privacyUrl", "yak.storeUrl")
     val values =
         names.associateWith { providers.gradleProperty(it).orElse("") } +
-            ("kakao.nativeAppKey" to providers.provider { kakaoAppKey })
+            ("kakao.nativeAppKey" to providers.provider { kakaoAppKey }) +
+            ("apple.serviceId" to providers.provider { appleServiceId }) +
+            ("apple.redirectUrl" to providers.provider { appleRedirectUrl })
     doLast {
         val placeholders = values.filter { (_, value) -> value.get().isBlank() || value.get().startsWith("PLACEHOLDER_") }.keys
         if (placeholders.isNotEmpty()) {
