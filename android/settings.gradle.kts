@@ -11,6 +11,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Kakao SDK만 이 저장소에서 받는다(#41).
+        maven("https://devrepo.kakao.com/nexus/content/groups/public/") {
+            content { includeGroup("com.kakao.sdk") }
+        }
     }
 }
 

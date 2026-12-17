@@ -24,6 +24,9 @@ settings:
 packages:
   YakKit:
     path: YakKit
+  KakaoSDK:
+    url: https://github.com/kakao/kakao-ios-sdk
+    exactVersion: 2.30.0
 
 targets:
   Yakmeogeotgae:
@@ -38,6 +41,16 @@ targets:
         product: YakDesign
       - package: YakKit
         product: YakCore
+      - package: KakaoSDK
+        product: KakaoSDKCommon
+      - package: KakaoSDK
+        product: KakaoSDKAuth
+      - package: KakaoSDK
+        product: KakaoSDKUser
+      - package: KakaoSDK
+        product: KakaoSDKShare
+      - package: KakaoSDK
+        product: KakaoSDKTemplate
     info:
       path: App/Resources/Info.plist
       properties:
@@ -58,6 +71,14 @@ targets:
         YakTermsURL: $(YAK_TERMS_URL)
         YakPrivacyURL: $(YAK_PRIVACY_URL)
         YakStoreURL: $(YAK_STORE_URL)
+        # 카카오 로그인과 카카오톡 공유(#41). 앱 키는 Secrets.xcconfig에 둔다(docs/credentials.md).
+        YakKakaoAppKey: $(KAKAO_NATIVE_APP_KEY)
+        CFBundleURLTypes:
+          - CFBundleURLSchemes:
+              - kakao$(KAKAO_NATIVE_APP_KEY)
+        LSApplicationQueriesSchemes:
+          - kakaokompassauth
+          - kakaolink
     entitlements:
       path: App/Yakmeogeotgae.entitlements
       properties:

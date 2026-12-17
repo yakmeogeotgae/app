@@ -7,11 +7,13 @@ struct YakmeogeotgaeApp: App {
 
     init() {
         MascotRefresh.hideSystemIndicator()
+        KakaoSetup.start()
     }
 
     var body: some Scene {
         WindowGroup {
             AppRootView(dependencies: dependencies)
+                .onOpenURL { KakaoSetup.handle($0) }
         }
     }
 }

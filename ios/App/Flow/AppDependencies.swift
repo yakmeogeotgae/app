@@ -17,6 +17,8 @@ struct AppDependencies: Sendable {
     let permission: any NotificationPermission
     let alertStore: any AlertStore
     let storeURL: URL?
+    /// 카카오톡 공유. 앱 키가 없으면 nil이다(#41)
+    var kakao: (any KakaoGateway)?
     #if DEBUG
         /// 상황을 일으키는 목. 상황을 고르기 전의 네트워크와 권한은 실제 값이다
         var debugControls: DebugControls?
@@ -110,14 +112,18 @@ struct AppDependencies: Sendable {
         #endif
     }
 
-    /// 앱이 쓰는 의존성. 백엔드가 준비되기 전에는 목 API와 목 소셜 로그인이다.
-    /// 실제 연결은 #41, #42, #44에서 여기서 바꾼다. 그 전까지 Release는 컴파일되지 않는다(목으로 내보내지 않는다).
+    /// 앱이 쓰는 의존성. 백엔드가 준비되기 전에는 목 API다. 카카오 앱 키가 있으면 카카오만 실제 SDK를 쓴다(#41).
+    /// 시작 인자(`-Yak…`)를 준 실행은 화면 테스트와 스크린샷이라 목만 쓴다.
+    /// 남은 연결은 #42, #44에서 여기서 바꾼다. 그 전까지 Release는 컴파일되지 않는다(목으로 내보내지 않는다).
     static func live(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         infoDictionary: [String: Any] = Bundle.main.infoDictionary ?? [:]
     ) -> AppDependencies {
         let launch = LaunchOptions(arguments: arguments)
         let container = SharedContainer(infoDictionary: infoDictionary)
+        let usesKakao = KakaoAppKey.value(infoDictionary["YakKakaoAppKey"]) != nil
+            && !arguments.contains { $0.hasPrefix("-Yak") }
+        let kakao: (any KakaoGateway)? = usesKakao ? LiveKakaoGateway() : nil
         #if DEBUG
             // `-YakSituation`은 매번 같은 화면이 나오게 실제 네트워크, 권한, 저장 값을 쓰지 않는다.
             let isolated = launch.situation != nil
@@ -135,7 +141,8 @@ struct AppDependencies: Sendable {
             return AppDependencies(
                 api: api,
                 tokenStore: KeychainStore(accessGroup: container?.keychainAccessGroup),
-                socialLogin: MockSocialLoginClient(),
+                socialLogin: kakao.map { KakaoSocialLoginClient(kakao: $0, others: MockSocialLoginClient()) }
+                    ?? MockSocialLoginClient(),
                 launch: launch,
                 legalLinks: LegalLinks(infoDictionary: infoDictionary),
                 lastFamilyStore: launch.lastFamilyStore(appGroup: container?.appGroupID),
@@ -146,10 +153,11 @@ struct AppDependencies: Sendable {
                 permission: permission,
                 alertStore: isolated ? InMemoryAlertStore() : UserDefaultsAlertStore(suiteName: container?.appGroupID),
                 storeURL: LegalLinks.url(infoDictionary["YakStoreURL"]),
+                kakao: kakao,
                 debugControls: DebugControls(api: api, network: network, permission: permission)
             )
         #else
-            #error("실제 ApiClient와 소셜 로그인(#41, #42, #44)을 붙이기 전에는 Release를 만들 수 없다")
+            #error("실제 ApiClient와 Apple 로그인(#42, #44)을 붙이기 전에는 Release를 만들 수 없다")
         #endif
     }
 }

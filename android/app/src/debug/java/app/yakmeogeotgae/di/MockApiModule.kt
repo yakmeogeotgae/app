@@ -1,6 +1,7 @@
 package app.yakmeogeotgae.di
 
 import android.content.Context
+import android.os.Build
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import app.yakmeogeotgae.core.data.api.ApiClient
@@ -16,6 +17,9 @@ import app.yakmeogeotgae.feature.alerts.InMemoryAlertStore
 import app.yakmeogeotgae.flow.SituationRunner
 import app.yakmeogeotgae.launch.DebugSituation
 import app.yakmeogeotgae.launch.LaunchOptionsStore
+import app.yakmeogeotgae.platform.CurrentActivity
+import app.yakmeogeotgae.platform.KakaoAppKey
+import app.yakmeogeotgae.platform.LiveKakaoGateway
 import app.yakmeogeotgae.platform.MockSocialLoginClient
 import app.yakmeogeotgae.platform.NetworkMonitor
 import app.yakmeogeotgae.platform.NotificationPermission
@@ -25,6 +29,8 @@ import app.yakmeogeotgae.platform.SimulatedNotificationPermission
 import app.yakmeogeotgae.platform.SocialLoginClient
 import app.yakmeogeotgae.platform.SystemNetworkMonitor
 import app.yakmeogeotgae.platform.SystemNotificationPermission
+import app.yakmeogeotgae.platform.socialLoginClientFor
+import app.yakmeogeotgae.platform.usesKakaoSdk
 import dagger.Lazy
 import dagger.Module
 import dagger.Provides
@@ -35,7 +41,7 @@ import java.time.Clock
 import javax.inject.Singleton
 
 /**
- * 백엔드가 준비되기 전의 목 API와 목 소셜 로그인. 디버그 빌드에만 있다(#56).
+ * 백엔드가 준비되기 전의 목 API와 목 소셜 로그인. 디버그 빌드에만 있다(#56). 카카오 앱 키가 있으면 카카오만 실제 SDK를 쓴다(#41).
  * 릴리스에는 이 바인딩이 없어, 실제 구현을 붙이기 전에는 의존성 그래프가 완성되지 않는다.
  */
 @Module
@@ -124,5 +130,14 @@ object MockApiModule {
 
     @Provides
     @Singleton
-    fun socialLoginClient(): SocialLoginClient = MockSocialLoginClient()
+    fun socialLoginClient(
+        @ApplicationContext context: Context,
+        activities: CurrentActivity,
+        launch: LaunchOptionsStore,
+    ): SocialLoginClient =
+        socialLoginClientFor(
+            usesKakaoSdk(KakaoAppKey.current, launch.options, Build.FINGERPRINT),
+            LiveKakaoGateway(context, activities),
+            MockSocialLoginClient(),
+        )
 }

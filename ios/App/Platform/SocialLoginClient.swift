@@ -9,7 +9,7 @@ enum SocialLoginError: Error, Equatable {
 }
 
 /// 카카오·Apple SDK의 로그인. 성공하면 서버에 넘길 소셜 토큰을 준다.
-/// 실제 구현은 #41(카카오), #42(Apple)에서 이 프로토콜 뒤에 더한다.
+/// 카카오는 `KakaoSocialLoginClient`다. Apple은 #42에서 이 프로토콜 뒤에 더한다.
 protocol SocialLoginClient: Sendable {
     func signIn(with provider: SocialProvider) async throws(SocialLoginError) -> String
 }

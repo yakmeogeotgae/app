@@ -1,6 +1,6 @@
 #!/bin/sh
 # Release 빌드는 실제 값이 있어야 한다. 비었거나 임시 값(PLACEHOLDER_)이면 실패한다(docs/credentials.md).
-# 검사하는 값: DEVELOPMENT_TEAM, YAK_TERMS_URL, YAK_PRIVACY_URL, API_BASE_URL(목 API로 Release를 만들지 않는다). Xcode가 빌드 설정을 환경 변수로 넘겨준다.
+# 검사하는 값: DEVELOPMENT_TEAM, YAK_TERMS_URL, YAK_PRIVACY_URL, API_BASE_URL(목 API로 Release를 만들지 않는다), KAKAO_NATIVE_APP_KEY. Xcode가 빌드 설정을 환경 변수로 넘겨준다.
 set -eu
 
 if [ "${CONFIGURATION:-}" != "Release" ]; then
@@ -31,3 +31,4 @@ require_url() { # 이름 값. xcconfig는 `//`부터 주석으로 읽어 주소�
 require_url YAK_TERMS_URL "${YAK_TERMS_URL:-}"
 require_url YAK_PRIVACY_URL "${YAK_PRIVACY_URL:-}"
 require_url API_BASE_URL "${API_BASE_URL:-}"
+require KAKAO_NATIVE_APP_KEY "${KAKAO_NATIVE_APP_KEY:-}" ios/Config/Secrets.xcconfig
