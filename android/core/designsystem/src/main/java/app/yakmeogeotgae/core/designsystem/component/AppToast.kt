@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -59,6 +60,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /** 토스트 오른쪽의 행동 글자. 되돌리기면 토스트가 5초 보인다. */
@@ -172,6 +174,11 @@ fun ToastHost(
     }
 }
 
+/** 남은 시간 막대는 시간 표시라, 애니메이션 배율이 0이거나 달라도 타이머와 같은 속도로 줄인다(iOS와 같다, #154). */
+private object RealTimeScale : MotionDurationScale {
+    override val scaleFactor = 1f
+}
+
 /**
  * 토스트 한 장. toast 바탕, 모서리 16, 안쪽 14×16, 아이콘 18 + 14/700, 오른쪽 행동(accent).
  * 되돌리기가 있으면 아래 막대가 5초에 걸쳐 줄어든다.
@@ -186,8 +193,10 @@ fun AppToast(
     val remaining = remember(item.id) { Animatable(1f) }
     val isUndo = item.action?.isUndo == true
     if (isUndo) {
-        // lint-motion: allow 남은 시간을 보이는 진행 막대라 옮기는 움직임이 아니다
-        LaunchedEffect(item.id) { remaining.animateTo(0f, tween(Motion.UNDO_WINDOW.toInt(), easing = LinearEasing)) }
+        LaunchedEffect(item.id) {
+            // lint-motion: allow 남은 시간을 보이는 진행 막대라 옮기는 움직임이 아니다
+            withContext(RealTimeScale) { remaining.animateTo(0f, tween(Motion.UNDO_WINDOW.toInt(), easing = LinearEasing)) }
+        }
     }
     val accent = colors.accent
     Row(
