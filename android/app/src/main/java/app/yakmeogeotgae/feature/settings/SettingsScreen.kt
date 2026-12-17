@@ -59,6 +59,7 @@ import app.yakmeogeotgae.core.designsystem.component.SectionTitle
 import app.yakmeogeotgae.core.designsystem.pressScale
 import app.yakmeogeotgae.core.domain.auth.SocialProvider
 import app.yakmeogeotgae.core.domain.model.Member
+import app.yakmeogeotgae.feature.family.LoadState
 
 /** G1-Settings. 화면이 보일 때마다(앱이 앞으로 올 때, 내 프로필에서 돌아올 때) 내 정보를 다시 불러온다. */
 @Composable
@@ -109,8 +110,8 @@ fun SettingsContent(
             modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
         )
         when (state.loadState) {
-            SettingsLoadState.LOADING -> Spacer(Modifier.weight(1f))
-            SettingsLoadState.FAILED ->
+            LoadState.LOADING -> Spacer(Modifier.weight(1f))
+            LoadState.FAILED ->
                 FullScreenError(
                     title = stringResource(R.string.load_failed_title),
                     message = stringResource(R.string.load_failed_message),
@@ -118,7 +119,7 @@ fun SettingsContent(
                     onRetry = { onAction(SettingsAction.Load) },
                     modifier = Modifier.weight(1f),
                 )
-            SettingsLoadState.LOADED ->
+            LoadState.LOADED ->
                 SettingsRows(
                     state = state,
                     appVersion = appVersion,
@@ -293,7 +294,7 @@ private fun LogoutDialog(
 
 private val previewState =
     SettingsUiState(
-        loadState = SettingsLoadState.LOADED,
+        loadState = LoadState.LOADED,
         member = Member("me", "태풍", "cloud"),
         provider = SocialProvider.KAKAO,
     )
