@@ -1,0 +1,170 @@
+package app.yakmeogeotgae.core.designsystem.component
+
+import android.content.Context
+import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import app.yakmeogeotgae.core.designsystem.YakTheme
+import app.yakmeogeotgae.core.designsystem.rememberReduceMotion
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** 나타나기, 시트 되돌아가기, 마스코트 팝의 동작 줄이기 (#135) */
+@RunWith(RobolectricTestRunner::class)
+class ReduceMotionTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private fun setReduceMotion(on: Boolean) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, if (on) 0f else 1f)
+    }
+
+    /** 프레임마다 읽은 [tag]의 자리와 크기. 아직 없는 프레임은 뺀다. */
+    private fun boundsOverFrames(tag: String): Set<DpRect> =
+        (1..30)
+            .mapNotNull {
+                compose.mainClock.advanceTimeByFrame()
+                compose.waitForIdle()
+                if (compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()) {
+                    null
+                } else {
+                    compose.onNodeWithTag(tag).getBoundsInRoot()
+                }
+            }.toSet()
+
+    /** [entrance]로 칸이 나타나는 동안의 자리와 크기 */
+    private fun boundsWhileAppearing(entrance: (Boolean) -> AppEntrance): Set<DpRect> {
+        var visible by mutableStateOf(false)
+        compose.setContent {
+            val reduceMotion = rememberReduceMotion()
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                AnimatedVisibility(visible, enter = entrance(reduceMotion).enter()) {
+                    Box(Modifier.size(100.dp).testTag("box"))
+                }
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { visible = true }
+        return boundsOverFrames("box")
+    }
+
+    @Test
+    fun `토스트는 아래에서 올라온다 (#135)`() {
+        setReduceMotion(false)
+
+        assertTrue(boundsWhileAppearing(AppEntrance::toast).size > 1)
+    }
+
+    @Test
+    fun `동작 줄이기면 AppEntrance의 토스트는 제자리에서 나타난다 (#135)`() {
+        setReduceMotion(true)
+
+        assertEquals(1, boundsWhileAppearing(AppEntrance::toast).size)
+    }
+
+    @Test
+    fun `동작 줄이기면 AppEntrance의 시트는 제자리에서 나타난다 (#135)`() {
+        setReduceMotion(true)
+
+        assertEquals(1, boundsWhileAppearing(AppEntrance::sheet).size)
+    }
+
+    @Test
+    fun `동작 줄이기면 AppEntrance의 다이얼로그는 크기 변화 없이 나타난다 (#135)`() {
+        setReduceMotion(true)
+
+        assertEquals(1, boundsWhileAppearing(AppEntrance::dialog).size)
+    }
+
+    /** 시트를 닫히지 않을 만큼 끌었다 놓은 뒤의 자리들 */
+    private fun sheetBoundsAfterShortDrag(): Set<DpRect> {
+        compose.setContent {
+            YakTheme(darkTheme = false) {
+                AppSheet(isPresented = true, onDismiss = {}) { Box(Modifier.fillMaxWidth().height(400.dp)) }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("AppSheet").performTouchInput {
+            down(center)
+            repeat(5) { moveBy(Offset(0f, 12f), delayMillis = 100) }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("AppSheet").performTouchInput { up() }
+        return boundsOverFrames("AppSheet")
+    }
+
+    @Test
+    fun `AppSheet를 조금 끌었다 놓으면 스프링으로 돌아간다 (#135)`() {
+        setReduceMotion(false)
+
+        val bounds = sheetBoundsAfterShortDrag()
+
+        assertTrue("bounds=$bounds", bounds.size > 2)
+    }
+
+    @Test
+    fun `동작 줄이기면 AppSheet는 끌었다 놓은 자리에서 바로 돌아간다 (#135)`() {
+        setReduceMotion(true)
+
+        val bounds = sheetBoundsAfterShortDrag()
+
+        assertEquals("bounds=$bounds", 1, bounds.size)
+    }
+
+    private fun mascotsAfterTrigger(): Int {
+        var trigger by mutableIntStateOf(0)
+        compose.setContent {
+            YakTheme(darkTheme = false) { Box { DoneMascotPop(trigger, Modifier.testTag("DoneMascotPop")) } }
+        }
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { trigger++ }
+        repeat(3) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+        }
+        return compose.onAllNodesWithTag("DoneMascotPop", useUnmergedTree = true).fetchSemanticsNodes().size
+    }
+
+    @Test
+    fun `마지막 약의 마스코트가 튀어나온다 (#135)`() {
+        setReduceMotion(false)
+
+        assertEquals(1, mascotsAfterTrigger())
+    }
+
+    @Test
+    fun `동작 줄이기면 DoneMascotPop을 그리지 않는다 (#135)`() {
+        setReduceMotion(true)
+
+        mascotsAfterTrigger()
+
+        compose.onAllNodesWithTag("DoneMascotPop", useUnmergedTree = true).assertCountEquals(0)
+    }
+}

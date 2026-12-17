@@ -25,9 +25,9 @@ class SplashContentTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun setAnimatorScale(scale: Float) {
+    private fun setReduceMotion(on: Boolean) {
         val resolver = ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver
-        Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, scale)
+        Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, if (on) 0f else 1f)
     }
 
     private fun introTop() = compose.onNodeWithTag("SplashIntro").getBoundsInRoot().top
@@ -61,21 +61,21 @@ class SplashContentTest {
 
     @Test
     fun `동작 줄이기면 점이 멈춰 있다 (#40 AC-10)`() {
-        setAnimatorScale(0f)
+        setReduceMotion(true)
 
         assertFalse(dotsChange())
     }
 
     @Test
     fun `점은 차례로 짙어진다 (#40 AC-9)`() {
-        setAnimatorScale(1f)
+        setReduceMotion(false)
 
         assertTrue(dotsChange())
     }
 
     @Test
     fun `처음 그릴 때 마스코트는 작게 시작해 팝으로 커진다 (#19 AC-5)`() {
-        setAnimatorScale(1f)
+        setReduceMotion(false)
         compose.mainClock.autoAdvance = false
         compose.setContent { YakTheme(darkTheme = false) { SplashContent() } }
 
@@ -91,7 +91,7 @@ class SplashContentTest {
 
     @Test
     fun `동작 줄이기가 켜져 있으면 처음부터 제 크기로 멈춰 있다 (#19 AC-5)`() {
-        setAnimatorScale(0f)
+        setReduceMotion(true)
         compose.mainClock.autoAdvance = false
         compose.setContent { YakTheme(darkTheme = false) { SplashContent() } }
 

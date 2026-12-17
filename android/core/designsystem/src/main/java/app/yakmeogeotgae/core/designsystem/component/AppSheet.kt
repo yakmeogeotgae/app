@@ -177,7 +177,8 @@ private fun SheetPanel(
                             onDismiss()
                         } else {
                             isPast = false
-                            offset.animateTo(0f, Motion.resolve(Motion.springSpec(), reduceMotion))
+                            // 동작 줄이기면 옮겨 가지 않고 바로 제자리다
+                            if (reduceMotion) offset.snapTo(0f) else offset.animateTo(0f, Motion.springSpec())
                         }
                     },
                 ).semantics(mergeDescendants = false) {

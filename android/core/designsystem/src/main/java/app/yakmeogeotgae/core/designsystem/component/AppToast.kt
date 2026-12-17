@@ -186,6 +186,7 @@ fun AppToast(
     val remaining = remember(item.id) { Animatable(1f) }
     val isUndo = item.action?.isUndo == true
     if (isUndo) {
+        // lint-motion: allow 남은 시간을 보이는 진행 막대라 옮기는 움직임이 아니다
         LaunchedEffect(item.id) { remaining.animateTo(0f, tween(Motion.UNDO_WINDOW.toInt(), easing = LinearEasing)) }
     }
     val accent = colors.accent

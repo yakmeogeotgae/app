@@ -23,22 +23,8 @@ from pathlib import Path
 
 from lint_vm_tests import strip, test_cases
 
-# 검사를 만들 때(#130) 테스트가 없던 파일. 테스트를 쓰면 지운다. 새 파일은 더하지 않는다.
-KNOWN = {
-    "android/app/src/main/java/app/yakmeogeotgae/feature/start/SplashScreen.kt",
-    "android/app/src/main/java/app/yakmeogeotgae/feature/today/TodayScreen.kt",
-    "android/core/designsystem/src/main/java/app/yakmeogeotgae/core/designsystem/component/AppEntrance.kt",
-    "android/core/designsystem/src/main/java/app/yakmeogeotgae/core/designsystem/component/AppSheet.kt",
-    "android/core/designsystem/src/main/java/app/yakmeogeotgae/core/designsystem/component/AppToast.kt",
-    "android/core/designsystem/src/main/java/app/yakmeogeotgae/core/designsystem/component/DoneMascotPop.kt",
-    "ios/App/Features/Today/TodayScreen.swift",
-    "ios/YakKit/Sources/YakDesign/Components/AppEntrance.swift",
-    "ios/YakKit/Sources/YakDesign/Components/DoneMascotPop.swift",
-    "ios/YakKit/Sources/YakDesign/Components/DoseRow.swift",
-    "ios/YakKit/Sources/YakDesign/Components/MascotRefresh.swift",
-    "ios/YakKit/Sources/YakDesign/Components/PawBurst.swift",
-    "ios/YakKit/Sources/YakDesign/Components/Skeleton.swift",
-}
+# 알고도 남긴 파일. 지금은 없다(#135). 새 파일은 더하지 않는다.
+KNOWN = set()
 ALLOW = re.compile(r"lint-motion:\s*allow\s+\S")
 MOTION = {
     ".kt": re.compile(r"\b(?:rememberInfiniteTransition|infiniteRepeatable|animateItem|slideIn\w*|slideOut\w*)\s*\("
