@@ -30,16 +30,14 @@ struct FamilyTabStack: View {
                         BlockedScreen(viewModel: blocked, onBack: flow.popFamilyTab)
                     }
                 case .petRegister:
-                    // 화면은 처음 만든 뷰모델을 들고 있어, 연 때의 값이 남는다
-                    let visit = flow.petRegisterVisit
-                    PetRegisterScreen(
-                        viewModel: PetRegisterViewModel(
-                            family: family,
-                            pets: dependencies.pets,
-                            errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
-                            onFinished: flow.scoped { [flow] in flow.finishPetRegister(family.id, visit: visit) }
-                        ),
-                        onBack: flow.popFamilyTab
+                    // 뷰모델은 처음 한 번만 만든다. 연 때의 값이 남는다
+                    OnceView(
+                        make: {
+                            FamilyTabSession.makePetRegisterViewModel(
+                                family: family, dependencies: dependencies, flow: flow
+                            )
+                        },
+                        content: { PetRegisterScreen(viewModel: $0, onBack: flow.popFamilyTab) }
                     )
                 case let .petProfile(id, readOnly):
                     PetProfileScreen(
@@ -109,6 +107,21 @@ extension FamilyTabSession {
                     flow?.closeBlocked(family.id)
                 }
             }
+        )
+    }
+
+    /// 반려동물 등록. 만든 때의 방문 번호로 닫아, 늦게 끝난 등록이 다시 연 화면을 닫지 않는다(#116)
+    static func makePetRegisterViewModel(
+        family: Family,
+        dependencies: AppDependencies,
+        flow: AppFlow
+    ) -> PetRegisterViewModel {
+        let visit = flow.petRegisterVisit
+        return PetRegisterViewModel(
+            family: family,
+            pets: dependencies.pets,
+            errorDelay: { try await Task.sleep(for: StartTiming.errorDelay) },
+            onFinished: flow.scoped { [flow] in flow.finishPetRegister(family.id, visit: visit) }
         )
     }
 

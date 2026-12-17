@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import YakCore
 
@@ -48,6 +49,31 @@ struct PetProfileTests {
     @Test("기록이 있는 반려동물은 삭제를 거절한다 [#64 AC-9, PET-9]")
     func deleteWithRecords() async throws {
         #expect(try await repository(api()).delete(familyId: ID.family, petId: ID.kongi) == .hasRecords)
+    }
+
+    @Test("먹였다가 취소한 기록만 있으면 삭제한다 [#140, PET-9, D-158]")
+    func deleteWithOnlyCanceledRecords() async throws {
+        let clock = SettableClock(MockData.designTime)
+        let api = MockApiClient(clock: clock, currentMemberId: ID.taepung)
+        let pet = try await api.registerPet(familyId: ID.family, species: .dog, name: "두부", icon: "dog2")
+        let medication = try await api.createMedication(familyId: ID.family, name: "감기약", unit: .tablet, memo: nil)
+        let today = LocalDate(clock.now)
+        _ = try await api.createPrescription(
+            petId: pet.id,
+            medicationId: medication.id,
+            draft: PrescriptionDraft(
+                repeat: .daily,
+                times: [DoseTime(time: LocalTime(hour: 20, minute: 30), amount: 1)],
+                startDate: today,
+                endDate: nil
+            )
+        )
+        clock.set(today.at(LocalTime(hour: 20, minute: 40)))
+        let dose = try #require(try await api.doses(familyId: ID.family, date: today).first { $0.petId == pet.id })
+        _ = try await api.give(doseId: dose.id, givenAt: nil)
+        _ = try await api.cancelRecord(doseId: dose.id)
+
+        #expect(try await repository(api).delete(familyId: ID.family, petId: pet.id) == .deleted)
     }
 
     @Test("구성원은 삭제, 별로 보내기, 되돌리기가 403이다 [#64 AC-15, PET-5]")
@@ -124,5 +150,21 @@ struct PetProfileTests {
 
         #expect(starred.pets.map(\.name) == ["초코"])
         #expect(starred.isLeader)
+    }
+}
+
+private final class SettableClock: AppClock {
+    private let current: OSAllocatedUnfairLock<Date>
+
+    init(_ now: Date) {
+        current = OSAllocatedUnfairLock(initialState: now)
+    }
+
+    var now: Date {
+        current.withLock { $0 }
+    }
+
+    func set(_ date: Date) {
+        current.withLock { $0 = date }
     }
 }

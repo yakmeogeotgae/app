@@ -1,5 +1,6 @@
 package app.yakmeogeotgae.feature.family
 
+import app.yakmeogeotgae.core.data.api.ApiClient
 import app.yakmeogeotgae.core.data.api.ApiError
 import app.yakmeogeotgae.core.data.api.MockApiClient
 import app.yakmeogeotgae.core.data.api.MockData
@@ -8,6 +9,7 @@ import app.yakmeogeotgae.core.data.family.FamilyRepository
 import app.yakmeogeotgae.core.data.family.InMemoryLastFamilyStore
 import app.yakmeogeotgae.core.domain.family.InviteRemaining
 import app.yakmeogeotgae.core.domain.model.Family
+import app.yakmeogeotgae.core.domain.model.FamilyMember
 import app.yakmeogeotgae.core.domain.model.PetSpecies
 import app.yakmeogeotgae.feature.start.MainDispatcherRule
 import app.yakmeogeotgae.flow.AppFlow
@@ -17,6 +19,7 @@ import app.yakmeogeotgae.launch.LaunchOptions
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import app.yakmeogeotgae.launch.LaunchScreen
 import app.yakmeogeotgae.platform.InviteSender
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -160,6 +163,50 @@ class FamilyViewModelTest {
             assertEquals(LoadState.LOADED, viewModel.state.value.loadState)
             assertEquals(4, viewModel.state.value.members.items.size)
         }
+
+    @Test
+    fun `늦게 온 옛 불러오기는 새 값을 덮지 않는다 (#140)`() =
+        runTest(main.dispatcher) {
+            val mock = api()
+            val held = HeldMembersApi(mock)
+            val viewModel =
+                FamilyViewModel(
+                    kongine,
+                    FamilyRepository(held, InMemoryLastFamilyStore()),
+                    flow,
+                    clock,
+                    sender,
+                    FamilyRequestGate(CoroutineScope(main.dispatcher)),
+                    LaunchOptionsStore(),
+                )
+            val gate = CompletableDeferred<Unit>()
+            held.gate = gate
+            viewModel.onAction(FamilyAction.Refresh)
+            runCurrent()
+            mock.removeMember(ID.FAMILY, ID.MOM)
+            loaded(viewModel)
+            assertEquals(3, viewModel.state.value.members.items.size)
+
+            gate.complete(Unit)
+            runCurrent()
+
+            assertEquals(3, viewModel.state.value.members.items.size)
+        }
+
+    /** 다음 구성원 읽기 하나가 [gate]가 끝날 때까지 기다린다. 읽기는 기다리기 전에 한다 */
+    private class HeldMembersApi(
+        private val mock: MockApiClient,
+    ) : ApiClient by mock {
+        var gate: CompletableDeferred<Unit>? = null
+
+        override suspend fun members(familyId: String): List<FamilyMember> {
+            val held = gate
+            gate = null
+            val members = mock.members(familyId)
+            held?.await()
+            return members
+        }
+    }
 
     // 초대 코드
 

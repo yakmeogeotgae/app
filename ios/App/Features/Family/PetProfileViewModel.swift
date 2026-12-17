@@ -51,6 +51,8 @@ final class PetProfileViewModel {
     @ObservationIgnored private let onExit: @MainActor (String?) -> Void
     @ObservationIgnored private var isExpanded = false
     @ObservationIgnored private var lastAction: Action?
+    /// 마지막으로 불러온 날. 다시 읽기가 실패하면 이날의 값으로 다음 0시를 건다
+    @ObservationIgnored private var loadedDay: LocalDate?
     @ObservationIgnored private(set) var actionTask: Task<Void, Never>?
     @ObservationIgnored private(set) var midnightTask: Task<Void, Never>?
     @ObservationIgnored private let sleep: @Sendable (TimeInterval) async throws -> Void
@@ -162,10 +164,12 @@ final class PetProfileViewModel {
 
     private func reload(watchesMidnight: Bool) async {
         do {
-            let loaded = try await pets.profile(familyId: family.id, petId: petId, today: LocalDate(clock.now))
+            let today = LocalDate(clock.now)
+            let loaded = try await pets.profile(familyId: family.id, petId: petId, today: today)
             guard !Task.isCancelled else { return }
             let keepsEdits = isChanged
             profile = loaded
+            loadedDay = today
             if loaded.pet.starredAt != nil {
                 isReadOnly = true
             }
@@ -177,13 +181,17 @@ final class PetProfileViewModel {
             makeRows()
             loadState = .loaded
             if watchesMidnight {
-                watchMidnight(loaded)
+                watchMidnight(loaded, since: today)
             }
         } catch {
             guard !Task.isCancelled else { return }
             if error == .notFound {
                 exitGone()
-            } else if profile == nil {
+            } else if let profile, let loadedDay {
+                if watchesMidnight {
+                    watchMidnight(profile, since: loadedDay)
+                }
+            } else {
                 loadState = .failed
             }
         }
@@ -205,11 +213,11 @@ final class PetProfileViewModel {
     }
 
     /// 종료일이 남은 처방이 있으면 다음 0시(가족 시간대)에 다시 읽는다. 그래야 끝난 처방이 `먹는 약`에서 빠진다.
-    private func watchMidnight(_ loaded: PetProfile) {
+    private func watchMidnight(_ loaded: PetProfile, since day: LocalDate) {
         midnightTask?.cancel()
         let now = clock.now
         let today = LocalDate(now)
-        guard loaded.medications.contains(where: { $0.prescription.endDate.map { $0 >= today } ?? false })
+        guard loaded.medications.contains(where: { $0.prescription.endDate.map { $0 >= day } ?? false })
         else { return }
         let seconds = today.adding(days: 1).startOfDay.timeIntervalSince(now)
         midnightTask = Task { [weak self, sleep] in

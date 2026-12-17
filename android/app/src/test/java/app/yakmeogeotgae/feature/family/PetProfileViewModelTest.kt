@@ -291,6 +291,30 @@ class PetProfileViewModelTest {
         }
 
     @Test
+    fun `자정에 다시 읽기가 실패해도 다음 자정에 다시 읽는다 (#140)`() =
+        runTest(dispatcher) {
+            val petId = newPet()
+            prescribe(petId, "감기약", endDate = FamilyCalendar.date(clock.now))
+            val viewModel = newViewModel(petId)
+            viewModel.onAction(PetProfileAction.Load)
+            runCurrent()
+            val midnight = FamilyCalendar.instant(FamilyCalendar.date(clock.now).plusDays(1), LocalTime.MIDNIGHT)
+            val untilMidnight = Duration.between(clock.now, midnight).toMillis()
+
+            api.loadError = ApiError.Server
+            clock.now = clock.now.plusSeconds(86_400)
+            advanceTimeBy(untilMidnight)
+            runCurrent()
+            assertTrue(viewModel.state.value.showsMedications)
+
+            api.loadError = null
+            clock.now = clock.now.plusSeconds(86_400)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.showsMedications)
+        }
+
+    @Test
     fun `자정 전에 일찍 깨면 다시 기다리지 않는다 (#137)`() =
         runTest(dispatcher) {
             val petId = newPet()

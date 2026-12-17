@@ -370,6 +370,38 @@ struct PetProfileViewModelTests {
         #expect(!viewModel.medicationRows.compactMap(\.medicationId).contains(medication.id))
     }
 
+    @Test("자정에 다시 읽기가 실패해도 다음 자정에 다시 읽는다 [#140]")
+    func rewatchesAfterFailedReload() async {
+        let lastDay = MockData.designTime.addingTimeInterval(6 * 86400)
+        let clock = MovingClock(lastDay)
+        let mock = api()
+        let waits = OSAllocatedUnfairLock(initialState: 0)
+        let viewModel = PetProfileViewModel(
+            family: family,
+            petId: ID.bori,
+            readOnly: false,
+            pets: PetRepository(api: mock),
+            clock: clock,
+            errorDelay: {},
+            sleep: { seconds in
+                clock.set(clock.now.addingTimeInterval(seconds))
+                let wait = waits.withLock { $0 += 1; return $0 }
+                // 첫 자정에만 오프라인이다
+                await mock.simulateFailure(wait == 1 ? URLError(.notConnectedToInternet) : nil)
+            },
+            onExit: { _ in }
+        )
+
+        await viewModel.load()
+        viewModel.expandMedications()
+        await viewModel.midnightTask?.value
+        #expect(viewModel.medicationRows.compactMap(\.medicationId).contains(ID.earDrop))
+        await viewModel.midnightTask?.value
+
+        #expect(waits.withLock { $0 } == 2)
+        #expect(!viewModel.medicationRows.compactMap(\.medicationId).contains(ID.earDrop))
+    }
+
     @Test("자정 전에 일찍 깨면 다시 기다리지 않는다 [#137]")
     func doesNotRewatchWhenWokenEarly() async {
         let waits = OSAllocatedUnfairLock(initialState: 0)

@@ -569,7 +569,8 @@ class MockApiClient(
     private fun today(): LocalDate = FamilyCalendar.date(clock.instant())
 
     private fun hasRecords(prescriptionId: String): Boolean =
-        seed.doses.any { it.prescriptionId == prescriptionId && it.history.isNotEmpty() } ||
+        // 취소하면 기록이 없는 것이다(PET-9, RX-20, D-158).
+        seed.doses.any { it.prescriptionId == prescriptionId && it.activeRecord != null } ||
             // 시드의 지난 처방은 복용이 없지만 먹인 적이 있는 것으로 본다.
             prescriptionId == MockData.ID.RX_HEART_ENDED ||
             prescriptionId == MockData.ID.RX_HEART

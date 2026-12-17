@@ -5,15 +5,25 @@ import app.yakmeogeotgae.core.data.api.MockApiClient
 import app.yakmeogeotgae.core.data.api.MockData.ID
 import app.yakmeogeotgae.core.data.api.support.DesignTime
 import app.yakmeogeotgae.core.data.api.support.expectError
+import app.yakmeogeotgae.core.domain.medication.PrescriptionDraft
 import app.yakmeogeotgae.core.domain.model.DoseStatus
+import app.yakmeogeotgae.core.domain.model.DoseTime
+import app.yakmeogeotgae.core.domain.model.DoseUnit
 import app.yakmeogeotgae.core.domain.model.PetSpecies
+import app.yakmeogeotgae.core.domain.model.RepeatRule
 import app.yakmeogeotgae.core.domain.model.isOngoing
+import app.yakmeogeotgae.core.domain.time.FamilyCalendar
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 /** 반려동물 프로필, 별로 보내기, 삭제의 Repository와 목. iOS `PetProfileTests`와 같다. */
 class PetProfileTest {
@@ -67,6 +77,37 @@ class PetProfileTest {
         runTest {
             assertEquals(PetDeleteOutcome.HasRecords, PetRepository(api()).delete(ID.FAMILY, ID.KONGI))
         }
+
+    @Test
+    fun `먹였다가 취소한 기록만 있으면 삭제한다 (#140, PET-9, D-158)`() =
+        runTest {
+            val clock = SettableClock(DesignTime.fixed().instant())
+            val api = MockApiClient(clock = clock, currentMemberId = ID.TAEPUNG)
+            val pet = api.registerPet(ID.FAMILY, PetSpecies.DOG, "두부", "dog2")
+            val medication = api.createMedication(ID.FAMILY, "감기약", DoseUnit.TABLET, null)
+            val today = DesignTime.day
+            api.createPrescription(
+                pet.id,
+                medication.id,
+                PrescriptionDraft(RepeatRule.Daily, listOf(DoseTime(LocalTime.of(20, 30), 1.0)), today, null),
+            )
+            clock.now = FamilyCalendar.instant(today, LocalTime.of(20, 40))
+            val dose = api.doses(ID.FAMILY, today).first { it.petId == pet.id }
+            api.give(dose.id, null)
+            api.cancelRecord(dose.id)
+
+            assertEquals(PetDeleteOutcome.Deleted, PetRepository(api).delete(ID.FAMILY, pet.id))
+        }
+
+    private class SettableClock(
+        var now: Instant,
+    ) : Clock() {
+        override fun instant(): Instant = now
+
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+
+        override fun withZone(zone: ZoneId): Clock = this
+    }
 
     @Test
     fun `구성원은 삭제, 별로 보내기, 되돌리기가 403이다 (#64 AC-15, PET-5)`() =
