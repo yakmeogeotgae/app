@@ -133,7 +133,6 @@ final class SettingsViewModel {
         return toast
     }
 
-    /// 탈퇴 준비만 멈춘다. 로그아웃은 끝까지 간다.
     /// 알림 줄. 휴대폰 설정의 이 앱 알림 화면을 연다(AC-4).
     func openNotificationSettings() {
         open(notificationSettingsURL)
@@ -161,6 +160,7 @@ final class SettingsViewModel {
         openURL(url)
     }
 
+    /// 불러오기와 탈퇴 준비를 멈춘다. 로그아웃은 끝까지 간다.
     func cancel() {
         reloadTask?.cancel()
         if isPreparingWithdraw {
