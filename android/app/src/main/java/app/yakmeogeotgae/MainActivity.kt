@@ -13,6 +13,7 @@ import app.yakmeogeotgae.flow.SituationRunner
 import app.yakmeogeotgae.gallery.GalleryHost
 import app.yakmeogeotgae.launch.LaunchOptionsStore
 import app.yakmeogeotgae.launch.readLaunchOptions
+import app.yakmeogeotgae.platform.AppleWebLogin
 import app.yakmeogeotgae.platform.LegalLinks
 import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
@@ -26,8 +27,16 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var legalLinks: LegalLinks
 
+    @Inject lateinit var appleWebLogin: AppleWebLogin
+
     /** 목 API와 시계를 쓰므로 시작 인자를 읽은 뒤에 만든다 */
     @Inject lateinit var situationRunner: Lazy<SituationRunner>
+
+    /** Apple 로그인 탭을 결과 없이 닫고 돌아오면 취소다(#42 AC-2). 결과가 오면 그 액티비티가 먼저 전달한다. */
+    override fun onResume() {
+        super.onResume()
+        appleWebLogin.onAppResumed()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // 상태 바와 내비게이션 바 뒤까지 그린다. 아이콘 색은 시스템 모드를 따른다(화이트는 어둡게, 다크는 밝게).

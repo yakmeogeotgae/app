@@ -17,7 +17,10 @@ import app.yakmeogeotgae.feature.alerts.InMemoryAlertStore
 import app.yakmeogeotgae.flow.SituationRunner
 import app.yakmeogeotgae.launch.DebugSituation
 import app.yakmeogeotgae.launch.LaunchOptionsStore
+import app.yakmeogeotgae.platform.AppleConfig
+import app.yakmeogeotgae.platform.AppleWebLogin
 import app.yakmeogeotgae.platform.CurrentActivity
+import app.yakmeogeotgae.platform.CustomTabOpener
 import app.yakmeogeotgae.platform.KakaoAppKey
 import app.yakmeogeotgae.platform.LiveKakaoGateway
 import app.yakmeogeotgae.platform.MockSocialLoginClient
@@ -29,7 +32,9 @@ import app.yakmeogeotgae.platform.SimulatedNotificationPermission
 import app.yakmeogeotgae.platform.SocialLoginClient
 import app.yakmeogeotgae.platform.SystemNetworkMonitor
 import app.yakmeogeotgae.platform.SystemNotificationPermission
+import app.yakmeogeotgae.platform.appleLoginClientFor
 import app.yakmeogeotgae.platform.socialLoginClientFor
+import app.yakmeogeotgae.platform.usesAppleLogin
 import app.yakmeogeotgae.platform.usesKakaoSdk
 import dagger.Lazy
 import dagger.Module
@@ -134,10 +139,16 @@ object MockApiModule {
         @ApplicationContext context: Context,
         activities: CurrentActivity,
         launch: LaunchOptionsStore,
+        apple: AppleWebLogin,
     ): SocialLoginClient =
         socialLoginClientFor(
             usesKakaoSdk(KakaoAppKey.current, launch.options, Build.FINGERPRINT),
             LiveKakaoGateway(context, activities),
-            MockSocialLoginClient(),
+            appleLoginClientFor(
+                AppleConfig.current.takeIf { usesAppleLogin(it, launch.options, Build.FINGERPRINT) },
+                apple,
+                CustomTabOpener(activities),
+                MockSocialLoginClient(),
+            ),
         )
 }
