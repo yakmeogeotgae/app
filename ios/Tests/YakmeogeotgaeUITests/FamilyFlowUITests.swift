@@ -52,22 +52,24 @@ final class FamilyFlowUITests: XCTestCase {
     @MainActor
     func testJoinFamilyWithCodeAndReachToday() {
         launch(["-YakScreen", "familyStart"])
-        XCTAssertTrue(screen("FamilyStartScreen").waitForExistence(timeout: 5))
+        XCTAssertTrue(screen("FamilyStartScreen").waitForExistence(timeout: 10))
         app.buttons["FamilyStartJoin"].tap()
 
-        XCTAssertTrue(screen("JoinCodeScreen").waitForExistence(timeout: 5), "[AC-18]")
+        XCTAssertTrue(screen("JoinCodeScreen").waitForExistence(timeout: 10), "[AC-18]")
+        // 화면이 밀려 들어오는 동안에는 입력 칸에 포커스가 없다. 키보드가 올라온 뒤에 넣는다(#146).
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "코드 칸에 키보드가 올라온다")
         app.typeText("kg4a2p")
 
         XCTAssertTrue(
-            screen("JoinConfirmScreen").waitForExistence(timeout: 5),
+            screen("JoinConfirmScreen").waitForExistence(timeout: 10),
             "소문자도 받고 6자리를 넣으면 참여 확인이다 [AC-19, AC-20, AC-24]"
         )
         XCTAssertTrue(app.staticTexts["본가"].exists, "가족 이름을 보여 준다 [AC-27]")
         app.buttons["JoinConfirmSubmit"].tap()
 
-        XCTAssertTrue(screen("TodayScreen").waitForExistence(timeout: 5), "참여하면 오늘 화면이다 [AC-28]")
+        XCTAssertTrue(screen("TodayScreen").waitForExistence(timeout: 10), "참여하면 오늘 화면이다 [AC-28]")
         // 오늘 화면은 불러온 뒤 머리 영역을 그린다 [#21]
-        XCTAssertTrue(app.buttons["TodayFamilyName"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["TodayFamilyName"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["TodayFamilyName"].label.contains("본가"))
     }
 

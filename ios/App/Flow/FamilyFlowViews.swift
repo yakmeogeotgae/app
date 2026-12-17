@@ -146,7 +146,7 @@ struct MainView: View {
         dependencies.pushInbox
     }
 
-    @State private var toast = ToastCenter()
+    @State private var toast: ToastCenter
     @Environment(\.scenePhase) private var scenePhase
     /// 지금 가족의 가족 탭. 시트와 다이얼로그가 탭 바 위를 덮게 여기서 든다(#33)
     @State private var familyTab: FamilyTabSession?
@@ -162,6 +162,13 @@ struct MainView: View {
     #if DEBUG
         @State private var ranSituation = false
     #endif
+
+    init(flow: AppFlow, dependencies: AppDependencies, alerts: AlertsViewModel) {
+        self.flow = flow
+        self.dependencies = dependencies
+        self.alerts = alerts
+        _toast = State(initialValue: dependencies.launch.toastCenter())
+    }
 
     var body: some View {
         Group {
