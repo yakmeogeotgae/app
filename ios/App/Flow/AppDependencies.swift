@@ -117,22 +117,26 @@ struct AppDependencies: Sendable {
         #endif
     }
 
-    /// 앱이 쓰는 의존성. 백엔드가 준비되기 전에는 목 API다. 카카오 앱 키가 있으면 카카오만 실제 SDK를 쓴다(#41).
+    /// 서버 주소(`YakAPIBaseURL`). 비었거나 임시 값이거나 https가 아니면 nil이다
+    static func serverURL(_ infoDictionary: [String: Any]) -> URL? {
+        LegalLinks.url(infoDictionary["YakAPIBaseURL"])
+    }
+
+    /// 앱이 쓰는 의존성. Release는 실제 서버와 실제 SDK만 쓴다. Debug는 서버 주소(`API_BASE_URL`)가 있으면
+    /// 실제 서버를, 없으면 목 API를 쓴다(#44). 카카오 앱 키가 있으면 카카오만 실제 SDK를 쓴다(#41).
     /// 시작 인자(`-Yak…`)를 준 실행은 화면 테스트와 스크린샷이라 목만 쓴다.
     /// Team ID가 있으면 Apple은 AuthenticationServices를 쓴다(#42).
-    /// 남은 연결은 #44에서 여기서 바꾼다. 그 전까지 Release는 컴파일되지 않는다(목으로 내보내지 않는다).
     static func live(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         infoDictionary: [String: Any] = Bundle.main.infoDictionary ?? [:]
     ) -> AppDependencies {
         let launch = LaunchOptions(arguments: arguments)
         let container = SharedContainer(infoDictionary: infoDictionary)
-        let usesKakao = KakaoAppKey.value(infoDictionary["YakKakaoAppKey"]) != nil
-            && !arguments.contains { $0.hasPrefix("-Yak") }
+        let automated = arguments.contains { $0.hasPrefix("-Yak") }
+        let usesKakao = KakaoAppKey.value(infoDictionary["YakKakaoAppKey"]) != nil && !automated
         let kakao: (any KakaoGateway)? = usesKakao ? LiveKakaoGateway() : nil
         #if DEBUG
-            let usesApple = AppleTeamID.value(infoDictionary["YakAppleTeamID"]) != nil
-                && !arguments.contains { $0.hasPrefix("-Yak") }
+            let usesApple = AppleTeamID.value(infoDictionary["YakAppleTeamID"]) != nil && !automated
             let apple: any AppleAuthorizer = usesApple ? LiveAppleAuthorizer() : MockAppleAuthorizer()
             let others: any SocialLoginClient = usesApple
                 ? AppleSocialLoginClient(apple: apple, others: MockSocialLoginClient())
@@ -143,19 +147,23 @@ struct AppDependencies: Sendable {
             let permission = SimulatedNotificationPermission(base: isolated ? nil : SystemNotificationPermission())
             let member = launch.member.map { "member-\($0)" } ?? MockData.ID.taepung
             let clock = launch.clock()
-            let api = MockApiClient(
+            let tokenStore = KeychainStore(accessGroup: container?.keychainAccessGroup)
+            let server = automated ? nil : serverURL(infoDictionary)
+            let mock: MockApiClient? = server == nil ? MockApiClient(
                 clock: clock,
                 currentMemberId: member,
                 socialAccountSignedUp: launch.socialAccountSignedUp,
                 failure: launch.failsRequests ? ApiError.server : nil,
                 scenario: launch.scenario ?? .design
-            )
+            ) : nil
+            let api: any ApiClient = mock
+                ?? LiveApiClient(baseURL: server ?? URL(fileURLWithPath: "/"), tokenStore: tokenStore, clock: clock)
             // 시작 인자(`-Yak…`)를 준 실행은 실제 FCM을 쓰지 않는다
-            let usesPush = PushSetup.isConfigured && !arguments.contains { $0.hasPrefix("-Yak") }
+            let usesPush = PushSetup.isConfigured && !automated
             let pushInbox = launch.push.map { PushInbox(pending: $0) } ?? .shared
             return AppDependencies(
                 api: api,
-                tokenStore: KeychainStore(accessGroup: container?.keychainAccessGroup),
+                tokenStore: tokenStore,
                 socialLogin: kakao.map { KakaoSocialLoginClient(kakao: $0, others: others) } ?? others,
                 apple: apple,
                 launch: launch,
@@ -171,10 +179,38 @@ struct AppDependencies: Sendable {
                 kakao: kakao,
                 pushTokens: usesPush ? FirebasePushTokens() : NoPushTokens(),
                 pushInbox: pushInbox,
-                debugControls: DebugControls(api: api, network: network, permission: permission)
+                debugControls: mock.map { DebugControls(api: $0, network: network, permission: permission) }
             )
         #else
-            #error("실제 ApiClient(#44)를 붙이기 전에는 Release를 만들 수 없다")
+            // 값이 없으면 빌드의 `Check release team`이 먼저 실패한다(docs/credentials.md)
+            let tokenStore = KeychainStore(accessGroup: container?.keychainAccessGroup)
+            let apple = LiveAppleAuthorizer()
+            let releaseKakao: any KakaoGateway = LiveKakaoGateway()
+            return AppDependencies(
+                api: LiveApiClient(
+                    baseURL: serverURL(infoDictionary) ?? URL(fileURLWithPath: "/"),
+                    tokenStore: tokenStore
+                ),
+                tokenStore: tokenStore,
+                socialLogin: AppleSocialLoginClient(
+                    apple: apple,
+                    others: KakaoSocialLoginClient(kakao: releaseKakao, others: UnavailableSocialLoginClient())
+                ),
+                apple: apple,
+                launch: launch,
+                legalLinks: LegalLinks(infoDictionary: infoDictionary),
+                lastFamilyStore: launch.lastFamilyStore(appGroup: container?.appGroupID),
+                providerStore: UserDefaultsLoginProviderStore(suiteName: container?.appGroupID),
+                clock: SystemClock(),
+                session: SessionCounter(),
+                network: PathNetworkMonitor(),
+                permission: SystemNotificationPermission(),
+                alertStore: UserDefaultsAlertStore(suiteName: container?.appGroupID),
+                storeURL: LegalLinks.url(infoDictionary["YakStoreURL"]),
+                kakao: releaseKakao,
+                pushTokens: FirebasePushTokens(),
+                pushInbox: .shared
+            )
         #endif
     }
 }

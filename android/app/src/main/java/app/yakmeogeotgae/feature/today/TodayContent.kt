@@ -191,7 +191,7 @@ data class TodayContent(
                 empty =
                     when {
                         total > 0 -> null
-                        snapshot.pets.any { it.starredAt == null } -> TodayContent.Empty.NO_PRESCRIPTION
+                        snapshot.pets.any { !it.isStarred } -> TodayContent.Empty.NO_PRESCRIPTION
                         else -> TodayContent.Empty.NO_PET
                     },
             )

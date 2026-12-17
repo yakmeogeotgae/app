@@ -29,6 +29,9 @@ kotlin {
 dependencies {
     api(project(":core:domain"))
     api(libs.kotlinx.coroutines.core)
+    implementation(libs.retrofit)
+    implementation(libs.okhttp)
+    testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

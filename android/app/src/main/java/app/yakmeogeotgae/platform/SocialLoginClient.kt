@@ -18,3 +18,8 @@ sealed class SocialLoginError : Exception(null, null, false, false) {
 interface SocialLoginClient {
     suspend fun signIn(provider: SocialProvider): String
 }
+
+/** 실제 SDK가 없는 수단. 릴리스의 끝에 두고, 부르면 실패로 알린다 */
+class UnavailableSocialLoginClient : SocialLoginClient {
+    override suspend fun signIn(provider: SocialProvider): String = throw SocialLoginError.Failed
+}

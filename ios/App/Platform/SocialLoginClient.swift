@@ -31,3 +31,10 @@ protocol SocialLoginClient: Sendable {
         }
     }
 #endif
+
+/// 실제 SDK가 없는 수단. Release의 끝에 두고, 부르면 실패로 알린다
+struct UnavailableSocialLoginClient: SocialLoginClient {
+    func signIn(with _: SocialProvider) async throws(SocialLoginError) -> String {
+        throw .failed
+    }
+}

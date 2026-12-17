@@ -404,7 +404,7 @@ class MedicationListViewModel
             fun items(isActive: Boolean): List<MedicationPrescriptionItem> =
                 prescriptions.mapNotNull { prescription ->
                     val pet = snapshot.pet(prescription.petId)
-                    if (pet == null || pet.starredAt != null || snapshot.isActive(prescription, today) != isActive) {
+                    if (pet == null || pet.isStarred || snapshot.isActive(prescription, today) != isActive) {
                         null
                     } else {
                         MedicationPrescriptionItem(

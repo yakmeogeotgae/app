@@ -334,7 +334,7 @@ class PrescriptionFormViewModel
             val today = list.today
             val medication = snapshot?.medication(medicationId)
             val chips =
-                snapshot?.pets.orEmpty().filter { it.starredAt == null }.map { pet ->
+                snapshot?.pets.orEmpty().filter { !it.isStarred }.map { pet ->
                     PrescriptionPetChip(
                         id = pet.id,
                         name = pet.name,

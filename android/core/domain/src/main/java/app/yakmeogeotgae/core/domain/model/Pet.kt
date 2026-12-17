@@ -23,4 +23,8 @@ data class Pet(
     /** 준비된 아이콘의 이름(`dog1` …). 화면이 `PetIcon`으로 바꾼다. */
     val icon: String,
     val starredAt: Instant?,
-)
+    /** 서버는 보낸 시각을 주지 않아 시각과 따로 둔다(#44) */
+    val starred: Boolean? = null,
+) {
+    val isStarred: Boolean get() = starred ?: (starredAt != null)
+}

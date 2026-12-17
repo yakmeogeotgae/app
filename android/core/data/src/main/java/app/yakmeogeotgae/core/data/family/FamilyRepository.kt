@@ -71,7 +71,7 @@ class FamilyRepository(
             FamilySummary(
                 family = family,
                 memberCount = family.members.size,
-                petCount = pets.count { it.starredAt == null },
+                petCount = pets.count { !it.isStarred },
                 isLeader = family.leaderId == me.id,
             )
         }
@@ -190,9 +190,9 @@ class FamilyRepository(
                     bannedCount = bannedCount,
                     pets =
                         pets
-                            .filter { it.starredAt == null }
+                            .filter { !it.isStarred }
                             .map { PetOverview(it, FamilyOverview.medicationCount(it.id, prescriptions, today)) },
-                    starredCount = pets.count { it.starredAt != null },
+                    starredCount = pets.count { it.isStarred },
                 )
             }
         }

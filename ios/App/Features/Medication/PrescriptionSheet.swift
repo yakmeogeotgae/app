@@ -96,23 +96,25 @@ private struct AmountContent: View {
     }
 }
 
-#Preview("화이트") {
-    PrescriptionSheetPreview()
-        .preferredColorScheme(.light)
-}
-
-#Preview("다크") {
-    PrescriptionSheetPreview()
-        .preferredColorScheme(.dark)
-}
-
-private struct PrescriptionSheetPreview: View {
-    var body: some View {
-        PrescriptionSheet(
-            sheet: .startDate,
-            viewModel: PrescriptionFormViewModel(mode: .add(medicationId: MockData.ID.joint), list: .preview)
-        )
-        .padding(Space.screen)
-        .background(AppColor.page)
+#if DEBUG
+    #Preview("화이트") {
+        PrescriptionSheetPreview()
+            .preferredColorScheme(.light)
     }
-}
+
+    #Preview("다크") {
+        PrescriptionSheetPreview()
+            .preferredColorScheme(.dark)
+    }
+
+    private struct PrescriptionSheetPreview: View {
+        var body: some View {
+            PrescriptionSheet(
+                sheet: .startDate,
+                viewModel: PrescriptionFormViewModel(mode: .add(medicationId: MockData.ID.joint), list: .preview)
+            )
+            .padding(Space.screen)
+            .background(AppColor.page)
+        }
+    }
+#endif

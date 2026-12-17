@@ -206,7 +206,7 @@ class HistoryViewModel
                 val snapshot = repository.load(current.family, target.month, target.date, target.petId, today())
                 if (session !== current || token != current.loadToken) return false
                 // 고른 반려동물이 별이 됐으면 `전체`로 돌아간다(PET-10).
-                if (target.petId != null && snapshot.day.pets.none { it.id == target.petId && it.starredAt == null }) {
+                if (target.petId != null && snapshot.day.pets.none { it.id == target.petId && !it.isStarred }) {
                     return selectAllAfterLoss(current)
                 }
                 current.loaded = target to snapshot

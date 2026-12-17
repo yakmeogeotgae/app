@@ -272,7 +272,7 @@ class MockApiClient(
             val now = clock.instant()
             val starred =
                 seed.pets
-                    .filter { it.starredAt != null }
+                    .filter { it.isStarred }
                     .map { it.id }
                     .toSet()
             seed.doses
@@ -590,7 +590,7 @@ class MockApiClient(
 
     private fun ownPet(petId: String): Pet {
         val pet = seed.pets.firstOrNull { it.id == petId }
-        if (pet == null || pet.starredAt != null) throw ApiError.NotFound
+        if (pet == null || pet.isStarred) throw ApiError.NotFound
         requireMember(pet.familyId)
         return pet
     }
@@ -825,7 +825,7 @@ class MockApiClient(
         starred: Boolean,
     ): Pet {
         val pet = seed.pets.firstOrNull { it.id == petId && it.familyId == familyId }
-        if (pet == null || (pet.starredAt != null) != starred) throw ApiError.NotFound
+        if (pet == null || (pet.isStarred) != starred) throw ApiError.NotFound
         return pet
     }
 
