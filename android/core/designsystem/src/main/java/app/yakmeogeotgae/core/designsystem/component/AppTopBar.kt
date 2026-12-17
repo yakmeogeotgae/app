@@ -109,9 +109,10 @@ fun AppTopBar(
                     style = AppType.buttonInline,
                     color =
                         when {
+                            // 약한 행동은 꺼져도 색이 같다(G4-MyProfile의 바꾸기 전 `저장`).
+                            actionStyle == AppTopBarActionStyle.Sub -> colors.sub
                             !isActionEnabled -> colors.hint
-                            actionStyle == AppTopBarActionStyle.Accent -> colors.accent
-                            else -> colors.sub
+                            else -> colors.accent
                         },
                     // 글자 끝을 화면 여백 20에 맞춘다(바의 안쪽 8 + 12). 시안 B3
                     modifier = Modifier.padding(horizontal = Space.s12),

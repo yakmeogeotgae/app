@@ -2,6 +2,7 @@ package app.yakmeogeotgae.flow
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -122,6 +123,16 @@ class SettingsFlowTest {
             assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, started.action)
             assertEquals(it.packageName, started.getStringExtra(Settings.EXTRA_APP_PACKAGE))
         }
+    }
+
+    @Test
+    fun `내 프로필의 저장은 바꾼 값이 없으면 꺼져 있다 (#34)`() {
+        launch()
+        openSettings()
+        compose.onNodeWithTag("SettingsProfileCard").performClick()
+        waitFor("MyProfileScreen")
+
+        compose.onNodeWithText("저장").assertIsNotEnabled()
     }
 
     @Test

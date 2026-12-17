@@ -2,14 +2,6 @@ import Foundation
 import Observation
 import YakCore
 
-/// 화면을 불러오는 상태.
-enum LoadState: Equatable {
-    case loading
-    case loaded
-    /// 전체 화면 오류(spec #33 AC-23)
-    case failed
-}
-
 /// 가족 탭 위의 초대 칸(App-5-Family, App-5-FamilyNew, App-5-FamilyMember).
 enum InviteCardState: Equatable {
     /// 가족장이 아님. 배너 `초대 코드는 가족장 {닉네임}이 만들고 보내 줘요.`(FAM-9)

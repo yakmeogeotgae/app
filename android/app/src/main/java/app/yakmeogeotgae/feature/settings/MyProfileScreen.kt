@@ -78,6 +78,7 @@ fun MyProfileContent(
             onLeading = onBack,
             actionTitle = stringResource(R.string.my_profile_save),
             actionStyle = if (state.canSave) AppTopBarActionStyle.Accent else AppTopBarActionStyle.Sub,
+            isActionEnabled = state.canSave,
             onAction = { onAction(MyProfileAction.Save) },
             modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
         )

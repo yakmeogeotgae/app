@@ -21,6 +21,7 @@ struct MyProfileScreen: View {
                 onLeading: onBack,
                 actionTitle: String(localized: "my_profile_save"),
                 actionStyle: viewModel.canSave ? .accent : .sub,
+                isActionEnabled: viewModel.canSave,
                 onAction: viewModel.save
             )
             .accessibilityIdentifier("MyProfileTopBar")
