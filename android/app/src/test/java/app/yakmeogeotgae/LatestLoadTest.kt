@@ -83,4 +83,61 @@ class LatestLoadTest {
 
             assertEquals(false, older.await())
         }
+
+    @Test
+    fun `늦게 시작한 것을 취소하고 다시 시작하면 다시 시작한 것의 결과를 돌려준다`() =
+        runTest {
+            val loads = LatestLoad()
+            val first = CompletableDeferred<Unit>()
+            val older =
+                async {
+                    loads.run {
+                        first.await()
+                        false
+                    }
+                }
+            runCurrent()
+            val canceled = async { loads.run { CompletableDeferred<Boolean>().await() } }
+            runCurrent()
+            first.complete(Unit)
+            runCurrent()
+
+            canceled.cancel()
+            val restarted = async { loads.run { true } }
+
+            assertEquals(true, restarted.await())
+            assertEquals(true, older.await())
+        }
+
+    @Test
+    fun `앞 것이 끝나기 전에 또 시작하면 마지막에 시작한 것의 결과를 돌려준다`() =
+        runTest {
+            val loads = LatestLoad()
+            val first = CompletableDeferred<Unit>()
+            val older =
+                async {
+                    loads.run {
+                        first.await()
+                        false
+                    }
+                }
+            runCurrent()
+            val third = CompletableDeferred<Unit>()
+
+            loads.run { true }
+            val newest =
+                async {
+                    loads.run {
+                        third.await()
+                        false
+                    }
+                }
+            runCurrent()
+            first.complete(Unit)
+            runCurrent()
+            third.complete(Unit)
+
+            assertEquals(false, newest.await())
+            assertEquals(false, older.await())
+        }
 }

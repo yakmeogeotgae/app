@@ -18,7 +18,20 @@ final class LatestLoad {
             resumed.forEach { $0.resume(returning: success) }
             return success
         }
-        if let outcome { return outcome }
-        return await withCheckedContinuation { waiters.append($0) }
+        return await awaitLatest()
+    }
+
+    private func awaitLatest() async -> Bool {
+        while true {
+            let value: Bool = if let outcome {
+                outcome
+            } else {
+                await withCheckedContinuation { waiters.append($0) }
+            }
+            let seen = latest
+            // 앞 것을 취소하고 곧바로 다시 시작하는 쪽이 먼저 돌게 한 번 양보한다.
+            await Task.yield()
+            if seen == latest, outcome != nil { return value }
+        }
     }
 }

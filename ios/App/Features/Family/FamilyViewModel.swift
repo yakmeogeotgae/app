@@ -119,7 +119,7 @@ final class FamilyViewModel {
     /// 디버그 시작 화면(`-YakScreen memberMenu`, `-YakDialog`)이 첫 불러오기 뒤에 열 것
     @ObservationIgnored var launchAction: FamilyLaunchAction?
     @ObservationIgnored private var lastAction: Action?
-    /// 마지막으로 시작한 불러오기의 번호. 늦게 온 옛 응답을 버린다
+    /// 늦게 온 옛 응답을 버린다
     @ObservationIgnored private let loads = LatestLoad()
     @ObservationIgnored private(set) var actionTask: Task<Void, Never>?
     @ObservationIgnored private(set) var countdownTask: Task<Void, Never>?

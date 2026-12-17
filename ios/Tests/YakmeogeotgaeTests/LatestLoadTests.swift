@@ -43,4 +43,29 @@ struct LatestLoadTests {
         #expect(newer)
         #expect(await older.value)
     }
+
+    @Test("앞 것이 끝나기 전에 또 시작하면 마지막에 시작한 것의 결과를 돌려준다")
+    func thirdLoadWins() async {
+        let loads = LatestLoad()
+        let first = Gate()
+        let third = Gate()
+        let older = Task { await loads.run { _ in
+            try? await first.wait()
+            return false
+        } }
+        await Task.yield()
+        _ = await loads.run { _ in true }
+        let newest = Task { await loads.run { _ in
+            try? await third.wait()
+            return false
+        } }
+        await Task.yield()
+
+        first.open()
+        await Task.yield()
+        third.open()
+
+        #expect(await newest.value == false)
+        #expect(await older.value == false)
+    }
 }
