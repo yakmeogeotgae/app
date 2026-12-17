@@ -1,5 +1,6 @@
 package app.yakmeogeotgae.feature.family
 
+import androidx.test.core.app.ApplicationProvider
 import app.yakmeogeotgae.core.data.api.ApiClient
 import app.yakmeogeotgae.core.data.api.ApiError
 import app.yakmeogeotgae.core.data.api.AppError
@@ -28,9 +29,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /** 내보내짐(B6), 가족 바꾸기(B7), 지금 가족 불러오기. */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class FamilyMainViewModelTest {
     @get:Rule
     val main = MainDispatcherRule(StandardTestDispatcher())
@@ -39,6 +43,7 @@ class FamilyMainViewModelTest {
     private val store = InMemoryLastFamilyStore()
     private val repository = FamilyRepository(api, store)
     private val flow = AppFlow()
+    private val text = FamilySwitchText(ApplicationProvider.getApplicationContext())
     private val gate by lazy { FamilyRequestGate(CoroutineScope(main.dispatcher)) }
 
     // 내보내짐 (B6)
@@ -124,7 +129,7 @@ class FamilyMainViewModelTest {
     fun `시트를 열면 가족마다 요약을 보여 주고 지금 가족을 안다 (#20 AC-33)`() =
         runTest(main.dispatcher) {
             flow.enterFamily(repository.families().first())
-            val viewModel = FamilySwitchViewModel(repository, flow, gate)
+            val viewModel = FamilySwitchViewModel(repository, flow, gate, text)
 
             viewModel.onAction(FamilySwitchAction.Load)
             advanceUntilIdle()
@@ -134,6 +139,10 @@ class FamilyMainViewModelTest {
             assertEquals(listOf("콩이네", "자취방"), state.summaries.items.map { it.family.name })
             assertEquals(listOf(4 to 2, 2 to 1), state.summaries.items.map { it.memberCount to it.petCount })
             assertEquals(listOf(true, false), state.summaries.items.map { it.isLeader })
+            assertEquals(
+                listOf("구성원 4명 · 반려동물 2마리 · 가족장", "구성원 2명 · 반려동물 1마리"),
+                state.summaries.items.map(viewModel::subtitle),
+            )
         }
 
     @Test
@@ -141,7 +150,7 @@ class FamilyMainViewModelTest {
         runTest(main.dispatcher) {
             flow.enterFamily(repository.families().first())
             flow.openFamilySwitch()
-            val viewModel = FamilySwitchViewModel(repository, flow, gate)
+            val viewModel = FamilySwitchViewModel(repository, flow, gate, text)
             viewModel.onAction(FamilySwitchAction.Load)
             advanceUntilIdle()
 
@@ -187,7 +196,7 @@ class FamilyMainViewModelTest {
     fun `시트를 다시 열면 지난번 목록을 비우고 새로 불러온다 (#20 AC-33)`() =
         runTest(main.dispatcher) {
             flow.enterFamily(repository.families().first())
-            val viewModel = FamilySwitchViewModel(repository, flow, gate)
+            val viewModel = FamilySwitchViewModel(repository, flow, gate, text)
             viewModel.onAction(FamilySwitchAction.Load)
             advanceUntilIdle()
             assertEquals(2, viewModel.state.value.summaries.items.size)
@@ -217,7 +226,7 @@ class FamilyMainViewModelTest {
                 }
             val repository = FamilyRepository(slowFirst, store)
             flow.enterFamily(api.families().first())
-            val viewModel = FamilySwitchViewModel(repository, flow, gate)
+            val viewModel = FamilySwitchViewModel(repository, flow, gate, text)
             viewModel.onAction(FamilySwitchAction.Load)
             runCurrent()
 
@@ -234,7 +243,7 @@ class FamilyMainViewModelTest {
     fun `가족 바꾸기 시트를 불러오지 못하면 빈 목록이고 이유를 남긴다`() =
         runTest(main.dispatcher) {
             api.simulateFailure(ApiError.Server)
-            val viewModel = FamilySwitchViewModel(repository, flow, gate)
+            val viewModel = FamilySwitchViewModel(repository, flow, gate, text)
 
             viewModel.onAction(FamilySwitchAction.Load)
             advanceUntilIdle()

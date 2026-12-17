@@ -200,6 +200,7 @@ private fun FamilySwitchHost(
             onAction = viewModel::onAction,
             onCreate = { flow.startFamily(FamilyEntry.CREATE) },
             onJoin = { flow.startFamily(FamilyEntry.JOIN) },
+            subtitle = viewModel::subtitle,
         )
     }
 }

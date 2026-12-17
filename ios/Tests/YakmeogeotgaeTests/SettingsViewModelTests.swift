@@ -668,6 +668,7 @@ struct SettingsFlowTests {
         #expect(flow.petSetupFamily == nil)
         #expect(flow.familyPath.isEmpty)
         #expect(!flow.showsFamilySwitch)
+        #expect(flow.consumeJoinRejection() == nil)
     }
 
     @Test("지금 세션의 가족 흐름 결과는 그대로 화면을 연다 [#34 AC-15]")

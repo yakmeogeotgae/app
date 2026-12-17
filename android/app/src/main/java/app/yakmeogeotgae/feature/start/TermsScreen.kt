@@ -170,7 +170,7 @@ private fun AllAgreeRow(
         horizontalArrangement = Arrangement.spacedBy(Space.s12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoundCheck(isOn = isOn, size = StartLayout.allAgreeCheck)
+        RoundCheck(isOn = isOn)
         Text(stringResource(R.string.terms_all), style = AppType.sectionTitle, color = colors.text, modifier = Modifier.weight(1f))
     }
 }

@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: App rule check
-        run: python3 scripts/lint_ui.py
+        run: scripts/check.sh lint
 
   # PR은 빌드하지 않아 ubuntu에서 돌린다(macOS 실행기의 대기를 피한다).
   ios:
