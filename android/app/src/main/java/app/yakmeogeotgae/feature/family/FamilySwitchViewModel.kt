@@ -1,14 +1,17 @@
 package app.yakmeogeotgae.feature.family
 
+import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.yakmeogeotgae.R
 import app.yakmeogeotgae.core.data.api.AppError
 import app.yakmeogeotgae.core.data.family.FamilyRepository
 import app.yakmeogeotgae.core.data.family.FamilySummary
 import app.yakmeogeotgae.flow.AppFlow
 import app.yakmeogeotgae.flow.FamilyRequestGate
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +43,19 @@ sealed interface FamilySwitchAction {
     ) : FamilySwitchAction
 }
 
+/** 가족 바꾸기 시트의 글자. 문구는 B7이다. */
+class FamilySwitchText
+    @Inject
+    constructor(
+        @param:ApplicationContext private val context: Context,
+    ) {
+        /** `구성원 4명 · 반려동물 2마리 · 가족장` */
+        fun subtitle(summary: FamilySummary): String {
+            val counts = context.getString(R.string.family_switch_counts, summary.memberCount, summary.petCount)
+            return if (summary.isLeader) counts + context.getString(R.string.family_switch_leader_suffix) else counts
+        }
+    }
+
 /** B7-FamilySwitch. 볼 가족을 고른다(FAM-3). 모든 가족의 알림은 계속 받는다(NOTI-7). */
 @HiltViewModel
 class FamilySwitchViewModel
@@ -48,10 +64,13 @@ class FamilySwitchViewModel
         private val family: FamilyRepository,
         private val flow: AppFlow,
         private val requests: FamilyRequestGate,
+        private val text: FamilySwitchText,
     ) : ViewModel() {
         private val _state = MutableStateFlow(FamilySwitchUiState())
         val state: StateFlow<FamilySwitchUiState> = _state.asStateFlow()
         private var loadJob: Job? = null
+
+        fun subtitle(summary: FamilySummary): String = text.subtitle(summary)
 
         fun onAction(action: FamilySwitchAction) {
             when (action) {

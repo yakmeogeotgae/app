@@ -55,7 +55,6 @@ import app.yakmeogeotgae.core.designsystem.component.ButtonKind
 import app.yakmeogeotgae.core.designsystem.component.PageTitle
 import app.yakmeogeotgae.core.designsystem.pressScale
 import app.yakmeogeotgae.core.designsystem.rememberHaptic
-import app.yakmeogeotgae.feature.start.StartLayout
 
 /** G6-Withdraw. */
 @Composable
@@ -173,7 +172,7 @@ private fun ConfirmCheck(
         horizontalArrangement = Arrangement.spacedBy(Space.s12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoundCheck(isOn = isOn, size = StartLayout.allAgreeCheck)
+        RoundCheck(isOn = isOn)
         Text(stringResource(R.string.withdraw_check), style = AppType.bodyStrong, color = YakTheme.colors.text)
     }
 }

@@ -42,12 +42,6 @@ object StartLayout {
     /** 고른 아이콘의 바깥 링 지름. 링이 원에 바로 붙는다 (A2, 126px) */
     val profileIconRing = profileIcon + Strokes.avatarRing * 2
 
-    /** 약관 모두 동의 체크 (A1, 52px) */
-    val allAgreeCheck = 26.dp // lint-ui: allow A1 모두 동의 체크
-
-    /** 둥근 체크 안의 체크 표시 (A1, 체크 지름의 60%) */
-    const val CHECK_MARK_RATIO = 0.6f
-
     /** 마스코트 팝 (M13): 0.6 → 1.05 → 1 */
     const val POP_FROM = 0.6f
     const val POP_OVER = 1.05f

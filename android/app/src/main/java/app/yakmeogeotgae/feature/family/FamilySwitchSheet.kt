@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -41,6 +42,7 @@ fun FamilySwitchSheet(
     onAction: (FamilySwitchAction) -> Unit,
     onCreate: () -> Unit,
     onJoin: () -> Unit,
+    subtitle: (FamilySummary) -> String,
     modifier: Modifier = Modifier,
 ) {
     val colors = YakTheme.colors
@@ -56,7 +58,7 @@ fun FamilySwitchSheet(
                 val isCurrent = summary.id == state.currentFamilyId
                 ListRow(
                     title = summary.family.name,
-                    subtitle = summary.subtitle(),
+                    subtitle = subtitle(summary),
                     showsChevron = false,
                     onClick = { onAction(FamilySwitchAction.Select(summary)) },
                     leading = { FamilyIconTile(FamilyLayout.switchIcon, isAccent = isCurrent) },
@@ -101,16 +103,10 @@ fun FamilySwitchSheet(
     }
 }
 
-/** `구성원 4명 · 반려동물 2마리 · 가족장` (B7) */
-@Composable
-private fun FamilySummary.subtitle(): String {
-    val counts = stringResource(R.string.family_switch_counts, memberCount, petCount)
-    return if (isLeader) counts + stringResource(R.string.family_switch_leader_suffix) else counts
-}
-
 @Composable
 private fun FamilySwitchPreview(darkTheme: Boolean) {
     YakTheme(darkTheme = darkTheme) {
+        val text = FamilySwitchText(LocalContext.current)
         val summaries =
             FamilySummaries(
                 listOf(
@@ -119,7 +115,7 @@ private fun FamilySwitchPreview(darkTheme: Boolean) {
                 ),
             )
         Column(Modifier.background(YakTheme.colors.sheet).padding(Space.screen)) {
-            FamilySwitchSheet(FamilySwitchUiState(summaries, currentFamilyId = "f1"), {}, {}, {})
+            FamilySwitchSheet(FamilySwitchUiState(summaries, currentFamilyId = "f1"), {}, {}, {}, text::subtitle)
         }
     }
 }
