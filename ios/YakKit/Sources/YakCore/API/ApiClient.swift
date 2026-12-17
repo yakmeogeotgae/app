@@ -1,6 +1,6 @@
 import Foundation
 
-/// 서버의 API. 구현은 `MockApiClient`이고, 실제 연결 단계에서 `LiveApiClient`를 더한다.
+/// 서버의 API. 구현은 `LiveApiClient`와 `MockApiClient`다.
 /// 실패하면 `ApiError`를 던진다.
 public protocol ApiClient: Sendable {
     /// 로그인 만료(401)를 알리는 곳

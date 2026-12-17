@@ -13,7 +13,7 @@
 
 ## 백엔드
 - 저장소: https://github.com/yakmeogeotgae/backend (기본 브랜치 develop)
-- API 계약: `shared/openapi.yaml`. 아직 없다. 생기기 전에는 백엔드의 `docs/domain/`과 `docs/spec/`을 참고하고 목 API를 쓴다.
+- API 계약: `shared/openapi.yaml`. 백엔드의 컨트롤러를 옮긴 것이다. 서버 주소가 없는 Debug 빌드는 목 API를 쓴다.
 
 ## 티켓
 - 도구: GitHub Issues (`yakmeogeotgae/app`). 에픽은 `epic` 라벨의 상위 이슈, 티켓은 그 하위 이슈다(모음 티켓은 에픽에 넣지 않는다).
