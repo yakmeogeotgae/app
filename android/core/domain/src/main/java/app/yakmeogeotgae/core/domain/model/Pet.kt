@@ -13,7 +13,7 @@ import java.time.Instant
 @Serializable
 enum class PetSpecies { DOG, CAT }
 
-/** 반려동물. 별로 보낸 반려동물은 `starredAt`이 있다(PET-6). */
+/** 반려동물. 별로 보낸 반려동물은 `isStarred`다(PET-6). */
 @Serializable
 data class Pet(
     val id: String,

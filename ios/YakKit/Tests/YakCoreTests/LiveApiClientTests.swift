@@ -12,6 +12,8 @@ private actor FakeTransport: HTTPTransport {
     }
 
     private var routes: [String: [(Int, String)]] = [:]
+    /// 옛 토큰의 401을 이만큼 보낸 뒤에야 재발급에 답한다
+    private var holdsReissueUntil = 0
     private(set) var sent: [Sent] = []
 
     /// `GET /v1/families`처럼. 여러 번 부르면 차례로, 마지막 것은 계속 준다
@@ -24,6 +26,10 @@ private actor FakeTransport: HTTPTransport {
         routes[route, default: []].append((status, "{\"result\":\"ERROR\",\"data\":null,\"error\":\(error)}"))
     }
 
+    func holdReissue(until count: Int) {
+        holdsReissueUntil = count
+    }
+
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let url = request.url!
         let path = url.path + (url.query.map { "?\($0)" } ?? "")
@@ -34,6 +40,16 @@ private actor FakeTransport: HTTPTransport {
             body: request.httpBody.map { String(decoding: $0, as: UTF8.self) } ?? "",
             token: request.value(forHTTPHeaderField: "Authorization")
         ))
+        if path == "/v1/auth/reissue" {
+            while sent.count(where: { $0.token == "Bearer a1" }) < holdsReissueUntil {
+                await Task.yield()
+            }
+        }
+        let token = request.value(forHTTPHeaderField: "Authorization")
+        if holdsReissueUntil > 0, token == "Bearer a1" {
+            let response = HTTPURLResponse(url: url, statusCode: 401, httpVersion: nil, headerFields: nil)!
+            return (Data(), response)
+        }
         let key = "\(method) \(path)"
         guard var queue = routes[key] else { throw URLError(.badURL) }
         let next = queue.count > 1 ? queue.removeFirst() : queue[0]
@@ -45,17 +61,23 @@ private actor FakeTransport: HTTPTransport {
     }
 }
 
+private let liveNow = LocalDate(year: 2026, month: 12, day: 17).at(LocalTime(hour: 8, minute: 0))
+
+private struct FixedClock: AppClock {
+    let now: Date
+}
+
 private struct Fixture {
     let transport = FakeTransport()
     let tokens = InMemoryTokenStore(tokens: AuthTokens(accessToken: "a1", refreshToken: "r1"))
-    let now = LocalDate(year: 2026, month: 12, day: 17).at(LocalTime(hour: 8, minute: 0))
+    let now = liveNow
 
     var client: LiveApiClient {
         LiveApiClient(
             baseURL: URL(string: "https://api.example.com")!,
             tokenStore: tokens,
             transport: transport,
-            clock: ShiftedClock(startingAt: now, base: SystemClock())
+            clock: FixedClock(now: liveNow)
         )
     }
 }
@@ -103,8 +125,7 @@ struct LiveApiClientTests {
     @Test("동시에 온 401은 재발급 하나를 같이 쓴다 [AC-3]")
     func singleReissue() async throws {
         let fixture = Fixture()
-        await fixture.transport.fail("GET /v1/members/me", 401, "DEFAULT_UNAUTHENTICATED")
-        await fixture.transport.fail("GET /v1/members/me", 401, "DEFAULT_UNAUTHENTICATED")
+        await fixture.transport.holdReissue(until: 2)
         await fixture.transport.on("GET /v1/members/me", data: #"{"id":2}"#)
         await fixture.transport.on("POST /v1/auth/reissue", data: #"{"accessToken":"a2","refreshToken":"r2"}"#)
         let client = fixture.client
@@ -259,13 +280,16 @@ struct LiveApiClientTests {
     @Test("별이 된 아이와 끝난 처방은 시각 없이 가린다 [AC-2]")
     func petsAndPrescriptions() async throws {
         let fixture = Fixture()
-        await fixture.transport.on("GET /v1/families/1/pets", data: "[]")
+        await fixture.transport.on(
+            "GET /v1/families/1/pets",
+            data: #"[{"id":5,"type":"DOG","name":"콩이","icon":"ICON_1"}]"#
+        )
         await fixture.transport.on(
             "GET /v1/families/1/star-pets",
             data: #"[{"id":4,"type":"CAT","name":"나비","icon":"ICON_2"}]"#
         )
-        await fixture.transport.on("GET /v1/families/1/pets/4/prescriptions", data: """
-        [{"id":9,"petId":4,"medicineId":3,"progressStatus":"ENDED","repeatType":"MONTHLY","dayOfMonth":3,
+        await fixture.transport.on("GET /v1/families/1/pets/5/prescriptions", data: """
+        [{"id":9,"petId":5,"medicineId":3,"progressStatus":"ENDED","repeatType":"MONTHLY","dayOfMonth":3,
           "doseTimes":[{"time":"08:00","amount":1}],"startDate":"2026-10-01","endDate":"2026-12-31"}]
         """)
         let client = fixture.client
@@ -273,10 +297,10 @@ struct LiveApiClientTests {
         let pets = try await client.pets(familyId: "1")
         let prescriptions = try await client.prescriptions(familyId: "1")
 
-        #expect(pets.map(\.isStarred) == [true])
-        #expect(pets.first?.icon == "cat2")
+        #expect(pets.map(\.isStarred) == [false, true])
+        #expect(pets.last?.icon == "cat2")
         #expect(prescriptions.first?.isEnded == true)
-        #expect(prescriptions.first?.endDate == nil)
+        #expect(prescriptions.first?.endDate == LocalDate(year: 2026, month: 12, day: 31))
         #expect(prescriptions.first?.repeat == .monthlyDay(3))
     }
 
@@ -291,6 +315,188 @@ struct LiveApiClientTests {
         let waits = try await fixture.client.nudgeWaits(familyId: "1")
 
         #expect(waits.map(\.memberId) == ["2"])
-        #expect((298 ... 300).contains(waits.first?.remainingSeconds ?? 0))
+        #expect(waits.first?.remainingSeconds == 300)
+    }
+
+    @Test("모든 요청의 메서드, 경로, 본문이 계약과 같다 [AC-2]")
+    func requests() async throws {
+        let fixture = Fixture()
+        let transport = fixture.transport
+        let pet = #"{"id":5,"type":"CAT","name":"보리","icon":"ICON_3"}"#
+        let medicine = #"{"id":3,"name":"심장약","unit":"TABLET"}"#
+        let rx = """
+        {"id":9,"petId":5,"medicineId":3,"progressStatus":"ACTIVE","repeatType":"WEEKDAYS","weekdays":["MONDAY"],
+         "doseTimes":[{"time":"08:00","amount":1}],"startDate":"2026-12-01"}
+        """
+        let family = #"{"id":1,"name":"콩이네"}"#
+        let member = #"{"id":2,"nickname":"태풍","profileIcon":"ICON_1"}"#
+        let token = #"{"accessToken":"a2","refreshToken":"r2","member":\#(member)}"#
+        await transport.on("POST /v1/members", data: token)
+        await transport.on("PATCH /v1/members/me", data: member)
+        for route in ["POST /v1/families", "PATCH /v1/families/1", "POST /v1/families/1/members"] {
+            await transport.on(route, data: family)
+        }
+        await transport.on("GET /v1/families/1/members", data: "[\(member)]")
+        await transport.on("POST /v1/families/1/pets", data: pet)
+        await transport.on("PATCH /v1/families/1/pets/5", data: pet)
+        await transport.on("POST /v1/families/1/medicines", data: medicine)
+        await transport.on("PUT /v1/families/1/medicines/3", data: medicine)
+        await transport.on("POST /v1/families/1/pets/5/prescriptions", data: rx)
+        await transport.on("PUT /v1/families/1/pets/5/prescriptions/9", data: rx)
+        await transport.on("GET /v1/families/1/dose-marks?month=2026-12&petId=5", data: "[]")
+        await transport.on("GET /v1/families/1/doses?date=2026-12-17", data: dose)
+        await transport.on(
+            "POST /v1/families/1/doses/7/skip",
+            201,
+            data: #"{"type":"SKIPPED","recorder":{},"recordedAt":"2026-12-17T08:00:00"}"#
+        )
+        for route in [
+            "POST /v1/auth/logout", "PUT /v1/device-token", "DELETE /v1/members/me", "DELETE /v1/families/1",
+            "DELETE /v1/families/1/members/2", "DELETE /v1/families/1/bans/2", "DELETE /v1/removal-notices/1",
+            "DELETE /v1/families/1/pets/5", "POST /v1/families/1/star-pets", "DELETE /v1/families/1/star-pets/5",
+            "DELETE /v1/families/1/medicines/3", "POST /v1/families/1/pets/5/ended-prescriptions",
+            "DELETE /v1/families/1/pets/5/ended-prescriptions/9", "DELETE /v1/families/1/pets/5/prescriptions/9",
+            "DELETE /v1/families/1/doses/7/record",
+        ] {
+            await transport.on(route)
+        }
+        let client = fixture.client
+        let day = LocalDate(year: 2026, month: 12, day: 17)
+        let draft = PrescriptionDraft(
+            repeat: .weekdays([.monday]),
+            times: [DoseTime(time: LocalTime(hour: 8, minute: 0), amount: 1)],
+            startDate: day,
+            endDate: nil
+        )
+
+        _ = try await client.signup(SignupRequest(
+            provider: .kakao, providerToken: "t", nickname: "태풍", profileIcon: ProfileIcons.all[2],
+            termsAgreed: true, privacyAgreed: true, ageConfirmed: true
+        ))
+        _ = try await client.updateProfile(nickname: "태풍", icon: ProfileIcons.all[1])
+        try await client.logout(refreshToken: "r")
+        try await client.registerDeviceToken(refreshToken: "r", deviceToken: "d")
+        try await client.withdraw(nextLeaders: [NextLeader(familyId: "1", memberId: "2")], apple: nil)
+        _ = try await client.createFamily(name: "콩이네")
+        _ = try await client.renameFamily(familyId: "1", name: "콩이네")
+        _ = try await client.joinFamily(familyId: "1", code: "C")
+        try await client.deleteFamily(familyId: "1")
+        try await client.removeMember(familyId: "1", memberId: "2")
+        try await client.unban(familyId: "1", memberId: "2")
+        try await client.confirmRemovalNotice(familyId: "1")
+        _ = try await client.registerPet(familyId: "1", species: .cat, name: "보리", icon: "cat3")
+        _ = try await client.updatePet(familyId: "1", petId: "5", species: .cat, name: "보리", icon: "cat3")
+        try await client.starPet(familyId: "1", petId: "5")
+        try await client.unstarPet(familyId: "1", petId: "5")
+        try await client.deletePet(familyId: "1", petId: "5")
+        _ = try await client.createMedication(familyId: "1", name: "심장약", unit: .tablet, memo: nil)
+        _ = try await client.updateMedication(medicationId: "3", name: "심장약", unit: .tablet, memo: "식후")
+        try await client.deleteMedication(medicationId: "3")
+        _ = try await client.createPrescription(petId: "5", medicationId: "3", draft: draft)
+        _ = try await client.updatePrescription(prescriptionId: "9", draft: draft, nextDoseDate: nil)
+        try await client.endPrescription(prescriptionId: "9")
+        try await client.reactivatePrescription(prescriptionId: "9", endDate: nil)
+        try await client.deletePrescription(prescriptionId: "9")
+        _ = try await client.doseMarks(familyId: "1", month: YearMonth(year: 2026, month: 12), petId: "5")
+        _ = try await client.doses(familyId: "1", date: day)
+        _ = try await client.skip(doseId: "7", reason: "병원")
+        _ = try await client.cancelRecord(doseId: "7")
+
+        let writes = await transport.sent
+            .filter { $0.method != "GET" }
+            .map { "\($0.method) \($0.path.dropFirst(3)) \($0.body)" }
+        let pets = #"{"icon":"ICON_3","name":"보리","type":"CAT"}"#
+        let times = #""doseTimes":[{"amount":1,"time":"08:00"}]"#
+        let weekly = #""repeatType":"WEEKDAYS""#
+        #expect(writes == [
+            #"POST /members {"ageConfirmed":true,"nickname":"태풍","privacyAgreed":true,"profileIcon":"ICON_3","provider":"KAKAO","providerToken":"t","termsAgreed":true}"#,
+            #"PATCH /members/me {"nickname":"태풍","profileIcon":"ICON_2"}"#,
+            #"POST /auth/logout {"refreshToken":"r"}"#,
+            #"PUT /device-token {"deviceToken":"d","refreshToken":"r"}"#,
+            #"DELETE /members/me {"nextLeaders":[{"familyId":1,"memberId":2}]}"#,
+            #"POST /families {"name":"콩이네"}"#,
+            #"PATCH /families/1 {"name":"콩이네"}"#,
+            #"POST /families/1/members {"code":"C"}"#,
+            "DELETE /families/1 ",
+            "DELETE /families/1/members/2 ",
+            "DELETE /families/1/bans/2 ",
+            "DELETE /removal-notices/1 ",
+            "POST /families/1/pets \(pets)",
+            "PATCH /families/1/pets/5 \(pets)",
+            #"POST /families/1/star-pets {"petId":5}"#,
+            "DELETE /families/1/star-pets/5 ",
+            "DELETE /families/1/pets/5 ",
+            #"POST /families/1/medicines {"name":"심장약","unit":"TABLET"}"#,
+            #"PUT /families/1/medicines/3 {"memo":"식후","name":"심장약","unit":"TABLET"}"#,
+            "DELETE /families/1/medicines/3 ",
+            "POST /families/1/pets/5/prescriptions {\(times),\"medicineId\":3,\(weekly),\"startDate\":\"2026-12-17\",\"weekdays\":[\"MONDAY\"]}",
+            "PUT /families/1/pets/5/prescriptions/9 {\(times),\(weekly),\"weekdays\":[\"MONDAY\"]}",
+            #"POST /families/1/pets/5/ended-prescriptions {"prescriptionId":9}"#,
+            "DELETE /families/1/pets/5/ended-prescriptions/9 ",
+            "DELETE /families/1/pets/5/prescriptions/9 ",
+            #"POST /families/1/doses/7/skip {"reason":"병원"}"#,
+            "DELETE /families/1/doses/7/record ",
+        ])
+    }
+
+    @Test("끝나는 날을 보내다 실패한 뒤 다시 시도하면 수정만 다시 보낸다 [AC-2, RX-8]")
+    func reactivateRetry() async throws {
+        let fixture = Fixture()
+        let rx = #"[{"id":9,"petId":5,"medicineId":3,"progressStatus":"ENDED","repeatType":"DAILY","doseTimes":[],"startDate":"2026-12-01"}]"#
+        await fixture.transport.on(
+            "GET /v1/families/1/pets",
+            data: #"[{"id":5,"type":"DOG","name":"콩이","icon":"ICON_1"}]"#
+        )
+        await fixture.transport.on("GET /v1/families/1/pets/5/prescriptions", data: rx)
+        await fixture.transport.on("DELETE /v1/families/1/pets/5/ended-prescriptions/9")
+        await fixture.transport.fail("PUT /v1/families/1/pets/5/prescriptions/9", 500, "DEFAULT_INTERNAL_ERROR")
+        await fixture.transport.on(
+            "PUT /v1/families/1/pets/5/prescriptions/9",
+            data: String(rx.dropFirst().dropLast())
+        )
+        let client = fixture.client
+        _ = try await client.prescriptions(familyId: "1")
+        let end = LocalDate(year: 2026, month: 12, day: 31)
+
+        await #expect(throws: ApiError.server) {
+            try await client.reactivatePrescription(prescriptionId: "9", endDate: end)
+        }
+        try await client.reactivatePrescription(prescriptionId: "9", endDate: end)
+
+        let sent = await fixture.transport.sent
+        #expect(sent.count { $0.method == "DELETE" } == 1)
+        #expect(sent.count { $0.method == "PUT" } == 2)
+    }
+
+    @Test("취소한 뒤 다시 읽지 못해도 기록을 뺀 복용을 준다 [AC-2]")
+    func cancelWithoutReload() async throws {
+        let fixture = Fixture()
+        await fixture.transport.on("GET /v1/families/1/doses?date=2026-12-17", data: dose)
+        await fixture.transport.fail("GET /v1/families/1/doses?date=2026-12-17", 500, "DEFAULT_INTERNAL_ERROR")
+        await fixture.transport.on("DELETE /v1/families/1/doses/7/record")
+        let client = fixture.client
+        _ = try await client.doses(familyId: "1", date: LocalDate(fixture.now))
+
+        let canceled = try await client.cancelRecord(doseId: "7")
+
+        #expect(canceled.status == .pending)
+        #expect(canceled.activeRecord == nil)
+    }
+
+    @Test("잔소리를 받을 수 없는 사람이 있으면 대기를 담는다 [AC-5, NOTI-16]")
+    func nudgeCooldown() async throws {
+        let fixture = Fixture()
+        await fixture.transport.on("GET /v1/families/1/doses?date=2026-12-17", data: dose)
+        await fixture.transport.fail("POST /v1/families/1/doses/7/nudges", 429, "NUDGE_RECEIVER_WAITING")
+        await fixture.transport.on(
+            "GET /v1/families/1/nudge-receivers",
+            data: #"[{"memberId":2,"availableAt":"2026-12-17T08:01:00"}]"#
+        )
+        let client = fixture.client
+        _ = try await client.doses(familyId: "1", date: LocalDate(fixture.now))
+
+        await #expect(throws: ApiError.nudgeCooldown([NudgeWait(memberId: "2", remainingSeconds: 60)])) {
+            try await client.nudge(doseId: "7", recipientIds: ["2"], message: "약 먹일 시간이에요")
+        }
     }
 }

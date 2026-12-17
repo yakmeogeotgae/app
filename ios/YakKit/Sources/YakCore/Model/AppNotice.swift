@@ -1,4 +1,4 @@
-/// 앱을 열 때 서버가 알려 주는 것(10-exceptions 7절). 백엔드 계약이 생기면 맞춘다(#44).
+/// 앱을 열 때 서버가 알려 주는 것(10-exceptions 7절). 백엔드에 이 API가 없어 실제 서버에서는 비어 있다(spec #44).
 public struct AppNotice: Sendable, Codable, Equatable {
     /// 이 버전보다 낮으면 업데이트해야 쓸 수 있다
     public let minimumVersion: String?

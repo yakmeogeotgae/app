@@ -145,7 +145,7 @@ internal data class PrescriptionDto(
     val startDate: LocalDate,
     val endDate: LocalDate? = null,
 ) {
-    fun model(today: LocalDate): Prescription {
+    fun model(): Prescription {
         val rule =
             when (repeatType) {
                 "DAILY" -> RepeatRule.Daily
@@ -162,8 +162,7 @@ internal data class PrescriptionDto(
             repeat = rule,
             times = doseTimes.map { DoseTime(it.time, it.amount) },
             startDate = startDate,
-            // 일찍 끝낸 처방의 앞날인 끝나는 날은 기간에 보이지 않는다
-            endDate = endDate?.takeUnless { ended && it >= today },
+            endDate = endDate,
             endedAt = null,
             intervalStartDate = intervalStartDate,
             ended = ended,

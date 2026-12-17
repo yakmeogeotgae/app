@@ -130,7 +130,7 @@ enum Wire {
         let startDate: LocalDate
         let endDate: LocalDate?
 
-        func model(today: LocalDate) throws -> Prescription {
+        func model() throws -> Prescription {
             let rule: RepeatRule
             switch repeatType {
             case "DAILY": rule = .daily
@@ -147,8 +147,7 @@ enum Wire {
                 repeat: rule,
                 times: doseTimes.map { DoseTime(time: $0.time, amount: $0.amount) },
                 startDate: startDate,
-                // 일찍 끝낸 처방의 앞날인 끝나는 날은 기간에 보이지 않는다
-                endDate: ended && endDate.map { $0 >= today } == true ? nil : endDate,
+                endDate: endDate,
                 endedAt: nil,
                 intervalStartDate: intervalStartDate,
                 isEnded: ended

@@ -35,6 +35,7 @@ import app.yakmeogeotgae.platform.SimulatedNotificationPermission
 import app.yakmeogeotgae.platform.SocialLoginClient
 import app.yakmeogeotgae.platform.SystemNetworkMonitor
 import app.yakmeogeotgae.platform.SystemNotificationPermission
+import app.yakmeogeotgae.platform.UnavailableSocialLoginClient
 import app.yakmeogeotgae.platform.appleLoginClientFor
 import app.yakmeogeotgae.platform.socialLoginClientFor
 import app.yakmeogeotgae.platform.usesAppleLogin
@@ -130,8 +131,11 @@ object MockApiModule {
         network: SimulatedNetworkMonitor,
         permission: SimulatedNotificationPermission,
         clock: Clock,
+        launch: LaunchOptionsStore,
     ): SituationRunner =
         SituationRunner { situation ->
+            // 상황은 목에 건다. 실제 서버를 쓰면 아무것도 하지 않는다
+            if (usesServer(BuildConfig.API_BASE_URL, launch.options, Build.FINGERPRINT)) return@SituationRunner
             when (situation) {
                 // 보던 화면은 그대로 두고 연결만 끊는다(Z6)
                 DebugSituation.OFFLINE -> network.set(false)
@@ -164,7 +168,12 @@ object MockApiModule {
                 AppleConfig.current.takeIf { usesAppleLogin(it, launch.options, Build.FINGERPRINT) },
                 apple,
                 CustomTabOpener(activities),
-                MockSocialLoginClient(),
+                // 실제 서버에는 목 로그인의 가짜 토큰을 보내지 않는다. 키가 없는 수단은 실패한다
+                if (usesServer(BuildConfig.API_BASE_URL, launch.options, Build.FINGERPRINT)) {
+                    UnavailableSocialLoginClient()
+                } else {
+                    MockSocialLoginClient()
+                },
             ),
         )
 }

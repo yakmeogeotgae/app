@@ -11,7 +11,7 @@ public struct DoseTime: Sendable, Codable, Equatable, Hashable {
     }
 }
 
-/// 반려동물에게 건 약. 종료한 처방은 `endedAt`이 있다.
+/// 반려동물에게 건 약. 종료한 처방은 `isEnded`다.
 public struct Prescription: Sendable, Codable, Equatable, Hashable, Identifiable {
     public let id: String
     public let petId: String

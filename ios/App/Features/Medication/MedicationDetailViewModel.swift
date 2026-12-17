@@ -34,7 +34,7 @@ extension MedicationDetail {
                     petName: pet.name,
                     petIcon: pet.icon,
                     schedule: MedicationText.schedule(prescription, unit: medication.unit),
-                    period: MedicationText.period(prescription, isActive: isActive)
+                    period: MedicationText.period(prescription, isActive: isActive, today: today)
                 )
             }
         }

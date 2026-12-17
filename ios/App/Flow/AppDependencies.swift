@@ -138,9 +138,14 @@ struct AppDependencies: Sendable {
         #if DEBUG
             let usesApple = AppleTeamID.value(infoDictionary["YakAppleTeamID"]) != nil && !automated
             let apple: any AppleAuthorizer = usesApple ? LiveAppleAuthorizer() : MockAppleAuthorizer()
+            let server = automated ? nil : serverURL(infoDictionary)
+            // 실제 서버에는 목 로그인의 가짜 토큰을 보내지 않는다. 키가 없는 수단은 실패한다
+            let fallback: any SocialLoginClient = server == nil
+                ? MockSocialLoginClient()
+                : UnavailableSocialLoginClient()
             let others: any SocialLoginClient = usesApple
-                ? AppleSocialLoginClient(apple: apple, others: MockSocialLoginClient())
-                : MockSocialLoginClient()
+                ? AppleSocialLoginClient(apple: apple, others: fallback)
+                : fallback
             // `-YakSituation`은 매번 같은 화면이 나오게 실제 네트워크, 권한, 저장 값을 쓰지 않는다.
             let isolated = launch.situation != nil
             let network = SimulatedNetworkMonitor(base: isolated ? nil : PathNetworkMonitor())
@@ -148,7 +153,6 @@ struct AppDependencies: Sendable {
             let member = launch.member.map { "member-\($0)" } ?? MockData.ID.taepung
             let clock = launch.clock()
             let tokenStore = KeychainStore(accessGroup: container?.keychainAccessGroup)
-            let server = automated ? nil : serverURL(infoDictionary)
             let mock: MockApiClient? = server == nil ? MockApiClient(
                 clock: clock,
                 currentMemberId: member,

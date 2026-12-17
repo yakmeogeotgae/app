@@ -11,6 +11,7 @@ public actor LiveApiClient: ApiClient {
     private let clock: AppClock
 
     private var refreshing: Task<Void, any Error>?
+    private var revived: Set<String> = []
     private var petFamilies: [String: String] = [:]
     private var medicationFamilies: [String: String] = [:]
     private var knownPrescriptions: [String: (familyId: String, value: Prescription)] = [:]
@@ -116,11 +117,7 @@ public actor LiveApiClient: ApiClient {
 
     public func families() async throws -> [Family] {
         let list: [Wire.FamilyDTO] = try await api("GET", "families")
-        var result: [Family] = []
-        for family in list {
-            try await result.append(model(family))
-        }
-        return result
+        return try await inOrder(list) { try await self.model($0) }
     }
 
     public func createFamily(name: String) async throws -> Family {
@@ -204,8 +201,9 @@ public actor LiveApiClient: ApiClient {
     // MARK: - 반려동물
 
     public func pets(familyId: String) async throws -> [Pet] {
-        let living: [Wire.PetDTO] = try await api("GET", "families/\(familyId)/pets")
-        let starred: [Wire.PetDTO] = try await api("GET", "families/\(familyId)/star-pets")
+        async let together: [Wire.PetDTO] = api("GET", "families/\(familyId)/pets")
+        async let stars: [Wire.PetDTO] = api("GET", "families/\(familyId)/star-pets")
+        let (living, starred) = try await (together, stars)
         let pets = living.map { $0.model(familyId: familyId, starred: false) }
             + starred.map { $0.model(familyId: familyId, starred: true) }
         for pet in pets {
@@ -292,15 +290,16 @@ public actor LiveApiClient: ApiClient {
         try await send("DELETE", "families/\(familyId)/medicines/\(medicationId)")
     }
 
+    /// 서버는 별이 된 아이의 처방 요청에 404를 주므로 함께 있는 아이만 읽는다
     public func prescriptions(familyId: String) async throws -> [Prescription] {
-        var result: [Prescription] = []
-        for pet in try await pets(familyId: familyId) {
-            let list: [Wire.PrescriptionDTO] = try await api(
-                "GET", "families/\(familyId)/pets/\(pet.id)/prescriptions"
-            )
-            try result.append(contentsOf: list.map { try remember($0, familyId: familyId) })
+        let living: [Wire.PetDTO] = try await api("GET", "families/\(familyId)/pets")
+        for pet in living {
+            petFamilies[String(pet.id)] = familyId
         }
-        return result
+        let lists = try await inOrder(living) { pet -> [Wire.PrescriptionDTO] in
+            try await self.api("GET", "families/\(familyId)/pets/\(pet.id)/prescriptions")
+        }
+        return try lists.joined().map { try remember($0, familyId: familyId) }
     }
 
     public func createPrescription(
@@ -351,11 +350,18 @@ public actor LiveApiClient: ApiClient {
     /// 서버의 다시 먹이기는 끝나는 날을 받지 않아, 정한 날이 있으면 이어서 수정한다
     public func reactivatePrescription(prescriptionId: String, endDate: LocalDate?) async throws {
         let old = try known(knownPrescriptions[prescriptionId])
-        try await send(
-            "DELETE",
-            "families/\(old.familyId)/pets/\(old.value.petId)/ended-prescriptions/\(prescriptionId)"
-        )
-        guard let endDate else { return }
+        // 끝나는 날을 보내다 실패한 뒤의 `다시 시도`는 살리기를 건너뛴다
+        if !revived.contains(prescriptionId) {
+            try await send(
+                "DELETE",
+                "families/\(old.familyId)/pets/\(old.value.petId)/ended-prescriptions/\(prescriptionId)"
+            )
+        }
+        guard let endDate else {
+            revived.remove(prescriptionId)
+            return
+        }
+        revived.insert(prescriptionId)
         var nextDoseDate: LocalDate?
         if case .everyNDays = old.value.repeat {
             nextDoseDate = LocalDate(clock.now).adding(days: 1)
@@ -369,6 +375,7 @@ public actor LiveApiClient: ApiClient {
                 nextDoseDate: nextDoseDate
             )
         )
+        revived.remove(prescriptionId)
     }
 
     public func deletePrescription(prescriptionId: String) async throws {
@@ -408,7 +415,11 @@ public actor LiveApiClient: ApiClient {
     public func cancelRecord(doseId: String) async throws -> Dose {
         let known = try known(knownDoses[doseId])
         try await send("DELETE", "families/\(known.familyId)/doses/\(doseId)/record")
-        return try await reload(known)
+        // 서버에서는 취소됐으므로 다시 읽지 못해도 실패로 알리지 않는다
+        if let fresh = try? await reload(known) { return fresh }
+        let cleared = cleared(known.value)
+        knownDoses[doseId] = (known.familyId, cleared)
+        return cleared
     }
 
     public func nudgeWaits(familyId: String) async throws -> [NudgeWait] {
@@ -479,6 +490,40 @@ public actor LiveApiClient: ApiClient {
         return recorded
     }
 
+    private func cleared(_ old: Dose) -> Dose {
+        Dose(
+            id: old.id,
+            prescriptionId: old.prescriptionId,
+            petId: old.petId,
+            medicationId: old.medicationId,
+            scheduledAt: old.scheduledAt,
+            amount: old.amount,
+            status: .pending,
+            recordedBy: nil,
+            recordedAt: nil,
+            givenAt: nil,
+            skipReason: nil,
+            history: []
+        )
+    }
+
+    /// 요청을 함께 보내고 결과는 준 순서로 모은다
+    private func inOrder<Input: Sendable, Output: Sendable>(
+        _ inputs: [Input],
+        _ load: @escaping @Sendable (Input) async throws -> Output
+    ) async throws -> [Output] {
+        try await withThrowingTaskGroup(of: (Int, Output).self) { group in
+            for (index, input) in inputs.enumerated() {
+                group.addTask { try await (index, load(input)) }
+            }
+            var outputs: [(Int, Output)] = []
+            for try await output in group {
+                outputs.append(output)
+            }
+            return outputs.sorted { $0.0 < $1.0 }.map(\.1)
+        }
+    }
+
     private func reload(_ known: (familyId: String, value: Dose)) async throws -> Dose {
         let day = try await doses(familyId: known.familyId, date: LocalDate(known.value.scheduledAt))
         guard let dose = day.first(where: { $0.id == known.value.id }) else { throw ApiError.notFound }
@@ -508,7 +553,7 @@ public actor LiveApiClient: ApiClient {
     }
 
     private func remember(_ dto: Wire.PrescriptionDTO, familyId: String) throws -> Prescription {
-        let prescription = try dto.model(today: LocalDate(clock.now))
+        let prescription = try dto.model()
         knownPrescriptions[prescription.id] = (familyId, prescription)
         return prescription
     }
@@ -656,7 +701,8 @@ public actor LiveApiClient: ApiClient {
         }
         let task = Task {
             defer { refreshing = nil }
-            guard let tokens = try await tokenStore.load() else { try await expire() }
+            // 비었으면 그사이 로그아웃했거나 이미 만료를 알렸다
+            guard let tokens = try await tokenStore.load() else { throw ApiError.unauthorized }
             // 그사이 다른 요청이 바꿨으면 그대로 다시 보낸다
             guard tokens.accessToken == stale else { return }
             do {

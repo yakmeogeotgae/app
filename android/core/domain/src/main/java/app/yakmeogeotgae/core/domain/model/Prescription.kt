@@ -18,7 +18,7 @@ data class DoseTime(
     val amount: Double,
 )
 
-/** 반려동물에게 건 약. 종료한 처방은 `endedAt`이 있다. */
+/** 반려동물에게 건 약. 종료한 처방은 `isEnded`다. */
 @Serializable
 data class Prescription(
     val id: String,

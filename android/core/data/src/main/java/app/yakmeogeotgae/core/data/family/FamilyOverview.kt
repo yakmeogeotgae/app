@@ -58,7 +58,7 @@ class FamilyOverview(
     override fun toString(): String = "FamilyOverview(members=${members.size}, pets=${pets.size}, leader=$isLeader)"
 
     companion object {
-        /** 그 반려동물의 처방 중 `endedAt`이 없고, 끝나는 날이 없거나 오늘(가족 시간대)이나 그 뒤인 것의 수. */
+        /** 그 반려동물의 처방 중 끝내지 않았고(`isEnded`), 끝나는 날이 없거나 오늘(가족 시간대)이나 그 뒤인 것의 수. */
         fun medicationCount(
             petId: String,
             prescriptions: List<Prescription>,

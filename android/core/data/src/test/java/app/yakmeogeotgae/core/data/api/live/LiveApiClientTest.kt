@@ -5,16 +5,30 @@ import app.yakmeogeotgae.core.data.api.ApiError
 import app.yakmeogeotgae.core.data.auth.InMemoryTokenStore
 import app.yakmeogeotgae.core.data.auth.LoginResult
 import app.yakmeogeotgae.core.domain.auth.AuthTokens
+import app.yakmeogeotgae.core.domain.auth.SignupRequest
 import app.yakmeogeotgae.core.domain.auth.SocialProvider
+import app.yakmeogeotgae.core.domain.medication.PrescriptionDraft
 import app.yakmeogeotgae.core.domain.member.ProfileIcons
+import app.yakmeogeotgae.core.domain.model.DoseStatus
+import app.yakmeogeotgae.core.domain.model.DoseTime
+import app.yakmeogeotgae.core.domain.model.DoseUnit
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.model.Member
+import app.yakmeogeotgae.core.domain.model.NextLeader
+import app.yakmeogeotgae.core.domain.model.PetSpecies
 import app.yakmeogeotgae.core.domain.model.RepeatRule
+import app.yakmeogeotgae.core.domain.model.Weekday
 import app.yakmeogeotgae.core.domain.time.FamilyCalendar
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -27,8 +41,12 @@ import org.junit.Test
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.YearMonth
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class LiveApiClientTest {
     private data class Sent(
@@ -46,12 +64,17 @@ class LiveApiClientTest {
                     override fun dispatch(request: RecordedRequest): MockResponse {
                         val route = "${request.method} ${request.path}"
                         sent.add(Sent(route, request.body.readUtf8(), request.getHeader("Authorization")))
+                        hold?.invoke(request)?.let { return it }
                         val queue = routes[route] ?: return MockResponse().setResponseCode(599)
                         return synchronized(queue) { if (queue.size > 1) queue.removeFirst() else queue.first() }
                     }
                 }
             start()
         }
+
+    /** 정한 요청을 붙잡거나 대신 답한다 */
+    @Volatile
+    private var hold: ((RecordedRequest) -> MockResponse?)? = null
 
     private val tokens = InMemoryTokenStore(AuthTokens("a1", "r1"))
     private val today = LocalDate.of(2026, 12, 17)
@@ -120,16 +143,55 @@ class LiveApiClientTest {
             assertEquals("Bearer a2", sent.last().token)
         }
 
+    private fun unauthorized() = MockResponse().setResponseCode(401).setBody("{}")
+
     @Test
     fun `동시에 온 401은 재발급 하나를 같이 쓴다 AC-3`() =
         runBlocking {
-            fail("GET /v1/members/me", 401, "DEFAULT_UNAUTHENTICATED")
-            fail("GET /v1/members/me", 401, "DEFAULT_UNAUTHENTICATED")
+            val both = CountDownLatch(2)
+            hold = { request ->
+                if (request.path == "/v1/auth/reissue") both.await(5, TimeUnit.SECONDS)
+                if (request.getHeader("Authorization") == "Bearer a1") {
+                    both.countDown()
+                    unauthorized()
+                } else {
+                    null
+                }
+            }
             on("GET /v1/members/me", """{"id":2}""")
             on("POST /v1/auth/reissue", """{"accessToken":"a2","refreshToken":"r2"}""")
 
             List(2) { async { client.me() } }.awaitAll()
 
+            assertEquals(1, sent.count { it.route == "POST /v1/auth/reissue" })
+        }
+
+    @Test
+    fun `재발급을 기다리던 요청이 취소돼도 새 토큰을 저장한다 AC-3`() =
+        runBlocking {
+            val asked = CountDownLatch(1)
+            val answer = CountDownLatch(1)
+            hold = { request ->
+                if (request.path == "/v1/auth/reissue") {
+                    asked.countDown()
+                    answer.await(5, TimeUnit.SECONDS)
+                    null
+                } else if (request.getHeader("Authorization") == "Bearer a1") {
+                    unauthorized()
+                } else {
+                    null
+                }
+            }
+            on("GET /v1/members/me", """{"id":2}""")
+            on("POST /v1/auth/reissue", """{"accessToken":"a2","refreshToken":"r2"}""")
+            val first = launch(Dispatchers.IO) { client.me() }
+            asked.await(5, TimeUnit.SECONDS)
+
+            first.cancelAndJoin()
+            answer.countDown()
+            client.me()
+
+            assertEquals(AuthTokens("a2", "r2"), tokens.load())
             assertEquals(1, sent.count { it.route == "POST /v1/auth/reissue" })
         }
 
@@ -142,7 +204,7 @@ class LiveApiClientTest {
 
         runBlocking {
             assertNull(tokens.load())
-            client.sessionExpiry.events().first()
+            withTimeout(5_000) { client.sessionExpiry.events().first() }
         }
     }
 
@@ -260,21 +322,21 @@ class LiveApiClientTest {
     @Test
     fun `별이 된 아이와 끝난 처방은 시각 없이 가린다 AC-2`() =
         runBlocking {
-            on("GET /v1/families/1/pets", "[]")
+            on("GET /v1/families/1/pets", """[{"id":5,"type":"DOG","name":"콩이","icon":"ICON_1"}]""")
             on("GET /v1/families/1/star-pets", """[{"id":4,"type":"CAT","name":"나비","icon":"ICON_2"}]""")
             on(
-                "GET /v1/families/1/pets/4/prescriptions",
-                """[{"id":9,"petId":4,"medicineId":3,"progressStatus":"ENDED","repeatType":"MONTHLY","dayOfMonth":3,
+                "GET /v1/families/1/pets/5/prescriptions",
+                """[{"id":9,"petId":5,"medicineId":3,"progressStatus":"ENDED","repeatType":"MONTHLY","dayOfMonth":3,
                 "doseTimes":[{"time":"08:00","amount":1}],"startDate":"2026-10-01","endDate":"2026-12-31"}]""",
             )
 
-            val pet = client.pets("1").single()
+            val pet = client.pets("1").last()
             val prescription = client.prescriptions("1").single()
 
             assertEquals(true, pet.isStarred)
             assertEquals("cat2", pet.icon)
             assertEquals(true, prescription.isEnded)
-            assertNull(prescription.endDate)
+            assertEquals(LocalDate.of(2026, 12, 31), prescription.endDate)
             assertEquals(RepeatRule.MonthlyDay(3), prescription.repeat)
         }
 
@@ -289,4 +351,170 @@ class LiveApiClientTest {
 
             assertEquals(listOf("2" to 300), client.nudgeWaits("1").map { it.memberId to it.remainingSeconds })
         }
+
+    @Test
+    fun `모든 요청의 메서드, 경로, 본문이 계약과 같다 AC-2`() =
+        runBlocking {
+            val pet = """{"id":5,"type":"CAT","name":"보리","icon":"ICON_3"}"""
+            val medicine = """{"id":3,"name":"심장약","unit":"TABLET"}"""
+            val rx =
+                """{"id":9,"petId":5,"medicineId":3,"progressStatus":"ACTIVE","repeatType":"WEEKDAYS","weekdays":["MONDAY"],
+                "doseTimes":[{"time":"08:00","amount":1}],"startDate":"2026-12-01"}"""
+            val family = """{"id":1,"name":"콩이네"}"""
+            val member = """{"id":2,"nickname":"태풍","profileIcon":"ICON_1"}"""
+            on("POST /v1/members", """{"accessToken":"a2","refreshToken":"r2","member":$member}""")
+            on("PATCH /v1/members/me", member)
+            listOf("POST /v1/families", "PATCH /v1/families/1", "POST /v1/families/1/members").forEach { on(it, family) }
+            on("GET /v1/families/1/members", "[$member]")
+            on("POST /v1/families/1/pets", pet)
+            on("PATCH /v1/families/1/pets/5", pet)
+            on("POST /v1/families/1/medicines", medicine)
+            on("PUT /v1/families/1/medicines/3", medicine)
+            on("POST /v1/families/1/pets/5/prescriptions", rx)
+            on("PUT /v1/families/1/pets/5/prescriptions/9", rx)
+            on("GET /v1/families/1/dose-marks?month=2026-12&petId=5", "[]")
+            on("GET /v1/families/1/doses?date=2026-12-17", dose)
+            on("POST /v1/families/1/doses/7/skip", """{"type":"SKIPPED","recorder":{},"recordedAt":"2026-12-17T08:00:00"}""", 201)
+            listOf(
+                "POST /v1/auth/logout",
+                "PUT /v1/device-token",
+                "DELETE /v1/members/me",
+                "DELETE /v1/families/1",
+                "DELETE /v1/families/1/members/2",
+                "DELETE /v1/families/1/bans/2",
+                "DELETE /v1/removal-notices/1",
+                "DELETE /v1/families/1/pets/5",
+                "POST /v1/families/1/star-pets",
+                "DELETE /v1/families/1/star-pets/5",
+                "DELETE /v1/families/1/medicines/3",
+                "POST /v1/families/1/pets/5/ended-prescriptions",
+                "DELETE /v1/families/1/pets/5/ended-prescriptions/9",
+                "DELETE /v1/families/1/pets/5/prescriptions/9",
+                "DELETE /v1/families/1/doses/7/record",
+            ).forEach { on(it) }
+            val draft =
+                PrescriptionDraft(RepeatRule.Weekdays(listOf(Weekday.MONDAY)), listOf(DoseTime(LocalTime.of(8, 0), 1.0)), today, null)
+
+            client.signup(SignupRequest(SocialProvider.KAKAO, "t", "태풍", ProfileIcons.all[2], true, true, true))
+            client.updateProfile("태풍", ProfileIcons.all[1])
+            client.logout("r")
+            client.registerDeviceToken("r", "d")
+            client.withdraw(listOf(NextLeader("1", "2")))
+            client.createFamily("콩이네")
+            client.renameFamily("1", "콩이네")
+            client.joinFamily("1", "C")
+            client.deleteFamily("1")
+            client.removeMember("1", "2")
+            client.unban("1", "2")
+            client.confirmRemovalNotice("1")
+            client.registerPet("1", PetSpecies.CAT, "보리", "cat3")
+            client.updatePet("1", "5", PetSpecies.CAT, "보리", "cat3")
+            client.starPet("1", "5")
+            client.unstarPet("1", "5")
+            client.deletePet("1", "5")
+            client.createMedication("1", "심장약", DoseUnit.TABLET, null)
+            client.updateMedication("3", "심장약", DoseUnit.TABLET, "식후")
+            client.deleteMedication("3")
+            client.createPrescription("5", "3", draft)
+            client.updatePrescription("9", draft, null)
+            client.endPrescription("9")
+            client.reactivatePrescription("9", null)
+            client.deletePrescription("9")
+            client.doseMarks("1", YearMonth.of(2026, 12), "5")
+            client.doses("1", today)
+            client.skip("7", "병원")
+            client.cancelRecord("7")
+
+            val pets = """{"type":"CAT","name":"보리","icon":"ICON_3"}"""
+            val times = """"doseTimes":[{"time":"08:00","amount":1.0}]"""
+            val weekly = """"repeatType":"WEEKDAYS","weekdays":["MONDAY"]"""
+            val expected =
+                listOf(
+                    """POST /members {"provider":"KAKAO","providerToken":"t","nickname":"태풍","profileIcon":"ICON_3","termsAgreed":true,"privacyAgreed":true,"ageConfirmed":true}""",
+                    """PATCH /members/me {"nickname":"태풍","profileIcon":"ICON_2"}""",
+                    """POST /auth/logout {"refreshToken":"r"}""",
+                    """PUT /device-token {"refreshToken":"r","deviceToken":"d"}""",
+                    """DELETE /members/me {"nextLeaders":[{"familyId":1,"memberId":2}]}""",
+                    """POST /families {"name":"콩이네"}""",
+                    """PATCH /families/1 {"name":"콩이네"}""",
+                    """POST /families/1/members {"code":"C"}""",
+                    "DELETE /families/1 ",
+                    "DELETE /families/1/members/2 ",
+                    "DELETE /families/1/bans/2 ",
+                    "DELETE /removal-notices/1 ",
+                    "POST /families/1/pets $pets",
+                    "PATCH /families/1/pets/5 $pets",
+                    """POST /families/1/star-pets {"petId":5}""",
+                    "DELETE /families/1/star-pets/5 ",
+                    "DELETE /families/1/pets/5 ",
+                    """POST /families/1/medicines {"name":"심장약","unit":"TABLET"}""",
+                    """PUT /families/1/medicines/3 {"name":"심장약","unit":"TABLET","memo":"식후"}""",
+                    "DELETE /families/1/medicines/3 ",
+                    """POST /families/1/pets/5/prescriptions {"medicineId":3,$weekly,$times,"startDate":"2026-12-17"}""",
+                    """PUT /families/1/pets/5/prescriptions/9 {$weekly,$times}""",
+                    """POST /families/1/pets/5/ended-prescriptions {"prescriptionId":9}""",
+                    "DELETE /families/1/pets/5/ended-prescriptions/9 ",
+                    "DELETE /families/1/pets/5/prescriptions/9 ",
+                    """POST /families/1/doses/7/skip {"reason":"병원"}""",
+                    "DELETE /families/1/doses/7/record ",
+                )
+            // 본문은 필드 순서와 상관없이 견준다
+            val actual =
+                sent
+                    .filterNot { it.route.startsWith("GET ") }
+                    .map { canonical("${it.route.replace("/v1", "")} ${it.body}") }
+            assertEquals(expected.map(::canonical), actual)
+        }
+
+    private fun canonical(line: String): Pair<String, JsonElement?> {
+        val (method, path, body) = line.split(" ", limit = 3)
+        return "$method $path" to body.takeIf { it.isNotEmpty() }?.let(Json::parseToJsonElement)
+    }
+
+    @Test
+    fun `끝나는 날을 보내다 실패한 뒤 다시 시도하면 수정만 다시 보낸다 AC-2 RX-8`() {
+        val rx =
+            """[{"id":9,"petId":5,"medicineId":3,"progressStatus":"ENDED","repeatType":"DAILY","doseTimes":[],"startDate":"2026-12-01"}]"""
+        val put = "PUT /v1/families/1/pets/5/prescriptions/9"
+        on("GET /v1/families/1/pets", """[{"id":5,"type":"DOG","name":"콩이","icon":"ICON_1"}]""")
+        on("GET /v1/families/1/pets/5/prescriptions", rx)
+        on("DELETE /v1/families/1/pets/5/ended-prescriptions/9")
+        fail(put, 500, "DEFAULT_INTERNAL_ERROR")
+        on(put, rx.removePrefix("[").removeSuffix("]"))
+        runBlocking { client.prescriptions("1") }
+        val end = LocalDate.of(2026, 12, 31)
+
+        assertEquals(ApiError.Server, errorOf { client.reactivatePrescription("9", end) })
+        runBlocking { client.reactivatePrescription("9", end) }
+
+        assertEquals(1, sent.count { it.route.startsWith("DELETE ") })
+        assertEquals(2, sent.count { it.route == put })
+    }
+
+    @Test
+    fun `취소한 뒤 다시 읽지 못해도 기록을 뺀 복용을 준다 AC-2`() =
+        runBlocking {
+            val route = "GET /v1/families/1/doses?date=2026-12-17"
+            on(route, dose)
+            fail(route, 500, "DEFAULT_INTERNAL_ERROR")
+            on("DELETE /v1/families/1/doses/7/record")
+            client.doses("1", today)
+
+            val canceled = client.cancelRecord("7")
+
+            assertEquals(DoseStatus.PENDING, canceled.status)
+            assertNull(canceled.recordedBy)
+        }
+
+    @Test
+    fun `잔소리를 받을 수 없는 사람이 있으면 대기를 담는다 AC-5 NOTI-16`() {
+        on("GET /v1/families/1/doses?date=2026-12-17", dose)
+        fail("POST /v1/families/1/doses/7/nudges", 429, "NUDGE_RECEIVER_WAITING")
+        on("GET /v1/families/1/nudge-receivers", """[{"memberId":2,"availableAt":"2026-12-17T08:01:00"}]""")
+        runBlocking { client.doses("1", today) }
+
+        val error = errorOf { client.nudge("7", listOf("2"), "약 먹일 시간이에요") }
+
+        assertEquals(listOf("2" to 60), (error as ApiError.NudgeCooldown).waits.map { it.memberId to it.remainingSeconds })
+    }
 }

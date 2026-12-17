@@ -412,7 +412,7 @@ class MedicationListViewModel
                             petName = pet.name,
                             petIcon = pet.icon,
                             schedule = text.schedule(prescription, medication.unit),
-                            period = text.period(prescription, isActive),
+                            period = text.period(prescription, isActive, today),
                         )
                     }
                 }

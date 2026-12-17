@@ -6,7 +6,7 @@ public enum PetSpecies: String, Sendable, Codable, CaseIterable {
     case cat = "CAT"
 }
 
-/// 반려동물. 별로 보낸 반려동물은 `starredAt`이 있다(PET-6).
+/// 반려동물. 별로 보낸 반려동물은 `isStarred`다(PET-6).
 public struct Pet: Sendable, Codable, Equatable, Hashable, Identifiable {
     public let id: String
     public let familyId: String

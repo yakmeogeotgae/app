@@ -20,4 +20,13 @@ struct ServerSelectionTests {
         let dependencies = AppDependencies.live(arguments: arguments, infoDictionary: ["YakAPIBaseURL": url])
         #expect(dependencies.api is MockApiClient)
     }
+
+    @Test("실제 서버를 쓰면 키가 없는 로그인은 가짜 토큰을 만들지 않는다")
+    func noMockLogin() async {
+        let dependencies = AppDependencies.live(arguments: [], infoDictionary: info)
+
+        await #expect(throws: SocialLoginError.failed) {
+            try await dependencies.socialLogin.signIn(with: .kakao)
+        }
+    }
 }

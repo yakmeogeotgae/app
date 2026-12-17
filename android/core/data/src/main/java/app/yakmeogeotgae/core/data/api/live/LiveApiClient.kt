@@ -34,6 +34,13 @@ import app.yakmeogeotgae.core.domain.model.RemovalNotice
 import app.yakmeogeotgae.core.domain.model.RepeatRule
 import app.yakmeogeotgae.core.domain.pet.PetIcons
 import app.yakmeogeotgae.core.domain.time.FamilyCalendar
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
@@ -82,6 +89,9 @@ class LiveApiClient(
             .create(YakService::class.java)
 
     private val reissuing = Mutex()
+    private var pending: Deferred<Unit>? = null
+    private val scope = CoroutineScope(SupervisorJob())
+    private val revived = ConcurrentHashMap.newKeySet<String>()
     private val petFamilies = ConcurrentHashMap<String, String>()
     private val medicationFamilies = ConcurrentHashMap<String, String>()
     private val knownPrescriptions = ConcurrentHashMap<String, Pair<String, Prescription>>()
@@ -148,7 +158,7 @@ class LiveApiClient(
 
     // 가족과 구성원
 
-    override suspend fun families(): List<Family> = list<FamilyDto>("families").map { model(it) }
+    override suspend fun families(): List<Family> = coroutineScope { list<FamilyDto>("families").map { async { model(it) } }.awaitAll() }
 
     override suspend fun createFamily(name: String): Family = model(api(POST, "families", body(NameBody(name))))
 
@@ -203,9 +213,13 @@ class LiveApiClient(
     // 반려동물
 
     override suspend fun pets(familyId: String): List<Pet> {
-        val living = list<PetDto>("families/$familyId/pets").map { it.model(familyId, starred = false) }
-        val starred = list<PetDto>("families/$familyId/star-pets").map { it.model(familyId, starred = true) }
-        return (living + starred).onEach { petFamilies[it.id] = familyId }
+        val pets =
+            coroutineScope {
+                val living = async { list<PetDto>("families/$familyId/pets").map { it.model(familyId, starred = false) } }
+                val starred = async { list<PetDto>("families/$familyId/star-pets").map { it.model(familyId, starred = true) } }
+                living.await() + starred.await()
+            }
+        return pets.onEach { petFamilies[it.id] = familyId }
     }
 
     override suspend fun registerPet(
@@ -277,10 +291,18 @@ class LiveApiClient(
         send(DELETE, "families/$familyId/medicines/$medicationId")
     }
 
-    override suspend fun prescriptions(familyId: String): List<Prescription> =
-        pets(familyId).flatMap { pet ->
-            list<PrescriptionDto>("families/$familyId/pets/${pet.id}/prescriptions").map { remember(it, familyId) }
+    /** 서버는 별이 된 아이의 처방 요청에 404를 주므로 함께 있는 아이만 읽는다 */
+    override suspend fun prescriptions(familyId: String): List<Prescription> {
+        val living = list<PetDto>("families/$familyId/pets").map { it.id.toString() }
+        living.forEach { petFamilies[it] = familyId }
+        return coroutineScope {
+            living
+                .map { async { list<PrescriptionDto>("families/$familyId/pets/$it/prescriptions") } }
+                .awaitAll()
+                .flatten()
+                .map { remember(it, familyId) }
         }
+    }
 
     override suspend fun createPrescription(
         petId: String,
@@ -324,11 +346,19 @@ class LiveApiClient(
         endDate: LocalDate?,
     ) {
         val (familyId, old) = known(knownPrescriptions[prescriptionId])
-        send(DELETE, "families/$familyId/pets/${old.petId}/ended-prescriptions/$prescriptionId")
-        if (endDate == null) return
+        // 끝나는 날을 보내다 실패한 뒤의 `다시 시도`는 살리기를 건너뛴다
+        if (prescriptionId !in revived) {
+            send(DELETE, "families/$familyId/pets/${old.petId}/ended-prescriptions/$prescriptionId")
+        }
+        if (endDate == null) {
+            revived.remove(prescriptionId)
+            return
+        }
+        revived.add(prescriptionId)
         val nextDoseDate = if (old.repeat is RepeatRule.EveryNDays) today().plusDays(1) else null
         val request = PrescriptionBody.of(old.repeat, old.times, endDate, nextDoseDate = nextDoseDate)
         send(PUT, path(familyId, old), body(request))
+        revived.remove(prescriptionId)
     }
 
     override suspend fun deletePrescription(prescriptionId: String) {
@@ -368,7 +398,24 @@ class LiveApiClient(
     override suspend fun cancelRecord(doseId: String): Dose {
         val known = known(knownDoses[doseId])
         send(DELETE, "families/${known.first}/doses/$doseId/record")
-        return reload(known)
+        // 서버에서는 취소됐으므로 다시 읽지 못해도 실패로 알리지 않는다
+        return try {
+            reload(known)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val cleared =
+                known.second.copy(
+                    status = DoseStatus.PENDING,
+                    recordedBy = null,
+                    recordedAt = null,
+                    givenAt = null,
+                    skipReason = null,
+                    history = emptyList(),
+                )
+            knownDoses[doseId] = known.first to cleared
+            cleared
+        }
     }
 
     override suspend fun nudgeWaits(familyId: String): List<NudgeWait> {
@@ -457,7 +504,7 @@ class LiveApiClient(
     private fun remember(
         dto: PrescriptionDto,
         familyId: String,
-    ): Prescription = dto.model(today()).also { knownPrescriptions[it.id] = familyId to it }
+    ): Prescription = dto.model().also { knownPrescriptions[it.id] = familyId to it }
 
     private fun path(
         familyId: String,
@@ -610,23 +657,33 @@ class LiveApiClient(
 
     // 토큰
 
-    /** 재발급은 리프레시 토큰을 바꾸므로 동시에 온 401은 하나만 재발급한다 */
+    /**
+     * 재발급은 리프레시 토큰을 바꾸므로 동시에 온 401은 하나를 같이 기다린다. 성공과 실패를 함께 받는다.
+     * 요청한 코루틴이 취소돼도 새 토큰을 저장하도록 클라이언트의 범위에서 돈다.
+     */
     private suspend fun reissue(stale: String) {
-        reissuing.withLock {
-            val tokens = tokenStore.load() ?: expire()
-            // 기다리는 사이 다른 요청이 바꿨으면 그대로 다시 보낸다
-            if (tokens.accessToken != stale) return
-            val fresh =
-                try {
-                    call(POST, "auth/reissue", body(RefreshBody(tokens.refreshToken)), authorized = false).data<TokensDto>()
-                } catch (failure: Failure) {
-                    if (failure.error == ApiError.Unauthorized) expire()
-                    throw failure.error
-                }
-            // 재발급하는 사이에 로그아웃했으면 되살리지 않는다
-            if (tokenStore.load()?.refreshToken != tokens.refreshToken) throw ApiError.Unauthorized
-            tokenStore.save(AuthTokens(fresh.accessToken, fresh.refreshToken))
-        }
+        val task =
+            reissuing.withLock {
+                pending?.takeIf { it.isActive } ?: scope.async { replace(stale) }.also { pending = it }
+            }
+        task.await()
+    }
+
+    private suspend fun replace(stale: String) {
+        // 비었으면 그사이 로그아웃했거나 이미 만료를 알렸다
+        val tokens = tokenStore.load() ?: throw ApiError.Unauthorized
+        // 그사이 다른 요청이 바꿨으면 그대로 다시 보낸다
+        if (tokens.accessToken != stale) return
+        val fresh =
+            try {
+                call(POST, "auth/reissue", body(RefreshBody(tokens.refreshToken)), authorized = false).data<TokensDto>()
+            } catch (failure: Failure) {
+                if (failure.error == ApiError.Unauthorized) expire()
+                throw failure.error
+            }
+        // 재발급하는 사이에 로그아웃했으면 되살리지 않는다
+        if (tokenStore.load()?.refreshToken != tokens.refreshToken) throw ApiError.Unauthorized
+        tokenStore.save(AuthTokens(fresh.accessToken, fresh.refreshToken))
     }
 
     private suspend fun expire(): Nothing {
