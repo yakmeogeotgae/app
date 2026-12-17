@@ -16,7 +16,9 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +26,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalTime
 
 enum class MedicationSegment {
     ACTIVE,
@@ -126,6 +130,10 @@ data class MedicationListUiState(
 sealed interface MedicationListAction {
     data object Load : MedicationListAction
 
+    data object Started : MedicationListAction
+
+    data object Stopped : MedicationListAction
+
     data object Retry : MedicationListAction
 
     data class SelectSegment(
@@ -172,12 +180,16 @@ class MedicationListViewModel
         var currentRoute: MedicationRoute? = null
             private set
         private var loadCount = 0
+        private var screenCount = 0
+        private var midnightJob: Job? = null
 
         val today: LocalDate get() = FamilyCalendar.date(clock.instant())
 
         fun onAction(action: MedicationListAction) {
             when (action) {
                 MedicationListAction.Load -> viewModelScope.launch { load() }
+                MedicationListAction.Started -> start()
+                MedicationListAction.Stopped -> stop()
                 MedicationListAction.Retry -> {
                     _state.update { it.copy(phase = MedicationPhase.LOADING) }
                     viewModelScope.launch { load() }
@@ -190,6 +202,31 @@ class MedicationListViewModel
                 MedicationListAction.NoticeShown -> _state.update { it.copy(notice = null) }
                 is MedicationListAction.Restart -> viewModelScope.launch { restart(action.prescriptionId) }
             }
+        }
+
+        /** 약 화면이 앞에 온다. 불러오고, 화면이 있는 동안 0시(가족 시간대)마다 다시 불러온다 */
+        private fun start() {
+            screenCount++
+            viewModelScope.launch { load() }
+            if (midnightJob != null) return
+            midnightJob =
+                viewModelScope.launch {
+                    while (true) {
+                        val now = clock.instant()
+                        val midnight = FamilyCalendar.instant(today.plusDays(1), LocalTime.MIDNIGHT)
+                        delay(Duration.between(now, midnight).toMillis())
+                        // 불러오기가 실패해도 보던 목록은 새 날짜를 따른다
+                        _state.update { rebuild(it) }
+                        launch { load() }
+                    }
+                }
+        }
+
+        /** 약 화면이 벗어난다. 목록과 상세가 함께 쓰므로 남은 화면이 없을 때만 0시를 기다리지 않는다 */
+        private fun stop() {
+            if (--screenCount > 0) return
+            midnightJob?.cancel()
+            midnightJob = null
         }
 
         suspend fun load() {

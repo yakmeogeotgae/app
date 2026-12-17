@@ -10,6 +10,7 @@ import app.yakmeogeotgae.core.data.medication.MedicationRepository
 import app.yakmeogeotgae.core.domain.model.DoseUnit
 import app.yakmeogeotgae.core.domain.model.Family
 import app.yakmeogeotgae.core.domain.model.Medication
+import app.yakmeogeotgae.core.domain.time.FamilyCalendar
 import app.yakmeogeotgae.flow.FamilyRequestGate
 import app.yakmeogeotgae.flow.MedicationNavRequest
 import app.yakmeogeotgae.flow.MedicationRoute
@@ -18,8 +19,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeoutOrNull
@@ -34,6 +37,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.IOException
 import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -426,5 +433,104 @@ class MedicationViewModelTest {
             advanceUntilIdle()
             assertEquals(MedicationNotice.NotFound, list.state.value.notice)
             assertEquals(MedicationNavRequest.ToList(MedicationRoute.Detail(MockData.ID.APOQUEL)), list.navRequests.first())
+        }
+
+    private class MovingClock(
+        var now: Instant,
+    ) : Clock() {
+        override fun instant() = now
+
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+
+        override fun withZone(zone: ZoneId) = this
+    }
+
+    private val moving = MovingClock(MockData.designTime)
+    private val midnight =
+        FamilyCalendar.instant(FamilyCalendar.date(MockData.designTime).plusDays(1), LocalTime.MIDNIGHT)
+    private val untilMidnight = Duration.between(MockData.designTime, midnight).toMillis()
+
+    private val MedicationListViewModel.lineCount get() = state.value.items.sumOf { it.lines.size }
+
+    /** 약 화면을 띄운 채 [block]을 돌린다. 단언이 실패해도 벗어나야 0시의 반복이 끝나 테스트가 멈추지 않는다 */
+    private suspend fun TestScope.withShownList(block: suspend (MedicationListViewModel) -> Unit) {
+        val list = MedicationListViewModel(family, MedicationRepository(api), moving, text)
+        list.onAction(MedicationListAction.Started)
+        try {
+            runCurrent()
+            block(list)
+        } finally {
+            repeat(2) { list.onAction(MedicationListAction.Stopped) }
+        }
+    }
+
+    /** 일주일 뒤의 시각으로 옮기고 첫 0시까지 기다린다. 그사이 끝나는 처방이 있다 */
+    private fun TestScope.passMidnight() {
+        moving.now = midnight.plus(Duration.ofDays(7))
+        advanceTimeBy(untilMidnight)
+        runCurrent()
+    }
+
+    @Test
+    fun `화면을 켠 채 0시가 지나면 새 날짜로 약 목록을 다시 불러온다 (#141)`() =
+        runTest(dispatcher) {
+            withShownList { list ->
+                val before = list.lineCount
+
+                moving.now = midnight.plus(Duration.ofDays(7))
+                advanceTimeBy(untilMidnight - 1)
+                runCurrent()
+                assertEquals(before, list.lineCount)
+
+                advanceTimeBy(1)
+                runCurrent()
+                assertTrue(list.lineCount < before)
+            }
+        }
+
+    @Test
+    fun `0시의 다시 불러오기는 날마다 되풀이한다 (#141)`() =
+        runTest(dispatcher) {
+            withShownList { list ->
+                passMidnight()
+
+                api.mock.deleteMedication(MockData.ID.APOQUEL)
+                advanceTimeBy(Duration.ofDays(1).toMillis())
+                runCurrent()
+
+                assertEquals(5, list.state.value.totalCount)
+            }
+        }
+
+    @Test
+    fun `0시의 다시 불러오기가 실패해도 새 날짜로 그린다 (#141)`() =
+        runTest(dispatcher) {
+            withShownList { list ->
+                val before = list.lineCount
+                api.loadError = IOException()
+
+                passMidnight()
+
+                assertTrue(list.lineCount < before)
+            }
+        }
+
+    @Test
+    fun `약 화면이 하나라도 남으면 0시에 다시 불러오고, 모두 벗어나면 불러오지 않는다 (#141)`() =
+        runTest(dispatcher) {
+            withShownList { list ->
+                // 목록 위에 상세가 뜨고 목록이 벗어난다
+                list.onAction(MedicationListAction.Started)
+                list.onAction(MedicationListAction.Stopped)
+                val before = list.lineCount
+                passMidnight()
+                assertTrue(list.lineCount < before)
+
+                list.onAction(MedicationListAction.Stopped)
+                api.mock.deleteMedication(MockData.ID.APOQUEL)
+                advanceTimeBy(Duration.ofDays(2).toMillis())
+                runCurrent()
+                assertEquals(6, list.state.value.totalCount)
+            }
         }
 }

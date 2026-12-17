@@ -205,7 +205,11 @@ final class MedicationDetailViewModel {
             case .forbidden, .notFound, .conflict:
                 await list.rejected(error, from: .detail(medicationId))
             default:
-                dialog = .saveFailure
+                if list.path.last == .detail(medicationId) {
+                    dialog = .saveFailure
+                } else {
+                    list.saveFailedAfterLeaving()
+                }
             }
         }
     }

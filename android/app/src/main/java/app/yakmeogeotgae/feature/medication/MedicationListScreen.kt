@@ -67,8 +67,8 @@ fun MedicationListScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleStartEffect(viewModel) {
-        viewModel.onAction(MedicationListAction.Load)
-        onStopOrDispose {}
+        viewModel.onAction(MedicationListAction.Started)
+        onStopOrDispose { viewModel.onAction(MedicationListAction.Stopped) }
     }
     MedicationListContent(
         state = state,

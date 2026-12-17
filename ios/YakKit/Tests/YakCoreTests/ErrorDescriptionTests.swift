@@ -57,4 +57,35 @@ struct ErrorDescriptionTests {
         #expect(!dumped.contains("토해서"))
         #expect(Mirror(reflecting: ApiError.nudgeCooldown(waits)).children.isEmpty)
     }
+
+    @Test("기록, 복용, 잔소리 대기의 글에도 회원 ID와 사유가 나오지 않는다 [#141]")
+    func modelsHidePersonalValues() {
+        let dose = Dose(
+            id: "dose-1",
+            prescriptionId: "rx-1",
+            petId: "pet-1",
+            medicationId: "med-1",
+            scheduledAt: record.recordedAt,
+            amount: 1,
+            status: .skipped,
+            recordedBy: "member-secret-7",
+            recordedAt: record.recordedAt,
+            givenAt: nil,
+            skipReason: "토해서 못 먹였어요",
+            history: [record]
+        )
+        var dumped = ""
+        dump(dose, to: &dumped)
+        dump(record, to: &dumped)
+        dump(waits, to: &dumped)
+        let texts = [
+            String(describing: record), String(reflecting: record),
+            String(describing: dose), String(reflecting: dose),
+            String(describing: waits), dumped,
+        ]
+        for text in texts {
+            #expect(!text.contains("member-secret"))
+            #expect(!text.contains("토해서"))
+        }
+    }
 }
