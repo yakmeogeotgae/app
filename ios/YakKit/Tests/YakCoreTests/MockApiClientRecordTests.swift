@@ -220,4 +220,17 @@ struct MockApiClientRecordTests {
 
         await #expect(throws: ApiError.conflict(.stale)) { try await api.cancelRecord(doseId: ID.doseHeartPM) }
     }
+
+    @Test("기록을 취소한 복용은 처방을 끝내면 앞으로의 복용에서 빠진다 [#152, D-158, RX-21]")
+    func endRemovesCanceledDose() async throws {
+        let api = MockApiClient(clock: FixedClock(DesignTime.at(21, 0)))
+        // 오후 10시 신장 영양제를 1시간 전에 기록했다가 취소한다.
+        let kidney = try await api.give(doseId: ID.doseKidney, givenAt: nil)
+        _ = try await api.cancelRecord(doseId: ID.doseKidney)
+
+        try await api.endPrescription(prescriptionId: kidney.prescriptionId)
+
+        let doses = try await api.doses(familyId: ID.family, date: DesignTime.day)
+        #expect(!doses.contains { $0.id == ID.doseKidney })
+    }
 }

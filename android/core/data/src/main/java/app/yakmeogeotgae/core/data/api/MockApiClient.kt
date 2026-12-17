@@ -609,7 +609,7 @@ class MockApiClient(
         prescriptionId: String,
         where: (Dose) -> Boolean,
     ) {
-        seed = seed.copy(doses = seed.doses.filterNot { it.prescriptionId == prescriptionId && it.history.isEmpty() && where(it) })
+        seed = seed.copy(doses = seed.doses.filterNot { it.prescriptionId == prescriptionId && it.activeRecord == null && where(it) })
     }
 
     private fun requireNoOngoing(
