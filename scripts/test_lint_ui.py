@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/lint_ui.py의 '목 API', '화면의 문자열 조합', '화면의 Task', '프리뷰', '마스코트' 검사 사례. 사용: python3 scripts/test_lint_ui.py"""
+"""scripts/lint_ui.py의 '목 API', '화면의 문자열 조합', '화면의 Task', '프리뷰', '마스코트', '내보낸 컴포넌트' 검사 사례. 사용: python3 scripts/test_lint_ui.py"""
 import tempfile
 import unittest
 from pathlib import Path
@@ -249,6 +249,47 @@ class MascotTests(unittest.TestCase):
         for source in ("Mascot(.happy, size: Size.mascotEmpty)", "kind == .mascot ? .paw : .mascot",
                        '// Image("mascot_happy")', 'Image("mascot_happy") // lint-ui: allow 이유'):
             self.assertEqual(self.found(screen, source + "\n"), [], source)
+
+
+class ExportedComponentTests(unittest.TestCase):
+    MANIFEST = "android/app/src/main/AndroidManifest.xml"
+
+    def found(self, source, name=MANIFEST):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / name
+            path.parent.mkdir(parents=True)
+            path.write_text(source, encoding="utf-8")
+            return [line for line, rule, _ in check(path) if rule == "내보낸 컴포넌트"]
+
+    def test_unlisted_component_fails(self):
+        for tag in ("activity", "activity-alias", "service", "receiver", "provider"):
+            source = f'<{tag}\n    android:name=".Other"\n    android:exported="true" />\n'
+            self.assertEqual(self.found(source), [3], tag)
+
+    def test_listed_name_with_other_tag_fails(self):
+        self.assertEqual(self.found('<receiver android:name=".MainActivity" android:exported="true" />\n'), [1])
+
+    def test_value_other_than_false_fails(self):
+        for value in ('"@bool/on"', "'true'", '"TRUE"'):
+            self.assertEqual(self.found(f'<service android:exported={value} android:name=".Other" />\n'), [1], value)
+
+    def test_bracket_in_attribute_and_debug_manifest_fail(self):
+        source = '<activity android:label="a > b" android:name=".Other" android:exported="true">\n'
+        self.assertEqual(self.found(source, "android/app/src/debug/AndroidManifest.xml"), [1])
+
+    def test_allow_comment_does_not_pass(self):
+        source = '<!-- lint-ui: allow 이유 -->\n<activity android:name=".Other" android:exported="true" />\n'
+        self.assertEqual(self.found(source), [2])
+
+    def test_listed_components_pass(self):
+        for tag, name in (("activity", ".MainActivity"), ("service", ".platform.YakMessagingService"),
+                          ("activity", ".platform.AppleRedirectActivity"),
+                          ("activity", "com.kakao.sdk.auth.AuthCodeHandlerActivity")):
+            self.assertEqual(self.found(f'<{tag} android:name="{name}" android:exported="true" />\n'), [], name)
+
+    def test_not_exported_and_comment_pass(self):
+        self.assertEqual(self.found('<service android:name=".Other" android:exported="false" />\n'), [])
+        self.assertEqual(self.found('<!--\n<activity android:name=".Other" android:exported="true" />\n-->\n'), [])
 
 
 if __name__ == "__main__":
