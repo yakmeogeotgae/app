@@ -61,9 +61,12 @@ object Josa {
                         .dropLast(unit.length)
                         .trimEnd()
                         .lastOrNull()
-                        ?.isDigit() == true
+                        ?.isNumber() == true
             }?.value
     }
+
+    /** `½`, `²`도 숫자다. iOS의 `Character.isNumber`와 같게 본다 */
+    private fun Char.isNumber(): Boolean = isDigit() || category == CharCategory.OTHER_NUMBER || category == CharCategory.LETTER_NUMBER
 
     private val units: Map<String, Boolean> = mapOf("mcg" to true, "mg" to true, "kg" to true, "g" to true, "ml" to false)
 

@@ -46,7 +46,7 @@ struct JosaTests {
     }
 
     @Test("숫자에 붙은 단위로 끝나면 단위를 읽은 소리를 따른다 [#68]", arguments: [
-        ("약 5.4mg", "약 5.4mg을"), ("약 1g", "약 1g을"), ("약 50 mcg", "약 50 mcg을"), ("약 2kg", "약 2kg을"),
+        ("약 5.4mg", "약 5.4mg을"), ("약 1g", "약 1g을"), ("약 50 mcg", "약 50 mcg을"), ("약 2kg", "약 2kg을"), ("약 ½g", "약 ½g을"),
         ("시럽 5ml", "시럽 5ml를"), ("시럽 5mL", "시럽 5mL를"), ("Mg", "Mg를"),
     ])
     func unitEnding(name: String, expected: String) {

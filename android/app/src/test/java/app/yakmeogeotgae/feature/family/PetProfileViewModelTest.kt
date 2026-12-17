@@ -28,6 +28,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -46,6 +47,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.IOException
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -83,8 +85,10 @@ class PetProfileViewModelTest {
         val updates = mutableListOf<List<Any>>()
         var stars = 0
         var deletes = 0
+        var petLoads = 0
 
         override suspend fun pets(familyId: String): List<Pet> {
+            petLoads++
             loadError?.let { throw it }
             return mock.pets(familyId)
         }
@@ -262,6 +266,49 @@ class PetProfileViewModelTest {
             advanceUntilIdle()
 
             assertFalse(viewModel.state.value.showsMedications)
+        }
+
+    @Test
+    fun `연 채로 자정이 두 번 지나면 둘째 날 끝난 처방도 빠진다 (#137)`() =
+        runTest(dispatcher) {
+            val petId = newPet()
+            prescribe(petId, "감기약", endDate = FamilyCalendar.date(clock.now).plusDays(1))
+            val viewModel = newViewModel(petId)
+            viewModel.onAction(PetProfileAction.Load)
+            runCurrent()
+
+            val midnight = FamilyCalendar.instant(FamilyCalendar.date(clock.now).plusDays(1), LocalTime.MIDNIGHT)
+            val untilMidnight = Duration.between(clock.now, midnight).toMillis()
+            clock.now = clock.now.plusSeconds(86_400)
+            advanceTimeBy(untilMidnight)
+            runCurrent()
+            assertTrue(viewModel.state.value.showsMedications)
+
+            clock.now = clock.now.plusSeconds(86_400)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.showsMedications)
+        }
+
+    @Test
+    fun `자정 전에 일찍 깨면 다시 기다리지 않는다 (#137)`() =
+        runTest(dispatcher) {
+            val petId = newPet()
+            prescribe(petId, "감기약", endDate = FamilyCalendar.date(clock.now))
+            val viewModel = newViewModel(petId)
+            viewModel.onAction(PetProfileAction.Load)
+            runCurrent()
+            val midnight = FamilyCalendar.instant(FamilyCalendar.date(clock.now).plusDays(1), LocalTime.MIDNIGHT)
+            val untilMidnight = Duration.between(clock.now, midnight).toMillis()
+            val loaded = api.petLoads
+
+            // 시계는 그대로다
+            advanceTimeBy(untilMidnight)
+            runCurrent()
+            advanceTimeBy(untilMidnight)
+            runCurrent()
+
+            assertEquals(loaded + 1, api.petLoads)
         }
 
     @Test

@@ -109,6 +109,8 @@ final class SettingsViewModel {
         // 먼저 세션을 끝내고 로그인 화면으로 간다(AC-15). 기기 값 지우기와 서버 로그아웃은
         // 화면의 수명과 상관없이 끝까지 한다. 작업이 저장소만 잡고 뷰모델은 잡지 않는다.
         onSignedOut()
+        // 진행 중인 탈퇴 준비는 버린다
+        actionTask?.cancel()
         actionTask = Task { [account] in
             await account.signOut()
         }
@@ -163,7 +165,7 @@ final class SettingsViewModel {
     /// 불러오기와 탈퇴 준비를 멈춘다. 로그아웃은 끝까지 간다.
     func cancel() {
         reloadTask?.cancel()
-        if isPreparingWithdraw {
+        if isPreparingWithdraw, !isSigningOut {
             actionTask?.cancel()
         }
     }

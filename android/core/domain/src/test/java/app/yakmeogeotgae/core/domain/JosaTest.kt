@@ -9,6 +9,7 @@ class JosaTest {
     fun `숫자에 붙은 단위로 끝나면 단위를 읽은 소리를 따른다 (#68)`() {
         listOf(
             "약 5.4mg" to "약 5.4mg을",
+            "약 ½g" to "약 ½g을",
             "약 1g" to "약 1g을",
             "약 50 mcg" to "약 50 mcg을",
             "약 2kg" to "약 2kg을",
