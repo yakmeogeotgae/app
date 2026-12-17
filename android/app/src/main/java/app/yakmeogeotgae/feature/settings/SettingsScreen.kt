@@ -37,6 +37,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.yakmeogeotgae.BuildConfig
+import app.yakmeogeotgae.LoadState
 import app.yakmeogeotgae.OfflineRetryToast
 import app.yakmeogeotgae.R
 import app.yakmeogeotgae.core.designsystem.AppIcons
@@ -109,8 +110,8 @@ fun SettingsContent(
             modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
         )
         when (state.loadState) {
-            SettingsLoadState.LOADING -> Spacer(Modifier.weight(1f))
-            SettingsLoadState.FAILED ->
+            LoadState.LOADING -> Spacer(Modifier.weight(1f))
+            LoadState.FAILED ->
                 FullScreenError(
                     title = stringResource(R.string.load_failed_title),
                     message = stringResource(R.string.load_failed_message),
@@ -118,7 +119,7 @@ fun SettingsContent(
                     onRetry = { onAction(SettingsAction.Load) },
                     modifier = Modifier.weight(1f),
                 )
-            SettingsLoadState.LOADED ->
+            LoadState.LOADED ->
                 SettingsRows(
                     state = state,
                     appVersion = appVersion,
@@ -188,6 +189,7 @@ private fun SettingsRows(
             showsDivider = false,
             onClick = { onAction(SettingsAction.Withdraw) },
             leading = { RowIcon(AppIcons.door, colors.sub) },
+            enabled = !state.isPreparingWithdraw,
             modifier = Modifier.testTag("SettingsWithdrawRow"),
         )
     }
@@ -293,7 +295,7 @@ private fun LogoutDialog(
 
 private val previewState =
     SettingsUiState(
-        loadState = SettingsLoadState.LOADED,
+        loadState = LoadState.LOADED,
         member = Member("me", "태풍", "cloud"),
         provider = SocialProvider.KAKAO,
     )

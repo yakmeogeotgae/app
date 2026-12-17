@@ -1,5 +1,6 @@
 package app.yakmeogeotgae.feature.settings
 
+import app.yakmeogeotgae.LoadState
 import app.yakmeogeotgae.core.data.account.AccountRepository
 import app.yakmeogeotgae.core.data.account.InMemoryLoginProviderStore
 import app.yakmeogeotgae.core.data.api.ApiClient
@@ -69,7 +70,7 @@ class SettingsViewModelTest {
                 SettingsViewModel(AccountRepository(FailingMe(api), tokens, lastFamily, InMemoryLoginProviderStore()), flow, gate)
             viewModel.onAction(SettingsAction.Load)
             advanceUntilIdle()
-            assertEquals(SettingsLoadState.FAILED, viewModel.state.value.loadState)
+            assertEquals(LoadState.FAILED, viewModel.state.value.loadState)
 
             api.simulateFailure(null)
             val loaded = settings()

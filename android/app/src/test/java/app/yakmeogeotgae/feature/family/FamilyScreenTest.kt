@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import app.yakmeogeotgae.LoadState
 import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.domain.model.BannedMember
 import org.junit.Assert.assertEquals

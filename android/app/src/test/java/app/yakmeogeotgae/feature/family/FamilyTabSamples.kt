@@ -2,6 +2,7 @@ package app.yakmeogeotgae.feature.family
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.yakmeogeotgae.LoadState
 import app.yakmeogeotgae.core.domain.family.InviteRemaining
 import app.yakmeogeotgae.core.domain.model.FamilyMember
 import app.yakmeogeotgae.core.domain.model.PetSpecies

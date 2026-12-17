@@ -1,5 +1,6 @@
 package app.yakmeogeotgae.feature.family
 
+import app.yakmeogeotgae.LoadState
 import app.yakmeogeotgae.core.data.api.ApiClient
 import app.yakmeogeotgae.core.data.api.ApiError
 import app.yakmeogeotgae.core.data.api.MockApiClient
