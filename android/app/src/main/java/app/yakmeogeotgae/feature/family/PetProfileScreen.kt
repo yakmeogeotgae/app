@@ -19,8 +19,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -297,14 +299,16 @@ internal val PetSpecies.displayName: Int
 
 /** Z2의 반려동물 다이얼로그 (10-exceptions 3절·7절). */
 @Composable
-private fun PetProfileDialogHost(
+internal fun PetProfileDialogHost(
     state: PetProfileUiState,
     onAction: (PetProfileAction) -> Unit,
 ) {
     val resources = LocalResources.current
     val currentOnAction by rememberUpdatedState(onAction)
+    // 다시 시도가 같은 프레임에 다시 실패하면 다이얼로그 값이 그대로다. 누를 때마다 새로 만들어야 버튼을 다시 받는다.
+    var attempt by remember { mutableIntStateOf(0) }
     val content =
-        remember(state.dialog, state.pet, resources) {
+        remember(state.dialog, state.pet, resources, attempt) {
             val dialog = state.dialog ?: return@remember null
             val pet = state.pet ?: return@remember null
             val species = resources.getString(pet.species.displayName)
@@ -360,7 +364,10 @@ private fun PetProfileDialogHost(
                         message = resources.getString(R.string.save_failed_message),
                         close = resources.getString(DesignR.string.common_close),
                         retry = resources.getString(R.string.common_retry),
-                    ) { currentOnAction(PetProfileAction.RetrySave) }
+                    ) {
+                        attempt++
+                        currentOnAction(PetProfileAction.RetrySave)
+                    }
             }
         }
     // 어느 버튼이든 먼저 다이얼로그를 지운다. 확인과 다시 시도는 다이얼로그 값에 기대지 않는다.
