@@ -244,20 +244,27 @@ final class AppFlow {
     // MARK: - 가족 탭 (#33)
 
     func showBlocked() {
-        familyTabPath.append(.blocked)
+        pushFamilyTab(.blocked)
     }
 
     func showPetRegister() {
+        guard familyTabPath.last != .petRegister else { return }
         petRegisterVisit += 1
-        familyTabPath.append(.petRegister)
+        pushFamilyTab(.petRegister)
     }
 
     func showPetProfile(_ id: String, readOnly: Bool = false) {
-        familyTabPath.append(.petProfile(id: id, readOnly: readOnly))
+        pushFamilyTab(.petProfile(id: id, readOnly: readOnly))
     }
 
     func showStarPets() {
-        familyTabPath.append(.starPets)
+        pushFamilyTab(.starPets)
+    }
+
+    /// 빠르게 두 번 눌러도 같은 화면은 한 번만 쌓는다.
+    private func pushFamilyTab(_ route: FamilyTabRoute) {
+        guard familyTabPath.last != route else { return }
+        familyTabPath.append(route)
     }
 
     /// `route`가 맨 위일 때만 닫는다. 늦게 끝난 요청이 그새 연 다른 화면을 닫지 않는다
@@ -280,8 +287,9 @@ final class AppFlow {
     }
 
     func showFamilyRename() {
+        guard familyTabPath.last != .rename else { return }
         familyRenameVisit += 1
-        familyTabPath.append(.rename)
+        pushFamilyTab(.rename)
     }
 
     /// 지금 연 이름 바꾸기 화면의 결과 처리. 연 때의 `familyRenameVisit`을 잡아 둔다.
