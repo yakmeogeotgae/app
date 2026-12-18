@@ -1,3 +1,5 @@
+import Foundation
+import os
 import Testing
 import YakCore
 @testable import Yakmeogeotgae
@@ -279,6 +281,93 @@ struct PrescriptionViewModelTests {
         await detail.restartTask?.value
 
         #expect(list.snapshot?.prescription(MockData.ID.rxHeartEnded)?.startDate == today.adding(days: 1))
+    }
+
+    @Test("0시가 지나 종료일이 새 시작일보다 앞서면 보내지 않고 비운 시트를 보인다 [#159, RX-8]")
+    func restartAfterMidnight() async {
+        let clock = MovingClock()
+        let list = MedicationListViewModel(
+            familyId: MockData.ID.family,
+            familyName: "콩이네",
+            repository: MedicationRepository(api: api),
+            clock: clock
+        )
+        await list.load()
+        let detail = MedicationDetailViewModel(medicationId: MockData.ID.heart, list: list)
+        detail.restartTapped(MockData.ID.rxHeartEnded)
+        detail.restart?.endDate = today.adding(days: 1)
+        clock.passDay()
+
+        detail.confirmRestart()
+
+        #expect(detail.restartTask == nil)
+        #expect(detail.restart?.endDate == nil)
+        #expect(detail.restart?.clearedEnd == true)
+    }
+
+    @Test("0시가 지나도 종료일이 새 시작일과 같거나 뒤면 보낸다 [#159, RX-8]", arguments: [2, 3])
+    func restartAfterMidnightKeepsEnd(days: Int) async {
+        let clock = MovingClock()
+        let list = MedicationListViewModel(
+            familyId: MockData.ID.family,
+            familyName: "콩이네",
+            repository: MedicationRepository(api: api),
+            clock: clock
+        )
+        await list.load()
+        let detail = MedicationDetailViewModel(medicationId: MockData.ID.heart, list: list)
+        detail.restartTapped(MockData.ID.rxHeartEnded)
+        detail.restart?.endDate = today.adding(days: days)
+        clock.passDay()
+
+        detail.confirmRestart()
+
+        #expect(detail.restart == nil)
+        #expect(detail.restartTask != nil)
+        await detail.restartTask?.value
+    }
+
+    @Test("약 화면을 여는 버튼을 두 번 눌러도 화면은 한 번만 쌓인다 [#159]")
+    func pushOnce() async {
+        let list = await loadedList()
+
+        list.add()
+        list.add()
+        #expect(list.path == [.add])
+
+        list.path = []
+        list.open(MockData.ID.heart)
+        list.open(MockData.ID.heart)
+        list.prescribe(MockData.ID.heart)
+        list.prescribe(MockData.ID.heart)
+
+        #expect(list.path == [.detail(MockData.ID.heart), .prescribe(MockData.ID.heart)])
+    }
+
+    @Test("목록을 못 불러오면 약 상세도 실패를 알리고 다시 시도한다 [#159]")
+    func detailLoadFailure() async {
+        api.failLoadMedications(with: ApiError.server)
+        let list = await loadedList()
+        let detail = MedicationDetailViewModel(medicationId: MockData.ID.heart, list: list)
+        #expect(detail.phase == .failed)
+
+        api.failLoadMedications(with: nil)
+        await detail.retryLoad()
+
+        #expect(detail.phase == .loaded)
+        #expect(detail.detail != nil)
+    }
+}
+
+private final class MovingClock: AppClock {
+    private let value = OSAllocatedUnfairLock(initialState: MockData.designTime)
+
+    var now: Date {
+        value.withLock { $0 }
+    }
+
+    func passDay() {
+        value.withLock { $0 = $0.addingTimeInterval(24 * 60 * 60) }
     }
 }
 

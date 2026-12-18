@@ -151,15 +151,15 @@ final class MedicationListViewModel {
     }
 
     func add() {
-        path.append(.add)
+        push(.add)
     }
 
     func open(_ medicationId: String) {
-        path.append(.detail(medicationId))
+        push(.detail(medicationId))
     }
 
     func edit(_ medicationId: String) {
-        path.append(.edit(medicationId))
+        push(.edit(medicationId))
     }
 
     func pop() {
@@ -195,11 +195,11 @@ final class MedicationListViewModel {
     }
 
     func prescribe(_ medicationId: String) {
-        path.append(.prescribe(medicationId))
+        push(.prescribe(medicationId))
     }
 
     func editPrescription(_ prescriptionId: String) {
-        path.append(.editPrescription(prescriptionId))
+        push(.editPrescription(prescriptionId))
     }
 
     /// RX-17 다이얼로그의 `처방 보기`
@@ -207,7 +207,7 @@ final class MedicationListViewModel {
         if case .prescribe = path.last {
             path.removeLast()
         }
-        path.append(.editPrescription(prescriptionId))
+        push(.editPrescription(prescriptionId))
     }
 
     /// 처방을 건 뒤 그 약의 상세로 간다(AC-8).
@@ -321,6 +321,12 @@ final class MedicationListViewModel {
     func consumeNotice() -> MedicationNotice? {
         defer { notice = nil }
         return notice
+    }
+
+    /// 빠르게 두 번 눌러도 같은 화면은 한 번만 쌓는다.
+    private func push(_ route: MedicationRoute) {
+        guard path.last != route else { return }
+        path.append(route)
     }
 
     private func rebuild() {

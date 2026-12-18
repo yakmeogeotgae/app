@@ -98,6 +98,15 @@ final class MedicationDetailViewModel {
         list.details[medicationId]
     }
 
+    /// 상세는 목록의 불러오기를 따른다. 실패하면 D1과 같은 전체 화면 오류를 그린다.
+    var phase: MedicationListViewModel.Phase {
+        list.phase
+    }
+
+    func retryLoad() async {
+        await list.retry()
+    }
+
     func edit() {
         list.edit(medicationId)
     }
@@ -150,6 +159,12 @@ final class MedicationDetailViewModel {
 
     func confirmRestart() {
         guard let request = restart ?? lastRestart, !isRestarting else { return }
+        // 0시가 지나 종료일이 새 시작일(내일)보다 앞서면 보내지 않고, 비운 시트를 다시 보인다(RX-8).
+        if let endDate = request.endDate, endDate < today.adding(days: 1) {
+            dialog = nil
+            restart = Restart(prescriptionId: request.prescriptionId, endDate: nil, clearedEnd: true)
+            return
+        }
         restart = nil
         dialog = nil
         isRestarting = true
