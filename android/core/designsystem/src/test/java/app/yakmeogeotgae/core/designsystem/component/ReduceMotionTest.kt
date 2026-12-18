@@ -3,6 +3,7 @@ package app.yakmeogeotgae.core.designsystem.component
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,8 +16,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -25,6 +29,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import app.yakmeogeotgae.core.designsystem.ComponentMotion
+import app.yakmeogeotgae.core.designsystem.Sizes
 import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.rememberReduceMotion
 import org.junit.Assert.assertEquals
@@ -34,6 +40,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 
 /** 나타나기, 시트 되돌아가기, 마스코트 팝의 동작 줄이기 (#135) */
 @RunWith(RobolectricTestRunner::class)
@@ -167,6 +174,41 @@ class ReduceMotionTest {
         setReduceMotion(false)
 
         assertEquals(1, mascotsAfterTrigger())
+    }
+
+    /** 튀어나온 마스코트의 바닥. 그림 틀 120의 (26, 105)로, 그림자를 그리면 타원 안이다 */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `마지막 약의 마스코트는 바닥 그림자가 없다 (#161)`() {
+        setReduceMotion(false)
+        var trigger by mutableIntStateOf(0)
+        compose.setContent {
+            YakTheme(darkTheme = false) {
+                Box(Modifier.size(Sizes.mascotEmpty * 3).background(Color.White).testTag("frame"), Alignment.Center) {
+                    DoneMascotPop(trigger, Modifier.testTag("DoneMascotPop"))
+                }
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { trigger++ }
+        repeat(3) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+        }
+        // 절반(0.3초) 가까이에서 다 커져 떠 있다
+        compose.mainClock.advanceTimeBy(ComponentMotion.DONE_POP / 2L - 80)
+        compose.waitForIdle()
+
+        val mascot = compose.onNodeWithTag("DoneMascotPop", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val frame = compose.onNodeWithTag("frame").fetchSemanticsNode().boundsInRoot
+        val pixels = compose.onNodeWithTag("frame").captureToImage().toPixelMap()
+        val x = (mascot.left - frame.left + mascot.width * 26 / 120).toInt()
+        // 떠 있으므로 틀보다 마스코트 높이만큼 위에 그려진다
+        val y = (mascot.top - frame.top - mascot.height + mascot.height * 105 / 120).toInt()
+        val center = (mascot.left - frame.left + mascot.width / 2).toInt()
+        // 마스코트가 그 자리에 그려졌는지 먼저 본다
+        assertNotEquals(Color.White, pixels[center, y - mascot.height.toInt() * 45 / 120])
+        assertEquals(Color.White, pixels[x, y])
     }
 
     @Test

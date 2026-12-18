@@ -44,6 +44,9 @@ private class ManageApi(
     var gate: CompletableDeferred<Unit>? = null
     var error: ApiError? = null
     var readError: ApiError? = null
+
+    /** 다음 구성원 읽기 하나만 기다리게 한다 */
+    var readGate: CompletableDeferred<Unit>? = null
     val renamedNames = mutableListOf<String>()
     var deletes = 0
         private set
@@ -60,6 +63,7 @@ private class ManageApi(
 
     override suspend fun members(familyId: String): List<FamilyMember> {
         readError?.let { throw it }
+        readGate?.also { readGate = null }?.await()
         return mock.members(familyId)
     }
 
@@ -376,6 +380,23 @@ class FamilyManageViewModelTest {
             advanceTimeBy(1)
             runCurrent()
             assertEquals(MascotRefreshState.IDLE, viewModel.state.value.refresh)
+        }
+
+    @Test
+    fun `새로고침 중에 다른 불러오기가 성공해도 새로 불러왔다고 알린다 (#161)`() =
+        runTest(main.dispatcher) {
+            val viewModel = tab()
+            val read = CompletableDeferred<Unit>()
+            api.readGate = read
+            viewModel.onAction(FamilyAction.Refresh)
+            runCurrent()
+
+            viewModel.onAction(FamilyAction.Load)
+            runCurrent()
+            read.complete(Unit)
+            runCurrent()
+
+            assertEquals(MascotRefreshState.DONE, viewModel.state.value.refresh)
         }
 
     @Test

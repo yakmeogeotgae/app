@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -24,13 +23,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.yakmeogeotgae.ProfileIconGrid
 import app.yakmeogeotgae.R
+import app.yakmeogeotgae.SaveFailureDialog
 import app.yakmeogeotgae.core.designsystem.Space
 import app.yakmeogeotgae.core.designsystem.YakTheme
 import app.yakmeogeotgae.core.designsystem.component.AppButton
-import app.yakmeogeotgae.core.designsystem.component.AppDialog
-import app.yakmeogeotgae.core.designsystem.component.AppDialogActions
-import app.yakmeogeotgae.core.designsystem.component.AppDialogButton
-import app.yakmeogeotgae.core.designsystem.component.AppDialogContent
 import app.yakmeogeotgae.core.designsystem.component.AppTextField
 import app.yakmeogeotgae.core.designsystem.component.AppTopBar
 import app.yakmeogeotgae.core.designsystem.component.AppTopBarLeading
@@ -107,36 +103,12 @@ fun SignupProfileContent(
             )
         }
     }
-    SaveFailureDialog(shows = state.showsSaveFailure, onAction = onAction)
-}
-
-/** `저장하지 못했어요`(10-exceptions 7절). 왼쪽 닫기, 오른쪽 다시 시도. */
-@Composable
-private fun SaveFailureDialog(
-    shows: Boolean,
-    onAction: (SignupProfileAction) -> Unit,
-) {
-    val title = stringResource(R.string.save_failed_title)
-    val message = stringResource(R.string.save_failed_message)
-    val close = stringResource(app.yakmeogeotgae.core.designsystem.R.string.common_close)
-    val retry = stringResource(R.string.common_retry)
-    val dialog =
-        remember(shows, title, message, close, retry) {
-            if (!shows) {
-                null
-            } else {
-                AppDialogContent(
-                    title = title,
-                    message = message,
-                    actions =
-                        AppDialogActions.Pair(
-                            cancel = AppDialogButton(close, ButtonKind.Secondary),
-                            confirm = AppDialogButton(retry, ButtonKind.Dark) { onAction(SignupProfileAction.Retry) },
-                        ),
-                )
-            }
-        }
-    AppDialog(content = dialog, onDismiss = { onAction(SignupProfileAction.DismissSaveFailure) })
+    SaveFailureDialog(
+        shows = state.showsSaveFailure,
+        onDismiss = { onAction(SignupProfileAction.DismissSaveFailure) },
+        onRetry = { onAction(SignupProfileAction.Retry) },
+        retryKind = ButtonKind.Dark,
+    )
 }
 
 /** 칸 아래의 빨간 오류 문구(10-exceptions 1절) */

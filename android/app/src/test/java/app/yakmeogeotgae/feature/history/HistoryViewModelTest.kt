@@ -415,6 +415,21 @@ class HistoryViewModelTest {
         }
 
     @Test
+    fun `새로고침 중에 다른 불러오기가 성공해도 새로 불러왔다고 알린다 (#161)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            val gate = CompletableDeferred<Unit>()
+            api.gate = gate
+            act(viewModel, HistoryAction.Refresh)
+
+            act(viewModel, HistoryAction.Retry)
+            gate.complete(Unit)
+            testScheduler.runCurrent()
+
+            assertEquals(MascotRefreshState.DONE, viewModel.state.value.refresh)
+        }
+
+    @Test
     fun `화면을 떠나면 새로고침 표시를 거둔다 (#40 AC-2)`() =
         runTest(dispatcher) {
             val viewModel = loaded()

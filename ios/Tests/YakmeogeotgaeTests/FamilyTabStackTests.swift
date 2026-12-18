@@ -40,6 +40,30 @@ struct FamilyTabStackTests {
         #expect(viewModel.memberItems.count == 3)
     }
 
+    @Test("새로고침 중에 다른 불러오기가 성공하면 새로고침도 성공이다 [#161]")
+    func supersededReloadSucceeds() async throws {
+        let api = ControlledApi(mock: MockApiClient(clock: FixedClock(MockData.designTime)))
+        let viewModel = FamilyViewModel(
+            familyId: ID.family,
+            familyName: "콩이네",
+            family: FamilyRepository(api: api, lastFamilyStore: InMemoryLastFamilyStore()),
+            clock: FixedClock(MockData.designTime),
+            waitUntil: { _ in throw CancellationError() },
+            copy: { _ in },
+            share: { _ in }
+        )
+        let gate = Gate()
+        let read = Gate()
+        api.holdMembers(gate, read: read)
+        let pulled = Task { await viewModel.load() }
+        try await read.wait()
+
+        #expect(await viewModel.load())
+        gate.open()
+
+        #expect(await pulled.value)
+    }
+
     @Test("화면을 다시 그려도 뷰모델은 한 번만 만든다 [#140]")
     func onceViewMakesOnce() async throws {
         let made = Counter()
@@ -154,6 +178,58 @@ struct FamilyTabStackTests {
         blocked.requestUnban(BannedMember(id: ID.dad, nickname: "아빠", icon: nil, bannedAt: nil))
         blocked.confirmUnban()
         await blocked.actionTask?.value
+
+        #expect(flow.familyTabPath.isEmpty)
+    }
+}
+
+/// 가족 탭의 화면 쌓기(#161).
+@MainActor
+struct FamilyTabPushTests {
+    private let family = Family(id: MockData.ID.family, name: "콩이네", leaderId: MockData.ID.taepung, members: [])
+
+    @Test("빠르게 두 번 눌러도 가족 탭의 화면은 한 번만 쌓인다 [#161]")
+    func pushesOnce() {
+        let shows: [(FamilyTabRoute, @MainActor (AppFlow) -> Void)] = [
+            (.blocked, { $0.showBlocked() }),
+            (.petRegister, { $0.showPetRegister() }),
+            (.petProfile(id: "pet", readOnly: false), { $0.showPetProfile("pet") }),
+            (.starPets, { $0.showStarPets() }),
+            (.rename, { $0.showFamilyRename() }),
+        ]
+        for (route, show) in shows {
+            let flow = AppFlow(phase: .familyStart)
+            flow.enterFamily(family)
+
+            show(flow)
+            show(flow)
+
+            #expect(flow.familyTabPath == [route])
+        }
+    }
+
+    @Test("등록 화면을 두 번 눌러도 먼저 연 화면의 등록 완료가 그 화면을 닫는다 [#161]")
+    func secondTapKeepsVisit() {
+        let flow = AppFlow(phase: .familyStart)
+        flow.enterFamily(family)
+        flow.showPetRegister()
+        let visit = flow.petRegisterVisit
+
+        flow.showPetRegister()
+        flow.finishPetRegister(family.id, visit: visit)
+
+        #expect(flow.familyTabPath.isEmpty)
+    }
+
+    @Test("이름 바꾸기를 두 번 눌러도 먼저 연 화면의 결과가 그 화면을 닫는다 [#161]")
+    func secondTapKeepsRenameVisit() {
+        let flow = AppFlow(phase: .familyStart)
+        flow.enterFamily(family)
+        flow.showFamilyRename()
+        let results = flow.familyRenameResults(family.id)
+
+        flow.showFamilyRename()
+        results.close()
 
         #expect(flow.familyTabPath.isEmpty)
     }

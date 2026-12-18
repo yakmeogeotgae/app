@@ -16,9 +16,14 @@ public struct DoneMascotPop<Trigger: Equatable>: View {
         !reduceMotion
     }
 
+    /// 튀어나와 떠 있으므로 바닥 그림자를 끈다.
+    static var mascot: Mascot {
+        Mascot(.cheer, size: Size.mascotEmpty, shadow: false)
+    }
+
     public var body: some View {
         if Self.plays(reduceMotion: reduceMotion) {
-            Mascot(.cheer, size: Size.mascotEmpty, shadow: false)
+            Self.mascot
                 .keyframeAnimator(initialValue: PopValues(), trigger: trigger) { content, value in
                     content
                         .scaleEffect(value.scale, anchor: .bottom)

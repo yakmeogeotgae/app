@@ -33,6 +33,20 @@ struct HistoryViewModelTests {
         try #require(viewModel.content?.days.first { $0.date.day == number })
     }
 
+    @Test("새로고침 중에 다른 불러오기가 성공하면 새로고침도 성공이다 [#161]")
+    func supersededReloadSucceeds() async throws {
+        let (viewModel, api) = try await make()
+        let gate = Gate()
+        api.holdLoad(gate)
+        let pulled = Task { await viewModel.load() }
+        await settle()
+
+        #expect(await viewModel.load())
+        gate.open()
+
+        #expect(await pulled.value)
+    }
+
     @Test("처음에는 전체와 오늘이 선택되고 별이 된 반려동물은 칩에 없다 [#31 AC-1, AC-7]")
     func initialState() async throws {
         let (viewModel, _) = try await make()
