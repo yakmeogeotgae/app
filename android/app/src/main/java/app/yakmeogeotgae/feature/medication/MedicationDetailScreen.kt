@@ -58,7 +58,9 @@ import app.yakmeogeotgae.core.designsystem.component.AppTopBarActionStyle
 import app.yakmeogeotgae.core.designsystem.component.ButtonKind
 import app.yakmeogeotgae.core.designsystem.component.ButtonSize
 import app.yakmeogeotgae.core.designsystem.component.ButtonWidth
+import app.yakmeogeotgae.core.designsystem.component.FullScreenError
 import app.yakmeogeotgae.core.designsystem.component.PetAvatar
+import app.yakmeogeotgae.core.designsystem.component.SkeletonList
 import app.yakmeogeotgae.core.designsystem.pressScale
 import app.yakmeogeotgae.core.domain.Josa
 import java.time.LocalDate
@@ -81,6 +83,8 @@ fun MedicationDetailScreen(
     }
     MedicationDetailContent(
         detail = listState.details[medicationId],
+        phase = listState.phase,
+        onRetry = { list.onAction(MedicationListAction.Retry) },
         onBack = onBack,
         onEdit = onEdit,
         onDelete = { viewModel.onAction(MedicationDetailAction.DeleteTapped) },
@@ -102,6 +106,8 @@ fun MedicationDetailContent(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onAction: (MedicationDetailAction) -> Unit = {},
+    phase: MedicationPhase = MedicationPhase.LOADED,
+    onRetry: () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -117,7 +123,20 @@ fun MedicationDetailContent(
             actionStyle = AppTopBarActionStyle.Sub,
             onAction = onDelete,
         )
-        if (detail == null) return@Column
+        if (detail == null) {
+            when (phase) {
+                MedicationPhase.LOADING -> SkeletonList()
+                MedicationPhase.FAILED ->
+                    FullScreenError(
+                        title = stringResource(R.string.today_error_title),
+                        message = stringResource(R.string.med_load_failed_message),
+                        retryTitle = stringResource(R.string.common_retry),
+                        onRetry = onRetry,
+                    )
+                MedicationPhase.LOADED -> Unit
+            }
+            return@Column
+        }
         Column(
             Modifier
                 .fillMaxSize()

@@ -32,7 +32,20 @@ struct MedicationDetailScreen: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
             } else {
-                Spacer(minLength: 0)
+                switch viewModel.phase {
+                case .loading:
+                    SkeletonList()
+                case .failed:
+                    FullScreenError(
+                        title: TodayText.errorTitle,
+                        message: String(localized: "med_load_failed_message"),
+                        retryTitle: TodayText.retry
+                    ) {
+                        Task { await viewModel.retryLoad() } // lint-ui: allow 버튼이 다시 불러온다
+                    }
+                case .loaded:
+                    Spacer(minLength: 0)
+                }
             }
         }
         .background(AppColor.page.ignoresSafeArea())

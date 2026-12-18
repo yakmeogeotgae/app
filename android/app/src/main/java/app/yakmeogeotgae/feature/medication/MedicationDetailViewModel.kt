@@ -149,6 +149,12 @@ class MedicationDetailViewModel
         private fun confirmRestart() {
             val request = _state.value.restart ?: lastRestart ?: return
             if (_state.value.isRestarting) return
+            // 0시가 지나 종료일이 새 시작일(내일)보다 앞서면 보내지 않고, 비운 시트를 다시 보인다(RX-8).
+            if (request.endDate != null && request.endDate < list.today.plusDays(1)) {
+                val cleared = MedicationRestart(request.prescriptionId, endDate = null, clearedEnd = true)
+                _state.update { it.copy(restart = cleared, dialog = null) }
+                return
+            }
             lastRestart = request
             _state.update { it.copy(restart = null, dialog = null, isRestarting = true) }
             val route = MedicationRoute.EditPrescription(request.prescriptionId)

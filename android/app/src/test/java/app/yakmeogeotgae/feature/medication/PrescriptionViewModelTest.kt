@@ -441,6 +441,45 @@ class PrescriptionViewModelTest {
         }
 
     @Test
+    fun `0시가 지나 종료일이 새 시작일보다 앞서면 보내지 않고 비운 시트를 보인다 (#159, RX-8)`() =
+        runTest(dispatcher) {
+            val moving = MovingClock(MockData.designTime)
+            val list = list(moving)
+            val detail = detail(list, MockData.ID.HEART)
+            detail.onAction(MedicationDetailAction.RestartTapped(MockData.ID.RX_HEART_ENDED))
+            detail.onAction(MedicationDetailAction.SetRestartEnd(today.plusDays(1)))
+            moving.now = MockData.designTime.plusSeconds(24 * 60 * 60)
+
+            detail.onAction(MedicationDetailAction.ConfirmRestart)
+            advanceUntilIdle()
+
+            val restart = detail.state.value.restart!!
+            assertNull(restart.endDate)
+            assertTrue(restart.clearedEnd)
+            assertFalse(detail.state.value.isRestarting)
+        }
+
+    @Test
+    fun `0시가 지나도 종료일이 새 시작일과 같으면 보낸다 (#159, RX-8)`() = restartAfterMidnightSends(daysAfterToday = 2)
+
+    @Test
+    fun `0시가 지나도 종료일이 새 시작일보다 뒤면 보낸다 (#159, RX-8)`() = restartAfterMidnightSends(daysAfterToday = 3)
+
+    private fun restartAfterMidnightSends(daysAfterToday: Long) =
+        runTest(dispatcher) {
+            val moving = MovingClock(MockData.designTime)
+            val list = list(moving)
+            val detail = detail(list, MockData.ID.HEART)
+            detail.onAction(MedicationDetailAction.RestartTapped(MockData.ID.RX_HEART_ENDED))
+            detail.onAction(MedicationDetailAction.SetRestartEnd(today.plusDays(daysAfterToday)))
+            moving.now = MockData.designTime.plusSeconds(24 * 60 * 60)
+
+            detail.onAction(MedicationDetailAction.ConfirmRestart)
+            assertNull(detail.state.value.restart)
+            advanceUntilIdle()
+        }
+
+    @Test
     fun `진행 중인 같은 약이 있으면 다시 먹이기 대신 알린다 (#26 AC-13)`() =
         runTest(dispatcher) {
             api.mock.endPrescription(MockData.ID.RX_HEART)
