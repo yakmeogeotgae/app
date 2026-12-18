@@ -220,4 +220,17 @@ struct FamilyTabPushTests {
 
         #expect(flow.familyTabPath.isEmpty)
     }
+
+    @Test("이름 바꾸기를 두 번 눌러도 먼저 연 화면의 결과가 그 화면을 닫는다 [#161]")
+    func secondTapKeepsRenameVisit() {
+        let flow = AppFlow(phase: .familyStart)
+        flow.enterFamily(family)
+        flow.showFamilyRename()
+        let results = flow.familyRenameResults(family.id)
+
+        flow.showFamilyRename()
+        results.close()
+
+        #expect(flow.familyTabPath.isEmpty)
+    }
 }
