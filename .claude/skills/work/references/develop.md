@@ -44,4 +44,4 @@ TDD로 한다. spec의 수용 기준을 하나씩 끝까지 간다.
 | 통과하려면 검사나 테스트를 약하게 해야 함 | 원인을 가려 PR 본문에 적을 이유가 없으면 하지 않음 |
 
 ## 끝나는 조건
-수용 기준을 모두 구현했고 `scripts/check.sh`가 통과한다. 그러면 [review.md](review.md)를 읽는다.
+수용 기준을 모두 구현했고 바뀐 앱의 `scripts/check.sh`와 `scripts/check.sh lint`가 통과한다(lint는 수용 기준마다 테스트가 있는지도 본다). 그러면 [review.md](review.md)를 읽는다.
