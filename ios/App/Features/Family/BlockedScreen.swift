@@ -50,7 +50,7 @@ struct BlockedScreen: View {
         .onChange(of: viewModel.toast) { _, toast in
             guard toast != nil, let toast = viewModel.consumeToast() else { return }
             toastCenter.show(AppToastItem(
-                icon: toast.retry ? .cloudOff : toast.isRejected ? .warn : .check,
+                icon: toast.retry ? .cloudOff : .check,
                 message: toast.message,
                 action: toast.retry
                     ?

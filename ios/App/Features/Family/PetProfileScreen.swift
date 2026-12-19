@@ -211,7 +211,7 @@ private struct PetSectionTitle: View {
 extension PetToast {
     func item(retry action: @escaping () -> Void) -> AppToastItem {
         AppToastItem(
-            icon: retry ? .cloudOff : .check,
+            icon: retry ? .cloudOff : isRejected ? .warn : .check,
             message: message,
             action: retry ? AppToastAction(title: String(localized: "common_retry"), handler: action) : nil
         )

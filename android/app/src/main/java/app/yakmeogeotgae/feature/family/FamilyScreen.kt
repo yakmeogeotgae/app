@@ -163,7 +163,7 @@ internal fun FamilyTabToast.toItem(
     when (val message = message) {
         FamilyTabToastMessage.Copied -> AppToastItem(AppIcons.check, resources.getString(R.string.family_tab_invite_copied))
         is FamilyTabToastMessage.Kicked -> AppToastItem(AppIcons.check, resources.getString(R.string.kick_done_toast, message.nameObject))
-        // 다시 시도가 없는 토스트는 iOS처럼 check다(#35 리뷰).
+        // 403은 iOS처럼 warn, 나머지 결과 토스트는 check다.
         FamilyTabToastMessage.Forbidden -> AppToastItem(AppIcons.warn, resources.getString(R.string.error_forbidden_toast))
         FamilyTabToastMessage.Offline ->
             AppToastItem(
