@@ -3,7 +3,8 @@
 # 사용: scripts/check.sh [all|lint|ios|android]   (기본 all)
 # - lint: 앱 규칙 검사(scripts/lint_ui.py, 뷰모델 실패 분기의 테스트 검사 lint_vm_tests.py,
 #   한도 상수의 경계 테스트 검사 lint_limit_tests.py,
-#   동작 줄이기 테스트 검사 lint_motion_tests.py 포함)와 네 검사의 테스트
+#   동작 줄이기 테스트 검사 lint_motion_tests.py, 지금 티켓의 수용 기준 테스트 검사 lint_ac_tests.py 포함)와
+#   다섯 검사의 테스트
 # - ios: SwiftFormat 검사, Release Team ID 검사의 테스트, XcodeGen, xcodebuild test (ios/project.yml이 없으면 건너뜀)
 # - PR의 CI(GITHUB_EVENT_NAME=pull_request)는 빌드와 테스트를 건너뛴다. iOS 화면 테스트는 main의 CI만 돌린다.
 # - android: ktlint, 단위 테스트, 디버그 빌드, 릴리스 컴파일(디버그 전용 코드의 릴리스 짝 확인) (android/settings.gradle.kts가 없으면 건너뜀)
@@ -115,6 +116,8 @@ if [ "$target" = all ] || [ "$target" = lint ]; then
   step "lint-vm-tests-test" python3 scripts/test_lint_vm_tests.py
   step "lint-limit-tests-test" python3 scripts/test_lint_limit_tests.py
   step "lint-motion-tests-test" python3 scripts/test_lint_motion_tests.py
+  step "lint-ac-tests-test" python3 scripts/test_lint_ac_tests.py
+  step "lint-ac-tests" python3 scripts/lint_ac_tests.py
 fi
 
 if [ "$target" = all ] || [ "$target" = ios ]; then
