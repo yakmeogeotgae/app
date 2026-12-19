@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -24,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -62,6 +64,29 @@ object TimeWheelIndex {
     ): LocalTime = LocalTime.of(hours[hourIndex] % 12 + period * 12, minute)
 }
 
+/** 끝에서 처음으로 이어지는 휠. 같은 값을 여러 번 늘어놓고 가운데에서 시작한다(iOS 휠과 같다). */
+object TimeWheelLoop {
+    private const val TURNS = 1_000
+
+    fun count(size: Int): Int = size * TURNS
+
+    fun start(
+        index: Int,
+        size: Int,
+    ): Int = size * (TURNS / 2) + index
+
+    fun value(
+        item: Int,
+        size: Int,
+    ): Int = item.mod(size)
+
+    /** 시 휠이 [from] 칸에서 [to] 칸으로 가며 11시와 12시 사이를 홀수 번 지나면 오전/오후가 바뀐다(iOS 휠과 같다). */
+    fun flipsPeriod(
+        from: Int,
+        to: Int,
+    ): Boolean = (Math.floorDiv(to + 1, 12) - Math.floorDiv(from + 1, 12)).mod(2) == 1
+}
+
 private val periodNames: List<String> =
     listOf(LocalTime.of(0, 0), LocalTime.of(12, 0)).map { DateTimeFormatter.ofPattern("a", Locale.KOREAN).format(it) }
 
@@ -98,14 +123,24 @@ fun TimeWheel(
                 .background(YakTheme.colors.soft, AppShapes.field),
         )
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = Space.s16)) {
-            Wheel(periodNames, TimeWheelIndex.period(selection), Modifier.weight(1f)) {
+            Wheel(periodNames, TimeWheelIndex.period(selection), Modifier.weight(1f), loops = false) { it, _, _ ->
                 onChange(TimeWheelIndex.time(it, TimeWheelIndex.hour(current), current.minute))
             }
-            Wheel(remember { TimeWheelIndex.hours.map { "$it" } }, TimeWheelIndex.hour(selection), Modifier.weight(1f)) {
-                onChange(TimeWheelIndex.time(TimeWheelIndex.period(current), it, current.minute))
+            Wheel(
+                remember { TimeWheelIndex.hours.map { "$it" } },
+                TimeWheelIndex.hour(selection),
+                Modifier.weight(1f).testTag("TimeWheelHour"),
+            ) { hour, from, to ->
+                val period = TimeWheelIndex.period(current)
+                val flipped = if (TimeWheelLoop.flipsPeriod(from, to)) 1 - period else period
+                onChange(TimeWheelIndex.time(flipped, hour, current.minute))
             }
-            Wheel(remember { TimeWheelIndex.minutes.map { "%02d".format(it) } }, selection.minute, Modifier.weight(1f)) {
-                onChange(TimeWheelIndex.time(TimeWheelIndex.period(current), TimeWheelIndex.hour(current), it))
+            Wheel(
+                remember { TimeWheelIndex.minutes.map { "%02d".format(it) } },
+                selection.minute,
+                Modifier.weight(1f).testTag("TimeWheelMinute"),
+            ) { minute, _, _ ->
+                onChange(TimeWheelIndex.time(TimeWheelIndex.period(current), TimeWheelIndex.hour(current), minute))
             }
         }
     }
@@ -116,27 +151,40 @@ private fun Wheel(
     values: List<String>,
     selectedIndex: Int,
     modifier: Modifier,
-    onSelect: (Int) -> Unit,
+    loops: Boolean = true,
+    onSelect: (value: Int, fromItem: Int, toItem: Int) -> Unit,
 ) {
     val colors = YakTheme.colors
     val haptic = rememberHaptic()
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex)
+    val initial = if (loops) TimeWheelLoop.start(selectedIndex, values.size) else selectedIndex
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = initial)
     val centered by remember { derivedStateOf { state.centeredIndex() } }
     val select by rememberUpdatedState(onSelect)
-    var lastHaptic by remember { mutableStateOf(selectedIndex) }
+    var lastHaptic by remember { mutableStateOf(initial) }
     LaunchedEffect(state) {
         snapshotFlow { centered }.distinctUntilChanged().drop(1).collect {
             if (it != lastHaptic) haptic(Haptic.Selection)
             lastHaptic = it
         }
     }
+    // 마지막으로 멈춘 칸. 여기서 다음 멈춘 칸까지 지난 거리로 오전/오후를 정한다.
+    var settled by remember { mutableIntStateOf(initial) }
     LaunchedEffect(state) {
         snapshotFlow { state.isScrollInProgress }.distinctUntilChanged().filter { !it }.collect {
-            select(state.centeredIndex())
+            val item = state.centeredIndex()
+            val from = settled
+            settled = item
+            select(TimeWheelLoop.value(item, values.size), from, item)
         }
     }
     LaunchedEffect(selectedIndex) {
-        if (!state.isScrollInProgress && state.centeredIndex() != selectedIndex) state.scrollToItem(selectedIndex)
+        if (state.isScrollInProgress) return@LaunchedEffect
+        val item = state.centeredIndex()
+        val shown = TimeWheelLoop.value(item, values.size)
+        if (shown == selectedIndex) return@LaunchedEffect
+        // 밖에서 바꾼 값으로 옮기는 것은 돌린 것이 아니라 오전/오후를 바꾸지 않는다.
+        settled = item + selectedIndex - shown
+        state.scrollToItem(settled)
     }
     val rows = ComponentSize.WHEEL_VISIBLE_ROWS
     LazyColumn(
@@ -146,10 +194,10 @@ private fun Wheel(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.height(Sizes.touch * rows),
     ) {
-        items(values.size, key = { it }) { index ->
+        items(if (loops) TimeWheelLoop.count(values.size) else values.size, key = { it }) { index ->
             Box(Modifier.height(Sizes.touch).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
-                    text = values[index],
+                    text = values[TimeWheelLoop.value(index, values.size)],
                     style = if (index == centered) AppType.listTitle else AppType.body,
                     color = if (index == centered) colors.text else colors.hint,
                     textAlign = TextAlign.Center,

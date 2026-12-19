@@ -193,6 +193,18 @@ struct TodayViewModelSkipTests {
         #expect(harness.viewModel.sheet != nil)
     }
 
+    @Test("사유 200자는 서버처럼 코드 포인트로 센다 [#163, DOSE-15]", arguments: [(40, true), (41, false)])
+    func reasonCodePoints(families: Int, allowed: Bool) async throws {
+        let harness = try await Harness()
+        openSkip(harness)
+
+        // 가족 이모지는 보이는 글자 1개지만 코드 포인트는 5개다
+        harness.viewModel.skipReason = " " + String(repeating: "👨‍👩‍👧", count: families) + " "
+
+        #expect(harness.viewModel.skipReasonCount == families * 5)
+        #expect(harness.viewModel.canConfirmSkip == allowed)
+    }
+
     @Test("건너뛰면 바로 건너뜀 줄이 되고 앞뒤 공백을 지운 사유를 보낸다 [#22 AC-8, AC-9]")
     func skip() async throws {
         let harness = try await Harness()

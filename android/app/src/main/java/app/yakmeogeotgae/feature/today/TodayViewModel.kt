@@ -11,7 +11,6 @@ import app.yakmeogeotgae.core.data.today.TodaySnapshot
 import app.yakmeogeotgae.core.designsystem.ComponentMotion
 import app.yakmeogeotgae.core.designsystem.Motion
 import app.yakmeogeotgae.core.designsystem.component.DoseRowEffectKind
-import app.yakmeogeotgae.core.designsystem.component.FieldCounter
 import app.yakmeogeotgae.core.designsystem.component.MascotRefreshState
 import app.yakmeogeotgae.core.domain.DoseRowTiming
 import app.yakmeogeotgae.core.domain.TimeRules
@@ -124,7 +123,10 @@ data class TodayUiState(
     /** 당겨서 새로고침(M10) */
     val refresh: MascotRefreshState = MascotRefreshState.IDLE,
 ) {
-    val canConfirmSkip: Boolean get() = !FieldCounter.of(skipReason, SKIP_REASON_LIMIT).isOver
+    /** 보내는 값(앞뒤 공백을 뺀 값)을 서버처럼 코드 포인트로 센다(DOSE-15) */
+    val skipReasonCount: Int get() = skipReason.trim().let { it.codePointCount(0, it.length) }
+
+    val canConfirmSkip: Boolean get() = skipReasonCount <= SKIP_REASON_LIMIT
 }
 
 /** 건너뛰기 사유의 최대 글자 수(DOSE-15) */

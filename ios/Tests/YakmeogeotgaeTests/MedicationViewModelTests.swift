@@ -73,6 +73,23 @@ struct MedicationViewModelTests {
         #expect(viewModel.canSubmit == allowed)
     }
 
+    @Test("메모 길이 오류는 입력을 멈추고 기다린 뒤에 보인다 [#163]")
+    func memoErrorAfterDelay() async {
+        let list = await loadedList()
+        list.add()
+        let gate = Gate()
+        let viewModel = AddMedicationViewModel(mode: .add, list: list, errorDelay: { try await gate.wait() })
+
+        viewModel.memo = String(repeating: "가", count: 201)
+        #expect(viewModel.memoError == nil)
+        gate.open()
+        await viewModel.memoValidationTask?.value
+
+        #expect(viewModel.memoError != nil)
+        viewModel.memo = "가"
+        #expect(viewModel.memoError == nil)
+    }
+
     @Test("같은 가족에 같은 이름이 있으면 등록할 수 없다 [#25 AC-6, RX-16]")
     func duplicateName() async {
         let viewModel = await form(loadedList())

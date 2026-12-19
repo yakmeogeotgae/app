@@ -22,7 +22,16 @@ final class AddMedicationViewModel {
     var unit: DoseUnit
     /// 자기를 뺀 같은 가족의 약과 이름이 같다. `body`가 목록을 훑지 않게 이름이 바뀔 때 계산한다
     private(set) var isDuplicate = false
-    var memo: String
+    var memo: String {
+        didSet {
+            if memo != oldValue {
+                memoChanged()
+            }
+        }
+    }
+
+    /// 입력을 멈추고 0.4초 뒤에 메모 길이 오류를 보인다(10-exceptions 0절)
+    private var showsMemoError = false
     /// 입력을 멈추고 0.4초 뒤에 보이는 이름 오류(10-exceptions 0절)
     private(set) var visibleNameError: MedicationRules.NameError?
     /// 서버가 같은 이름이라고 거절한 이름(409)
@@ -34,6 +43,7 @@ final class AddMedicationViewModel {
     @ObservationIgnored private let list: MedicationListViewModel
     @ObservationIgnored private let errorDelay: @Sendable () async throws -> Void
     @ObservationIgnored private var validationTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var memoValidationTask: Task<Void, Never>?
     @ObservationIgnored private(set) var submitTask: Task<Void, Never>?
     @ObservationIgnored private var lastOpensDetail = false
 
@@ -91,7 +101,7 @@ final class AddMedicationViewModel {
     }
 
     var memoError: String? {
-        MedicationRules.isValid(memo: memo) ? nil : String(localized: "med_error_memo_too_long")
+        showsMemoError ? String(localized: "med_error_memo_too_long") : nil
     }
 
     /// `opensDetail`이면 저장한 약의 상세를 연다(AC-8).
@@ -121,6 +131,7 @@ final class AddMedicationViewModel {
 
     func cancel() {
         validationTask?.cancel()
+        memoValidationTask?.cancel()
     }
 
     private func findsDuplicate() -> Bool {
@@ -157,6 +168,21 @@ final class AddMedicationViewModel {
             }
             guard !Task.isCancelled else { return }
             self?.visibleNameError = error
+        }
+    }
+
+    private func memoChanged() {
+        memoValidationTask?.cancel()
+        showsMemoError = false
+        guard !MedicationRules.isValid(memo: memo) else { return }
+        memoValidationTask = Task { [weak self, errorDelay] in
+            do {
+                try await errorDelay()
+            } catch {
+                return // 다음 입력이 와서 취소됨
+            }
+            guard !Task.isCancelled else { return }
+            self?.showsMemoError = true
         }
     }
 

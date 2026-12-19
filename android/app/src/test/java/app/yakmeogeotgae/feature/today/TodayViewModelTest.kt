@@ -558,6 +558,19 @@ class TodayViewModelTest {
         }
 
     @Test
+    fun `사유 200자는 서버처럼 코드 포인트로 센다 (#163, DOSE-15)`() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            viewModel.openSkip(MockData.ID.DOSE_HEART_PM)
+            // 가족 이모지는 보이는 글자 1개지만 코드 포인트는 5개다
+            listOf(40 to true, 41 to false).forEach { (families, allowed) ->
+                viewModel.onAction(TodayAction.ChangeSkipReason(" " + "👨‍👩‍👧".repeat(families) + " "))
+                assertEquals("코드 포인트 ${families * 5}", families * 5, viewModel.state.value.skipReasonCount)
+                assertEquals(allowed, viewModel.state.value.canConfirmSkip)
+            }
+        }
+
+    @Test
     fun `내 건너뜀은 확인 뒤에 취소한다 (#24 AC-1, DOSE-7)`() =
         runTest(dispatcher) {
             val viewModel = loaded()

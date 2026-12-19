@@ -186,6 +186,21 @@ class MedicationViewModelTest {
         }
 
     @Test
+    fun `메모 길이 오류는 입력을 멈추고 0,4초 뒤에 보인다 (#163)`() =
+        runTest(dispatcher) {
+            val add = add(list())
+            add.onAction(AddMedicationAction.ChangeMemo("가".repeat(201)))
+            advanceTimeBy(399)
+            runCurrent()
+            assertFalse(add.state.value.showsMemoError)
+            advanceTimeBy(1)
+            runCurrent()
+            assertTrue(add.state.value.showsMemoError)
+            add.onAction(AddMedicationAction.ChangeMemo("가"))
+            assertFalse(add.state.value.showsMemoError)
+        }
+
+    @Test
     fun `이름 30자와 메모 200자까지 등록할 수 있다 (#27 AC-1)`() =
         runTest(dispatcher) {
             val add = add(list())

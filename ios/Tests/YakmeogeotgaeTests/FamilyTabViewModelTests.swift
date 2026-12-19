@@ -38,7 +38,8 @@ struct FamilyTabViewModelTests {
     private func makeViewModel(
         api: MockApiClient,
         copied: OSAllocatedUnfairLock<[String]> = .init(initialState: []),
-        shared: OSAllocatedUnfairLock<[String]> = .init(initialState: [])
+        shared: OSAllocatedUnfairLock<[String]> = .init(initialState: []),
+        expiries: OSAllocatedUnfairLock<[Date]> = .init(initialState: [])
     ) -> FamilyViewModel {
         FamilyViewModel(
             familyId: ID.family,
@@ -46,7 +47,10 @@ struct FamilyTabViewModelTests {
             family: FamilyRepository(api: api, lastFamilyStore: InMemoryLastFamilyStore()),
             clock: clock,
             waitUntil: { [gate] _ in try await gate.wait() },
-            copy: { text in copied.withLock { $0.append(text) } },
+            copy: { text, expiresAt in
+                copied.withLock { $0.append(text) }
+                expiries.withLock { $0.append(expiresAt) }
+            },
             share: { text in shared.withLock { $0.append(text) } }
         )
     }
@@ -164,6 +168,20 @@ struct FamilyTabViewModelTests {
             return
         }
         #expect(code != "K7Q2MX")
+    }
+
+    @Test("복사한 초대 코드는 코드의 만료 시각까지만 클립보드에 남는다 [#163]")
+    func copyExpires() async throws {
+        let expiries = OSAllocatedUnfairLock<[Date]>(initialState: [])
+        let mock = api()
+        let viewModel = makeViewModel(api: mock, expiries: expiries)
+        await viewModel.load()
+        await settle()
+
+        viewModel.copyCode()
+
+        let invite = try #require(try await mock.invite(familyId: ID.family))
+        #expect(expiries.withLock { $0 } == [invite.expiresAt])
     }
 
     @Test("복사는 코드를 넣고 토스트를 띄우고, 카카오톡으로 보내기는 초대 메시지를 공유한다 [#33 AC-7·AC-8]")
@@ -369,7 +387,7 @@ struct FamilyTabFlowTests {
                 family: repository,
                 clock: FixedClock(start),
                 waitUntil: { _ in },
-                copy: { _ in },
+                copy: { _, _ in },
                 share: { _ in }
             ),
             makeBlocked: { BlockedViewModel(familyId: ID.family, family: repository) }

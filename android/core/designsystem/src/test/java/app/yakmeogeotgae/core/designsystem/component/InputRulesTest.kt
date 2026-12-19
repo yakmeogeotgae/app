@@ -85,6 +85,16 @@ class InputRulesTest {
     }
 
     @Test
+    fun `시각 휠의 시와 분은 끝에서 처음으로 이어진다 #163`() {
+        val start = TimeWheelLoop.start(index = 0, size = 60)
+        assertEquals(0, TimeWheelLoop.value(start, 60))
+        assertEquals(59, TimeWheelLoop.value(start - 1, 60))
+        assertEquals(1, TimeWheelLoop.value(start + 61, 60))
+        // 분을 여러 바퀴 돌려도 끝에 닿지 않는다
+        assertTrue(start > 60 * 100 && TimeWheelLoop.count(60) - start > 60 * 100)
+    }
+
+    @Test
     fun `꺼진 칩을 누르면 selection 햅틱이 울리고 켜진 칩을 다시 누르면 울리지 않는다 #46 12-motion 1절`() {
         assertTrue(ChoiceChipRules.playsHaptic(isSelected = false))
         assertFalse(ChoiceChipRules.playsHaptic(isSelected = true))

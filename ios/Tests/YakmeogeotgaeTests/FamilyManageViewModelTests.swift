@@ -28,7 +28,7 @@ struct FamilyDeleteViewModelTests {
             family: repository(api),
             clock: FixedClock(start),
             waitUntil: { _ in throw CancellationError() },
-            copy: { _ in },
+            copy: { _, _ in },
             share: { _ in },
             onDeleted: { [deleted] in deleted.withLock { $0 += 1 } }
         )
@@ -261,7 +261,7 @@ struct FamilyManageFlowTests {
             family: repository(api),
             clock: clock,
             waitUntil: { _ in },
-            copy: { _ in },
+            copy: { _, _ in },
             share: { _ in }
         )
         let session = FamilyTabSession(familyId: ID.family, family: familyViewModel) {

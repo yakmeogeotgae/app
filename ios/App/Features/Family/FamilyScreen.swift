@@ -90,7 +90,7 @@ struct FamilyScreen: View {
         .onChange(of: viewModel.toast, initial: true) { _, toast in
             guard toast != nil, let toast = viewModel.consumeToast() else { return }
             toastCenter.show(AppToastItem(
-                icon: toast.retry ? .cloudOff : .check,
+                icon: toast.retry ? .cloudOff : toast.isRejected ? .warn : .check,
                 message: toast.message,
                 action: toast.retry
                     ?
@@ -436,7 +436,7 @@ private struct LeaderRows: View {
                 family: FamilyRepository(api: MockApiClient(), lastFamilyStore: InMemoryLastFamilyStore()),
                 clock: SystemClock(),
                 waitUntil: { _ in try await Task.sleep(for: .seconds(60)) },
-                copy: { _ in },
+                copy: { _, _ in },
                 share: { _ in }
             )
         }

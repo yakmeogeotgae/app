@@ -21,7 +21,6 @@ fun saveFailureContent(
     message: String,
     close: String,
     retry: String,
-    retryKind: ButtonKind = ButtonKind.Primary,
     onRetry: () -> Unit,
 ): AppDialogContent =
     AppDialogContent(
@@ -30,7 +29,7 @@ fun saveFailureContent(
         actions =
             AppDialogActions.Pair(
                 cancel = AppDialogButton(close, ButtonKind.Secondary),
-                confirm = AppDialogButton(retry, retryKind) { onRetry() },
+                confirm = AppDialogButton(retry, ButtonKind.Primary) { onRetry() },
             ),
     )
 
@@ -40,7 +39,6 @@ fun SaveFailureDialog(
     shows: Boolean,
     onDismiss: () -> Unit,
     onRetry: () -> Unit,
-    retryKind: ButtonKind = ButtonKind.Primary,
 ) {
     val title = stringResource(R.string.save_failed_title)
     val message = stringResource(R.string.save_failed_message)
@@ -50,11 +48,11 @@ fun SaveFailureDialog(
     // 다시 시도가 같은 프레임에 다시 실패하면 [shows]가 그대로다. 누를 때마다 새로 만들어야 버튼을 다시 받는다.
     var attempt by remember { mutableIntStateOf(0) }
     val dialog =
-        remember(shows, attempt, title, message, close, retry, retryKind) {
+        remember(shows, attempt, title, message, close, retry) {
             if (!shows) {
                 null
             } else {
-                saveFailureContent(title, message, close, retry, retryKind) {
+                saveFailureContent(title, message, close, retry) {
                     attempt++
                     currentRetry()
                 }

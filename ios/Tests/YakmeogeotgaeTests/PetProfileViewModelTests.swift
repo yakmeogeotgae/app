@@ -449,4 +449,9 @@ struct PetProfileViewModelTests {
 
         #expect(viewModel.midnightTask == nil)
     }
+
+    @Test("403 토스트는 check가 아니라 warn 아이콘이다 [#163]")
+    func forbiddenToastIcon() {
+        #expect(PetToast.forbidden().item {}.icon == .warn)
+    }
 }

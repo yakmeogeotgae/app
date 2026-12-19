@@ -185,7 +185,7 @@ private fun MedicationForm(
         onValueChange = { onAction(AddMedicationAction.ChangeMemo(it)) },
         label = stringResource(R.string.med_memo_label),
         placeholder = stringResource(R.string.med_memo_placeholder),
-        error = if (state.isMemoValid) null else stringResource(R.string.med_error_memo_too_long),
+        error = if (state.showsMemoError) stringResource(R.string.med_error_memo_too_long) else null,
         limit = MedicationRules.MEMO_MAX_LENGTH,
         count = state.memoCount,
         isMultiline = true,

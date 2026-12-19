@@ -31,6 +31,8 @@ data class AddMedicationUiState(
     val memo: String = "",
     /** 입력을 멈추고 0.4초 뒤에 보이는 이름 오류(10-exceptions 0절) */
     val visibleNameError: MedicationNameError? = null,
+    /** 입력을 멈추고 0.4초 뒤에 보이는 메모 길이 오류(10-exceptions 0절) */
+    val showsMemoError: Boolean = false,
     /** 자기를 뺀 같은 가족의 약과 이름이 같다 */
     val isDuplicate: Boolean = false,
     val isSubmitting: Boolean = false,
@@ -103,6 +105,7 @@ class AddMedicationViewModel
         /** 서버가 같은 이름이라고 거절한 이름(409) */
         private var rejectedName: String? = null
         private var validation: Job? = null
+        private var memoValidation: Job? = null
         private var lastOpensDetail = false
 
         private val _state = MutableStateFlow(initialState())
@@ -128,7 +131,7 @@ class AddMedicationViewModel
             when (action) {
                 is AddMedicationAction.ChangeName -> changeName(action.text)
                 is AddMedicationAction.SelectUnit -> _state.update { if (it.isLocked) it else it.copy(unit = action.unit) }
-                is AddMedicationAction.ChangeMemo -> _state.update { it.copy(memo = action.text) }
+                is AddMedicationAction.ChangeMemo -> changeMemo(action.text)
                 is AddMedicationAction.Submit -> submit(action.opensDetail)
                 AddMedicationAction.DismissSaveFailure -> _state.update { it.copy(showsSaveFailure = false) }
                 AddMedicationAction.Retry -> {
@@ -156,6 +159,18 @@ class AddMedicationViewModel
                 viewModelScope.launch {
                     delay(StartTiming.ERROR_DELAY_MS)
                     _state.update { it.copy(visibleNameError = error) }
+                }
+        }
+
+        private fun changeMemo(text: String) {
+            if (text == _state.value.memo) return
+            memoValidation?.cancel()
+            _state.update { it.copy(memo = text, showsMemoError = false) }
+            if (_state.value.isMemoValid) return
+            memoValidation =
+                viewModelScope.launch {
+                    delay(StartTiming.ERROR_DELAY_MS)
+                    _state.update { it.copy(showsMemoError = true) }
                 }
         }
 

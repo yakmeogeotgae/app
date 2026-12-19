@@ -22,7 +22,7 @@ struct FamilyTabStackTests {
             family: FamilyRepository(api: api, lastFamilyStore: InMemoryLastFamilyStore()),
             clock: FixedClock(MockData.designTime),
             waitUntil: { _ in throw CancellationError() },
-            copy: { _ in },
+            copy: { _, _ in },
             share: { _ in }
         )
         let gate = Gate()
@@ -49,7 +49,7 @@ struct FamilyTabStackTests {
             family: FamilyRepository(api: api, lastFamilyStore: InMemoryLastFamilyStore()),
             clock: FixedClock(MockData.designTime),
             waitUntil: { _ in throw CancellationError() },
-            copy: { _ in },
+            copy: { _, _ in },
             share: { _ in }
         )
         let gate = Gate()

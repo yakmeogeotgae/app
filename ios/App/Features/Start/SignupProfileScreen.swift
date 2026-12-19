@@ -48,25 +48,10 @@ struct SignupProfileScreen: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("SignupProfileScreen")
         .onChange(of: viewModel.showsSaveFailure) { _, shows in
-            dialog = shows ? saveFailureDialog : nil
+            dialog = shows ? .saveFailure(onClose: viewModel.dismissSaveFailure, onRetry: viewModel.retry) : nil
         }
         .onDisappear { viewModel.cancel() }
         .appDialog(item: $dialog)
-    }
-
-    private var saveFailureDialog: AppDialogContent {
-        AppDialogContent(
-            title: String(localized: "save_failed_title"),
-            message: String(localized: "save_failed_message"),
-            actions: .pair(
-                cancel: AppDialogButton(String(localized: "common_close"), kind: .secondary) { [viewModel] in
-                    viewModel.dismissSaveFailure()
-                },
-                confirm: AppDialogButton(String(localized: "common_retry"), kind: .dark) { [viewModel] in
-                    viewModel.retry()
-                }
-            )
-        )
     }
 }
 

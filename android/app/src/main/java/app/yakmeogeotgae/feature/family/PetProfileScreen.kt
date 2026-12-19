@@ -1,5 +1,6 @@
 package app.yakmeogeotgae.feature.family
 
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -89,6 +90,20 @@ fun PetProfileScreen(
     PetProfileDialogHost(state = state, onAction = viewModel::onAction)
 }
 
+internal fun PetToast.toItem(
+    resources: Resources,
+    onRetry: () -> Unit,
+): AppToastItem =
+    if (retry) {
+        AppToastItem(
+            AppIcons.cloudOff,
+            resources.getString(R.string.error_offline_toast),
+            AppToastAction(resources.getString(R.string.common_retry)) { onRetry() },
+        )
+    } else {
+        AppToastItem(AppIcons.warn, resources.getString(R.string.error_forbidden_toast))
+    }
+
 /** G3, G7의 토스트. 저장하지 못한 것은 `다시 시도`를 단다(10-exceptions 7절). */
 @Composable
 internal fun PetToastEffect(
@@ -102,17 +117,7 @@ internal fun PetToastEffect(
     val shown by rememberUpdatedState(onShown)
     LaunchedEffect(toast) {
         val current = toast ?: return@LaunchedEffect
-        toastState?.show(
-            if (current.retry) {
-                AppToastItem(
-                    AppIcons.cloudOff,
-                    resources.getString(R.string.error_offline_toast),
-                    AppToastAction(resources.getString(R.string.common_retry)) { retry() },
-                )
-            } else {
-                AppToastItem(AppIcons.check, resources.getString(R.string.error_forbidden_toast))
-            },
-        )
+        toastState?.show(current.toItem(resources) { retry() })
         shown(current.id)
     }
 }
