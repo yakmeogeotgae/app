@@ -331,8 +331,13 @@ final class TodayViewModel {
         sheet = nil
     }
 
+    /// 보내는 값(앞뒤 공백을 뺀 값)을 서버처럼 코드 포인트로 센다(DOSE-15)
+    var skipReasonCount: Int {
+        skipReason.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count
+    }
+
     var canConfirmSkip: Bool {
-        skipReason.count <= Self.skipReasonLimit
+        skipReasonCount <= Self.skipReasonLimit
     }
 
     func confirmSkip() {

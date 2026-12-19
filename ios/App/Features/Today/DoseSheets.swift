@@ -204,6 +204,7 @@ private struct SkipForm: View {
                 label: String(localized: "skip_reason_label"),
                 text: $viewModel.skipReason,
                 limit: TodayViewModel.skipReasonLimit,
+                count: viewModel.skipReasonCount,
                 isMultiline: true
             )
             .padding(.bottom, Space.s12)

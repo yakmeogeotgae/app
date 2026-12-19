@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 import YakCore
 import YakDesign
 
@@ -155,7 +156,13 @@ extension FamilyTabSession {
                 let seconds = max(date.timeIntervalSince(clock.now), 0)
                 try await Task.sleep(for: .seconds(seconds))
             },
-            copy: { UIPasteboard.general.string = $0 },
+            // 초대 코드는 참여 자격이라 코드가 만료되면 클립보드에서도 지워지게 한다
+            copy: { code, expiresAt in
+                UIPasteboard.general.setItems(
+                    [[UTType.utf8PlainText.identifier: code]],
+                    options: [.expirationDate: expiresAt]
+                )
+            },
             share: { text in
                 // lint: task-ok 공유 창을 여는 일은 화면이 바뀌어도 끝나야 한다
                 Task { await invite.send(text) }

@@ -6,13 +6,15 @@ struct PetToast: Equatable, Identifiable {
     let id = UUID()
     let message: String
     let retry: Bool
+    /// 서버가 거절했다(403)
+    var isRejected = false
 
     static func offline() -> PetToast {
         PetToast(message: String(localized: "error_offline_toast"), retry: true)
     }
 
     static func forbidden() -> PetToast {
-        PetToast(message: String(localized: "error_forbidden_toast"), retry: false)
+        PetToast(message: String(localized: "error_forbidden_toast"), retry: false, isRejected: true)
     }
 }
 

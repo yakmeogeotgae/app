@@ -83,6 +83,8 @@ struct FamilyToast: Equatable, Identifiable {
     let id = UUID()
     let message: String
     let retry: Bool
+    /// 서버가 거절했다(403)
+    var isRejected = false
 }
 
 /// App-5-Family. 가족장만 초대 코드, 내보내기, 내보낸 사람을 본다(FAM-9, FAM-12, FAM-14, FAM-20).
@@ -113,7 +115,9 @@ final class FamilyViewModel {
     @ObservationIgnored private let family: FamilyRepository
     @ObservationIgnored private let clock: AppClock
     @ObservationIgnored private let waitUntil: @Sendable (Date) async throws -> Void
-    @ObservationIgnored private let copy: @MainActor (String) -> Void
+    /// 칸에 보이는 코드. 복사한 값의 만료 시각을 여기서 읽는다
+    @ObservationIgnored private var shownInvite: Invite?
+    @ObservationIgnored private let copy: @MainActor (String, Date) -> Void
     @ObservationIgnored private let share: @MainActor (String) -> Void
     @ObservationIgnored private let onDeleted: @MainActor () -> Void
     /// 디버그 시작 화면(`-YakScreen memberMenu`, `-YakDialog`)이 첫 불러오기 뒤에 열 것
@@ -141,7 +145,7 @@ final class FamilyViewModel {
         family: FamilyRepository,
         clock: AppClock,
         waitUntil: @escaping @Sendable (Date) async throws -> Void,
-        copy: @escaping @MainActor (String) -> Void,
+        copy: @escaping @MainActor (String, Date) -> Void,
         share: @escaping @MainActor (String) -> Void,
         onDeleted: @escaping @MainActor () -> Void = {}
     ) {
@@ -250,8 +254,8 @@ final class FamilyViewModel {
     }
 
     func copyCode() {
-        guard case let .code(code, _, _) = invite else { return }
-        copy(code)
+        guard case let .code(code, _, _) = invite, let expiresAt = shownInvite?.expiresAt else { return }
+        copy(code, expiresAt)
         toast = FamilyToast(message: String(localized: "family_tab_invite_copied"), retry: false)
     }
 
@@ -328,7 +332,7 @@ final class FamilyViewModel {
 
     /// 내보낸 사람 화면이 403을 받으면 가족 탭으로 돌아오며 띄운다(AC-22, spec #33 "AI가 정한 것").
     func notifyForbidden() {
-        toast = FamilyToast(message: String(localized: "error_forbidden_toast"), retry: false)
+        toast = FamilyToast(message: String(localized: "error_forbidden_toast"), retry: false, isRejected: true)
     }
 
     // MARK: - 내부
@@ -409,7 +413,7 @@ final class FamilyViewModel {
         case .offline, .server:
             toast = FamilyToast(message: String(localized: "error_offline_toast"), retry: true)
         case .forbidden:
-            toast = FamilyToast(message: String(localized: "error_forbidden_toast"), retry: false)
+            toast = FamilyToast(message: String(localized: "error_forbidden_toast"), retry: false, isRejected: true)
             await load()
         case .notFound, .conflict, .cooldown, .unauthorized:
             await load()
@@ -433,6 +437,7 @@ final class FamilyViewModel {
 
     /// 남은 시간 글자를 바뀔 때마다 바꾸고, 만료되면 코드 만들기 전 모양이다(AC-3, AC-4).
     private func countDown(_ code: Invite) async {
+        shownInvite = code
         while true {
             let now = clock.now
             switch InviteCountdown.remaining(expiresAt: code.expiresAt, now: now) {

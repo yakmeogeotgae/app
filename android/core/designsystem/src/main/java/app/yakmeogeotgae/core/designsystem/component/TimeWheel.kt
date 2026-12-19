@@ -62,6 +62,23 @@ object TimeWheelIndex {
     ): LocalTime = LocalTime.of(hours[hourIndex] % 12 + period * 12, minute)
 }
 
+/** 끝에서 처음으로 이어지는 휠. 같은 값을 여러 번 늘어놓고 가운데에서 시작한다(iOS 휠과 같다). */
+object TimeWheelLoop {
+    private const val TURNS = 1_000
+
+    fun count(size: Int): Int = size * TURNS
+
+    fun start(
+        index: Int,
+        size: Int,
+    ): Int = size * (TURNS / 2) + index
+
+    fun value(
+        item: Int,
+        size: Int,
+    ): Int = item.mod(size)
+}
+
 private val periodNames: List<String> =
     listOf(LocalTime.of(0, 0), LocalTime.of(12, 0)).map { DateTimeFormatter.ofPattern("a", Locale.KOREAN).format(it) }
 
@@ -98,7 +115,7 @@ fun TimeWheel(
                 .background(YakTheme.colors.soft, AppShapes.field),
         )
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = Space.s16)) {
-            Wheel(periodNames, TimeWheelIndex.period(selection), Modifier.weight(1f)) {
+            Wheel(periodNames, TimeWheelIndex.period(selection), Modifier.weight(1f), loops = false) {
                 onChange(TimeWheelIndex.time(it, TimeWheelIndex.hour(current), current.minute))
             }
             Wheel(remember { TimeWheelIndex.hours.map { "$it" } }, TimeWheelIndex.hour(selection), Modifier.weight(1f)) {
@@ -116,14 +133,16 @@ private fun Wheel(
     values: List<String>,
     selectedIndex: Int,
     modifier: Modifier,
+    loops: Boolean = true,
     onSelect: (Int) -> Unit,
 ) {
     val colors = YakTheme.colors
     val haptic = rememberHaptic()
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex)
+    val initial = if (loops) TimeWheelLoop.start(selectedIndex, values.size) else selectedIndex
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = initial)
     val centered by remember { derivedStateOf { state.centeredIndex() } }
     val select by rememberUpdatedState(onSelect)
-    var lastHaptic by remember { mutableStateOf(selectedIndex) }
+    var lastHaptic by remember { mutableStateOf(initial) }
     LaunchedEffect(state) {
         snapshotFlow { centered }.distinctUntilChanged().drop(1).collect {
             if (it != lastHaptic) haptic(Haptic.Selection)
@@ -132,11 +151,14 @@ private fun Wheel(
     }
     LaunchedEffect(state) {
         snapshotFlow { state.isScrollInProgress }.distinctUntilChanged().filter { !it }.collect {
-            select(state.centeredIndex())
+            select(TimeWheelLoop.value(state.centeredIndex(), values.size))
         }
     }
     LaunchedEffect(selectedIndex) {
-        if (!state.isScrollInProgress && state.centeredIndex() != selectedIndex) state.scrollToItem(selectedIndex)
+        if (state.isScrollInProgress) return@LaunchedEffect
+        val item = state.centeredIndex()
+        val shown = TimeWheelLoop.value(item, values.size)
+        if (shown != selectedIndex) state.scrollToItem(item + selectedIndex - shown)
     }
     val rows = ComponentSize.WHEEL_VISIBLE_ROWS
     LazyColumn(
@@ -146,10 +168,10 @@ private fun Wheel(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.height(Sizes.touch * rows),
     ) {
-        items(values.size, key = { it }) { index ->
+        items(if (loops) TimeWheelLoop.count(values.size) else values.size, key = { it }) { index ->
             Box(Modifier.height(Sizes.touch).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
-                    text = values[index],
+                    text = values[TimeWheelLoop.value(index, values.size)],
                     style = if (index == centered) AppType.listTitle else AppType.body,
                     color = if (index == centered) colors.text else colors.hint,
                     textAlign = TextAlign.Center,

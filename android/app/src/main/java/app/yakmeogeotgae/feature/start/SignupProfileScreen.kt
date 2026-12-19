@@ -31,7 +31,6 @@ import app.yakmeogeotgae.core.designsystem.component.AppTextField
 import app.yakmeogeotgae.core.designsystem.component.AppTopBar
 import app.yakmeogeotgae.core.designsystem.component.AppTopBarLeading
 import app.yakmeogeotgae.core.designsystem.component.BottomCTA
-import app.yakmeogeotgae.core.designsystem.component.ButtonKind
 import app.yakmeogeotgae.core.designsystem.component.PageTitle
 import app.yakmeogeotgae.core.domain.member.NicknameError
 
@@ -107,7 +106,6 @@ fun SignupProfileContent(
         shows = state.showsSaveFailure,
         onDismiss = { onAction(SignupProfileAction.DismissSaveFailure) },
         onRetry = { onAction(SignupProfileAction.Retry) },
-        retryKind = ButtonKind.Dark,
     )
 }
 

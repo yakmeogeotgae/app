@@ -78,7 +78,7 @@ fun DoseSheetHost(
         // 복용 시트는 손잡이 아래가 12다(R0, R2).
         handleSpacing = Space.s12,
     ) {
-        shown?.let { DoseSheetView(it, state.skipReason, state.canConfirmSkip, state.nudge, onAction) }
+        shown?.let { DoseSheetView(it, state.skipReason, state.skipReasonCount, state.canConfirmSkip, state.nudge, onAction) }
     }
     // M6: 서버가 받은 순간 한 번 울린다. 시트가 바로 닫혀도 울린다.
     val haptic = rememberHaptic()
@@ -173,6 +173,7 @@ internal fun TodayDialog.content(
 private fun ColumnScope.DoseSheetView(
     content: DoseSheetContent,
     skipReason: String,
+    skipReasonCount: Int,
     canConfirmSkip: Boolean,
     nudge: NudgeUiState?,
     onAction: (TodayAction) -> Unit,
@@ -183,7 +184,7 @@ private fun ColumnScope.DoseSheetView(
                 DoseSheetHeader(content)
                 FittingScroll { DoseActionRows(body, onAction) }
             }
-            is DoseSheetContent.Body.Skip -> SkipForm(body.summary, skipReason, canConfirmSkip, onAction)
+            is DoseSheetContent.Body.Skip -> SkipForm(body.summary, skipReason, skipReasonCount, canConfirmSkip, onAction)
             is DoseSheetContent.Body.Nudge -> nudge?.let { NudgeForm(body.summary, it, onAction) }
             is DoseSheetContent.Body.Record -> {
                 DoseSheetHeader(content, badge = body.isSkip)
@@ -316,6 +317,7 @@ private fun ActionRow(
 private fun ColumnScope.SkipForm(
     summary: String,
     reason: String,
+    reasonCount: Int,
     canConfirm: Boolean,
     onAction: (TodayAction) -> Unit,
 ) {
@@ -348,6 +350,7 @@ private fun ColumnScope.SkipForm(
             modifier = Modifier.padding(bottom = Space.s12),
             label = stringResource(R.string.skip_reason_label),
             limit = SKIP_REASON_LIMIT,
+            count = reasonCount,
             isMultiline = true,
         )
     }
@@ -427,7 +430,7 @@ private val previewSheet =
 @Composable
 private fun DoseSheetPreview(darkTheme: Boolean) {
     YakTheme(darkTheme = darkTheme) {
-        Column(Modifier.background(YakTheme.colors.sheet).padding(Space.screen)) { DoseSheetView(previewSheet, "", true, null) {} }
+        Column(Modifier.background(YakTheme.colors.sheet).padding(Space.screen)) { DoseSheetView(previewSheet, "", 0, true, null) {} }
     }
 }
 

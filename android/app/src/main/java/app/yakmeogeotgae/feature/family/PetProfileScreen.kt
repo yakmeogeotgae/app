@@ -110,7 +110,7 @@ internal fun PetToastEffect(
                     AppToastAction(resources.getString(R.string.common_retry)) { retry() },
                 )
             } else {
-                AppToastItem(AppIcons.check, resources.getString(R.string.error_forbidden_toast))
+                AppToastItem(AppIcons.warn, resources.getString(R.string.error_forbidden_toast))
             },
         )
         shown(current.id)
